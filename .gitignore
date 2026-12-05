@@ -1,16 +1,45 @@
-# Entorno virtual (Nunca lo subas)
+# .gitignore para SCS_App / ShadowCore-Security
+# Cópialo a la raíz del proyecto en Debian y renómbralo a .gitignore
+# (sin el .txt), ANTES de hacer git add . y git push.
+# Así no subes claves, la base de datos ni el entorno virtual.
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# --- Entorno virtual ---
 .venv/
 venv/
+ENV/
 
-# Secretos (No subas tus llaves API ni contraseñas)
+# --- Base de datos y credenciales (LO MÁS IMPORTANTE) ---
+# users.db tiene los hashes de contraseñas, bigshadow.db tus datos,
+# y authorized_nodes.txt los hostnames autorizados. No van a GitHub.
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+authorized_nodes.txt
 .env
+.env.*
 
-# Archivos de caché de Python
-__pycache__/
-*.pyc
-
-# Logs (No subas registros de tu actividad)
+# --- Logs ---
+logs/
 *.log
 
-# Carpetas de librerías locales
-libs_cache/
+# --- Cachés y temporales del proyecto ---
+.libs_cache/
+*.tmp
+*.bak
+*.swp
+
+# --- Sistema / editor ---
+.DS_Store
+Thumbs.db
+
+# --- Build (si algún día empaquetas la app) ---
+build/
+dist/
+*.egg-info/
