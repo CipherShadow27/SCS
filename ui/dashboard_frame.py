@@ -92,8 +92,13 @@ class _TrinityFrame(ctk.CTkFrame):
                          font=ctk.CTkFont(size=15, weight="bold")).pack(side="left")
             ctk.CTkLabel(fila, text="  " + desc, text_color="gray").pack(side="left")
             if ir_a is not None:
+                # CORREGIDO: antes el botón quedaba claro con texto blanco
+                # y "Abrir" casi no se leía. Ahora usa el color del módulo
+                # con texto negro, igual que el botón Ingresar del login.
                 ctk.CTkButton(
                     fila, text="Abrir", width=80,
+                    fg_color=color, text_color="black",
+                    font=ctk.CTkFont(size=13, weight="bold"),
                     command=lambda k=clave: ir_a(k),
                 ).pack(side="right")
 

@@ -34,8 +34,13 @@ class LoginFrame(ctk.CTkFrame):
         self.entry = ctk.CTkEntry(self, placeholder_text="Contraseña", width=250, height=40, show="*")
         self.entry.pack(pady=10)
         
-        # Botón
-        self.btn = ctk.CTkButton(self, text="Ingresar", width=250, height=40, command=self.verify)
+        # Botón — CORREGIDO: antes era texto blanco sobre botón claro
+        # y "Ingresar" casi no se leía. Ahora es verde con texto negro.
+        self.btn = ctk.CTkButton(self, text="Ingresar", width=250, height=40,
+                                 fg_color="#00ff00", hover_color="#00cc00",
+                                 text_color="black",
+                                 font=("Roboto", 16, "bold"),
+                                 command=self.verify)
         self.btn.pack(pady=30)
         
         # Label para feedback de error
