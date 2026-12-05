@@ -1,0 +1,35 @@
+{
+"tips": [
+    "Actualiza tu kernel regularmente para cerrar brechas de seguridad conocidas (CVEs).",
+    "Las claves SSH son obligatorias; las contraseñas son para sistemas obsoletos.",
+    "Un firewall sin una política clara es solo ruido en la red.",
+    "Monitorea tus logs constantemente; ahí es donde se cuenta la historia del ataque.",
+    "Segmentar tu red es la mejor estrategia para detener el movimiento lateral.",
+    "Nunca ejecutes un script descargado sin auditar su código línea por línea.",
+    "Desactivar servicios innecesarios es el paso #1 para endurecer el sistema.",
+    "Cifra tus datos en reposo; si no lo haces, no son realmente tuyos.",
+    "El acceso root es un privilegio de emergencia, no una rutina de trabajo.",
+    "Utiliza un IDS (Sistema de Detección de Intrusos) para notar el silencio antes de la tormenta.",
+    "El MFA es la diferencia entre un incidente menor y un desastre total.",
+    "El secuestro de DNS es una amenaza real; utiliza DNS cifrado.",
+    "Tu VPN es tan segura como su configuración; audita tus túneles.",
+    "No confíes en la red interna solo por el hecho de ser 'interna'.",
+    "Un respaldo offline es tu última línea de defensa contra el ransomware.",
+    "Una dependencia desactualizada es una puerta abierta para cualquier atacante.",
+    "Endurece tus parámetros del kernel para resistir vectores DDoS.",
+    "Si no lo necesitas, bórralo. Minimiza tu superficie de ataque al máximo.",
+    "Revisa tu archivo sudoers; un error de configuración ahí es fatal.",
+    "HTTPS es el estándar, el texto plano es una reliquia del pasado.",
+    "La ingeniería social ataca humanos, no sistemas. Mantente alerta.",
+    "Vigila tu tráfico de salida; la exfiltración de datos siempre deja rastro.",
+    "La virtualización y los contenedores no sustituyen una buena política de seguridad.",
+    "Audita tus tareas programadas (cron jobs); ahí es donde se oculta la persistencia.",
+    "No ignores las anomalías; una pequeña desviación suele ser el inicio de un hack.",
+    "Usa un gestor de contraseñas; la reutilización es una vulnerabilidad crítica.",
+    "La seguridad física es real; un dispositivo robado es un sistema perdido.",
+    "Prueba tus procedimientos de restauración; un backup fallido no sirve de nada.",
+    "Aplica el Principio de Menor Privilegio: entrega solo lo estrictamente necesario.",
+    "La seguridad no es un producto que se compra, es un proceso que se vive."
+  ]
+}
+

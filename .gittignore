@@ -1,0 +1,16 @@
+# Entorno virtual (Nunca lo subas)
+.venv/
+venv/
+
+# Secretos (No subas tus llaves API ni contraseñas)
+.env
+
+# Archivos de caché de Python
+__pycache__/
+*.pyc
+
+# Logs (No subas registros de tu actividad)
+*.log
+
+# Carpetas de librerías locales
+libs_cache/

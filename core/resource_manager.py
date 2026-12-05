@@ -1,0 +1,79 @@
+"""
+============================================================
+BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+Module:  CypherX Engine
+Version: 0.1.0 Alpha "Genesis"
+------------------------------------------------------------
+@Author:     CypherWolf
+@Module:     resource_manager.py
+@Description: 
+============================================================
+"""
+from pathlib import Path
+# ... Definición de la raíz del proyecto y activos ...
+# ... ROOT_DIR apunta a /bsl-sctx/SCS/ ...
+ROOT_DIR = Path(__file__).resolve().parent.parent
+ASSETS = ROOT_DIR / "assets"
+
+class Fonts:
+      JETBRAINS = ASSETS / "fonts" / "JetBrainsMono.ttf"
+      ORBITRON = ASSETS / "fonts" / "Orbitron-Regular.ttf"
+      ROBOTO = ASSETS / "fonts" / "Roboto-Regular.ttf"
+
+class Images:
+      BACKGROUND = ASSETS / "images"  / "background" / "bck_main.png"
+      FAVICON = ASSETS / "images" / "favicon" / "bsl.svg"
+      LOGO_RGB = ASSETS / "images" / "logo_bsl" / "main.png"
+      LOGO_MONO = ASSETS / "images" / "logo_bsl" / "mono.png"
+
+class Trinity:
+      AVATAR = ASSETS / "images" / "trinityox" / "tnx" / "avatar.png"
+      BANNER_WOLF = ASSETS / "images" / "trinityox" / "tnx"/ "bnr_wolf.png"
+      WOLF_AVATAR = ASSETS / "images" / "trinityox" / "tnx"/ "wolf_avatar.png"
+
+class PrimeNodex:
+      IA_PNX = ASSETS / "images" / "trinityox" / "pnx" / "pnx.png"
+      BANNER_PNX = ASSETS / "images" / "trinityox" / "pnx" / "bnr_pnx.png"
+      WOLF_PNX = ASSETS / "images" / "trinityox" / "pnx" /"wolf_pnx.png"
+      MAIN_PNX = ASSETS / "images" / "trinityox" / "pnx" / "main_pnx.svg"
+
+class Xentinelx:
+      IA_XNX = ASSETS / "images" / "trinityox" / "xnx" / "xnx.png"
+      BANNER_XNX = ASSETS / "images" / "trinityox" / "xnx" / "bnr_xnx.png"
+      WOLF_XNX = ASSETS / "images" / "trinityox" / "xnx" / "wolf_xnx.png"
+      MAIN_XNX = ASSETS / "images" / "trinityox" / "xnx" /  "main_xnx.svg"
+
+class Cypherx:
+      IA_CPX = ASSETS / "images" / "trinityox" / "xnx" / "cpx" / "cpx.png"
+      BANNER_CPX = ASSETS / "images" / "trinityox" / "xnx" / "cpx" / "bnr_cpx.png "
+      WOLF_CPX = ASSETS / "images" / "trinityox" / "xnx" / "cpx" / "wolf_cpx.png"
+      MAIN_CPX = ASSETS / "images" / "trinityox" / "xnx" / "cpx" /  "main_cpx.svg"
+
+class Database:
+      USERS = ROOT_DIR / "db" / "users.db"
+      NODES = ROOT_DIR / "db" / "authorized_nodes.txt"
+      BSL = ROOT_DIR / "db" / "bigshadow.db"
+
+class Logs:
+      AUTH = ROOT_DIR / "logs" / "auth.log"
+      SYSTEM = ROOT_DIR / "logs" / "scs_system.log"
+      AUDIT = ROOT_DIR / "logs" / "scs_audit.log"
+
+class Scripts:
+# ... scripts de Bash que el motor de Python deba llamar ...
+      CORE_SECURITY = ROOT_DIR / "TrinityOX" / "lib" / "core_security.sh"
+      NET_MONITOR = ROOT_DIR / "TrinityOX" / "lib" / "net_monitor.sh"
+      PNX = ROOT_DIR / "TrinityOX" / "pnx" / ".sh"
+      XNX = ROOT_DIR / "TrinityOX" / "xnx" / ".sh"
+      CPX = ROOT_DIR / "TrinityOX" / "cpx" / ".sh"
+
+class Config:
+# ... Para futuros archivos de configuración estilo JSON o YAML ...
+      THEMES = ROOT_DIR / "config" / "themes.json"
+      SETTINGS = ROOT_DIR / "config" / "settings.py"
+      
+class Data:       
+      PHRASES = ROOT_DIR / "data" / "phrases.json"
+      NETWORK_TIPS = ROOT_DIR / "data" / "network_tips.json"
+      USERS_DB = ROOT_DIR / "data" / "users.json"

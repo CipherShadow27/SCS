@@ -1,0 +1,42 @@
+"""
+============================================================
+BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+Module:  CypherX Engine
+Version: 0.1.0 Alpha "Genesis"
+------------------------------------------------------------
+@Author:     CypherWolf
+@Module:     script_executor.py
+@Description: Script Executor Module.
+============================================================
+"""
+import subprocess
+import threading
+
+class ScriptExecutor:
+    @staticmethod
+    def run_script(script_path, output_callback):
+        def execute():
+            try:
+                # Usamos bufsize=1 y universal_newlines=False para controlar la salida mejor
+                process = subprocess.Popen(
+                    ['bash', str(script_path)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, # Unimos el error a la salida estándar
+                    bufsize=1
+                )
+                
+                # Leemos byte a byte y decodificamos con 'replace' para evitar fallos
+                for line in iter(process.stdout.readline, b''):
+                    try:
+                        decoded_line = line.decode('utf-8', errors='replace')
+                        output_callback(decoded_line.strip())
+                    except Exception:
+                        output_callback("... [Data Stream Error] ...")
+                
+                process.wait()
+            except Exception as e:
+                output_callback(f"CRITICAL ERROR: {str(e)}")
+
+        thread = threading.Thread(target=execute, daemon=True)
+        thread.start()
