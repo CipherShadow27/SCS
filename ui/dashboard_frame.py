@@ -25,9 +25,90 @@ Author: CypherWolf
     se los pasaba a CTkFrame, que los rechazaba con ValueError
     y dejaba la ventana en blanco sin botones. Ahora se aceptan
     como parámetros propios y Salir/EXIT los usan.
+
+    HUD (2026-12-04, Cerberus cerrado): las esquinas y LEDs de
+    Cerberus se heredan aquí para mantener la coherencia:
+    esquinas dibujadas con líneas (simétricas), marco fino de
+    1px en el color del turno, y LEDs SYS / SEC / NET / PWR
+    recorriendo las esquinas. En reposo ciclan lento (600ms);
+    al cambiar de módulo, o cuando un script corre y llama a
+    set_hud_activo(True, color), ciclan rápido (200ms) en el
+    color del módulo, como señal visual de que está cargando.
+    Cerberus queda así en segundo plano.
 """
 
+import math
+import os
+import random
+import threading
+import tkinter as tk
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
 import customtkinter as ctk
+
+try:
+    from PIL import Image
+except Exception:
+    Image = None
+
+VERDE = "#00ff00"
+MORADO = "#c86bff"
+ROJO = "#ff3b30"
+GRIS = "#aaaaaa"
+FONDO = "#0a0a0a"
+
+
+def _turno_actual():
+    """(nombre, ia, color) según la hora, igual que en Cerberus."""
+    hora = datetime.now().hour
+    if 6 <= hora < 12:
+        return ("TURNO DIURNO", "PrimeNodeX", VERDE)
+    if 12 <= hora < 19:
+        return ("TURNO VESPERTINO", "XentinelX", MORADO)
+    return ("TURNO NOCTURNO", "CypherX", ROJO)
+
+
+_ESTADO_CPU = {"total": None, "idle": None}
+
+
+def _leer_sistema():
+    """(cpu_pct, ram_usada_gb, ram_total_gb) reales, desde /proc, sin psutil.
+
+    CPU por delta de /proc/stat entre lecturas, no por loadavg:
+    el loadavg marcaba 100% con la carga de arranque, aunque el
+    CPU real estuviera al 10%.
+    """
+    cpu_pct = 0.0
+    try:
+        with open("/proc/stat", encoding="utf-8") as f:
+            partes = f.readline().split()[1:]
+        valores = [int(v) for v in partes]
+        total = sum(valores)
+        idle = valores[3] + valores[4]  # idle + iowait
+        if _ESTADO_CPU["total"] is not None:
+            d_total = total - _ESTADO_CPU["total"]
+            d_idle = idle - _ESTADO_CPU["idle"]
+            if d_total > 0:
+                cpu_pct = max(0.0, min(100.0, (1.0 - d_idle / d_total) * 100.0))
+        _ESTADO_CPU["total"] = total
+        _ESTADO_CPU["idle"] = idle
+    except Exception:
+        pass
+    ram_usada = ram_total = 0.0
+    try:
+        mem = {}
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for linea in f:
+                partes = linea.split()
+                if len(partes) >= 2:
+                    mem[partes[0].rstrip(":")] = int(partes[1])  # kB
+        ram_total = mem.get("MemTotal", 0) / 1024 / 1024
+        ram_usada = (mem.get("MemTotal", 0) - mem.get("MemAvailable", 0)) / 1024 / 1024
+    except Exception:
+        pass
+    return cpu_pct, ram_usada, ram_total
 
 try:
     from ui.screens.pnx import PrimeNodeXFrame
@@ -66,41 +147,254 @@ except Exception:
 
 
 class _TrinityFrame(ctk.CTkFrame):
-    """Resumen de la Trinity: los 3 módulos en una sola pantalla."""
+    """Lobby / GÉNESIS: la pantalla principal, la más cargada.
+
+    - Título "TrinityOX" centrado, con el eslogan
+      "Protegiendo la manada con garras digitales" debajo.
+    - Las 3 IA en tarjetas, en una fila centrada. Las que no
+      están de guardia muestran su lobo puro (main_*.png);
+      la de guardia muestra su
+      forma humana (bnr_*.png), más grande, con borde en el
+      color del turno y "★ EN GUARDIA".
+      Nota: wolf_*.png queda solo para Cerberus. Aquí solo
+      se usan los main_*.png, que ya están en assets.
+    - Franja del turno en vivo bajo el eslogan.
+    - Barra de monitoreo bajo la IA en turno, animada.
+    - Diálogos centrados abajo, rotando cada 3s (las IA
+      "hablan" en movimiento, como en el mini-terminal del
+      login), con el nombre en el color de cada IA.
+    """
 
     def __init__(self, master, theme=None, ir_a=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
         self.ir_a = ir_a
+        self._fotos = {}
+        _nombre_turno, ia_turno, self.color_turno = _turno_actual()
+        self._ia_turno = ia_turno
+        self._clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
+
+        # Título centrado + eslogan.
         ctk.CTkLabel(
-            self, text="TrinityOX  [TRINITY]",
-            font=ctk.CTkFont(size=22, weight="bold"),
-            text_color="white", anchor="w",
-        ).pack(anchor="w", padx=16, pady=(16, 4))
+            self, text="TrinityOX",
+            font=ctk.CTkFont(size=30, weight="bold"),
+            text_color=self.color_turno,
+        ).pack(pady=(14, 0))
+        ctk.CTkLabel(
+            self, text="Protegiendo la manada con garras digitales",
+            font=ctk.CTkFont(family="JetBrains Mono", size=12),
+            text_color=GRIS,
+        ).pack(pady=(2, 0))
         ctk.CTkLabel(
             self, text="Una sola mente con tres formas de ver el mundo.",
-            font=ctk.CTkFont(size=13), text_color="gray", anchor="w",
-        ).pack(anchor="w", padx=16, pady=(0, 16))
+            font=ctk.CTkFont(size=13), text_color="gray",
+        ).pack(pady=(2, 2))
+        # Franja del turno, en vivo, con la hora.
+        self.lbl_turno = ctk.CTkLabel(
+            self, text="",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color=self.color_turno,
+        )
+        self.lbl_turno.pack(pady=(0, 8))
+        self.after(200, self._actualizar_turno)
 
-        for nombre, color, clave, desc in [
-            ("PrimeNodeX  [PRI]", "#00ff00", "pnx", "Lógica / decisiones. Prime piensa."),
-            ("Xentinel-PrimeX  [XEN]", "#c86bff", "xnx", "Visión / análisis de datos. Xentinel ve."),
-            ("CypherX  [CYP]", "#ff3b30", "cpx", "Defensa / seguridad. Cypher protege."),
+        # Tarjetas de las 3 IA, en fila centrada.
+        fila = ctk.CTkFrame(self, fg_color="transparent")
+        fila.pack()
+        self._barra_monitoreo = None
+        self._valor_monitoreo = 0.8
+        for nombre, color, clave, rol, desc in [
+            ("PrimeNodeX", VERDE, "pnx", "Lógica", "Prime piensa."),
+            ("XentinelX", MORADO, "xnx", "Visión", "Xentinel ve."),
+            ("CypherX", ROJO, "cpx", "Defensa", "Cypher protege."),
         ]:
-            fila = ctk.CTkFrame(self, fg_color="transparent")
-            fila.pack(fill="x", padx=16, pady=8)
-            ctk.CTkLabel(fila, text=nombre, text_color=color,
-                         font=ctk.CTkFont(size=15, weight="bold")).pack(side="left")
-            ctk.CTkLabel(fila, text="  " + desc, text_color="gray").pack(side="left")
-            if ir_a is not None:
-                # CORREGIDO: antes el botón quedaba claro con texto blanco
-                # y "Abrir" casi no se leía. Ahora usa el color del módulo
-                # con texto negro, igual que el botón Ingresar del login.
+            es_turno = clave == self._clave_turno
+            tarjeta = ctk.CTkFrame(
+                fila, fg_color="#111111", width=240, height=300,
+                border_width=2 if es_turno else 1,
+                border_color=color if es_turno else "#222222",
+                corner_radius=10,
+            )
+            tarjeta.pack(side="left", padx=10, pady=4)
+            tarjeta.pack_propagate(False)
+            # Imagen: forma humana si está de guardia, lobo si no.
+            if es_turno:
+                ruta = f"assets/images/trinityox/{clave}/bnr_{clave}.png"
+                # 140px: sin botón Abrir en esta tarjeta, cabe
+                # bien y la de guardia se ve más grande.
+                foto = self._foto(ruta, 140)
+                etiqueta = "★ EN GUARDIA"
+            else:
+                ruta = f"assets/images/trinityox/{clave}/main_{clave}.png"
+                foto = self._foto(ruta, 110)
+                etiqueta = "EN ESPERA"
+            img = ctk.CTkLabel(tarjeta, text="●", font=ctk.CTkFont(size=40, weight="bold"), text_color=color)
+            img.pack(pady=(8, 2))
+            if foto is not None:
+                img.configure(image=foto, text="")
+            ctk.CTkLabel(
+                tarjeta, text=nombre, font=ctk.CTkFont(size=15, weight="bold"),
+                text_color=color,
+            ).pack()
+            ctk.CTkLabel(
+                tarjeta, text=f"{rol}  ·  {desc}",
+                font=ctk.CTkFont(size=11), text_color="gray",
+            ).pack()
+            ctk.CTkLabel(
+                tarjeta, text=etiqueta,
+                font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+                text_color=color if es_turno else GRIS,
+            ).pack(pady=(2, 1))
+            if es_turno:
+                # Barra de monitoreo bajo la IA en turno.
+                ctk.CTkLabel(
+                    tarjeta, text="MONITOREO  ·  RED ACTIVA",
+                    font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
+                ).pack(pady=(2, 1))
+                self._barra_monitoreo = ctk.CTkProgressBar(
+                    tarjeta, width=190, height=8, mode="determinate",
+                    fg_color="#1a1a1a", progress_color=color,
+                )
+                self._barra_monitoreo.pack()
+                self._barra_monitoreo.set(0.8)
+            if es_turno:
+                # Sin botón Abrir en la de guardia, para que no
+                # se vea amontonada: se entra por su botón del
+                # dock lateral, que ya queda habilitado.
+                ctk.CTkLabel(
+                    tarjeta, text=f"▶ ENTRAR DESDE EL DOCK · {clave.upper()}",
+                    font=ctk.CTkFont(family="JetBrains Mono", size=9),
+                    text_color=color,
+                ).pack(pady=(8, 4))
+            elif ir_a is not None:
                 ctk.CTkButton(
-                    fila, text="Abrir", width=80,
+                    tarjeta, text="Abrir", width=120,
                     fg_color=color, text_color="black",
                     font=ctk.CTkFont(size=13, weight="bold"),
                     command=lambda k=clave: ir_a(k),
-                ).pack(side="right")
+                ).pack(pady=(6, 4))
+        if self._barra_monitoreo is not None:
+            self.after(600, self._animar_monitoreo)
+
+        # Cuadro de diálogo, como en tu referencia CYPHERX_CORE:
+        # PERSONALITY_CORE.log con root@shadowcore:~$ y, abajo,
+        # SYSTEM_PULSE // LIVE_FEED con la onda en vivo.
+        # Hablan las 3 IA, rotando, pero la de guardia habla
+        # el doble de veces (es la que manda en este turno).
+        otras = [ia for ia in ["PrimeNodeX", "XentinelX", "CypherX"] if ia != ia_turno]
+        self._dialogo_orden = [ia_turno, otras[0], ia_turno, otras[1]]
+        self._dialogo_indice = 0
+        self._pulso_t = 0.0
+        self._pulso_puntos = [14] * 114
+        caja = ctk.CTkFrame(self, fg_color="#050505", border_width=1, border_color=self.color_turno, corner_radius=8, width=680)
+        caja.pack(pady=(12, 4))
+        fila_log = ctk.CTkFrame(caja, fg_color="transparent")
+        fila_log.pack(fill="x", padx=12, pady=(8, 0))
+        ctk.CTkLabel(fila_log, text="●", font=ctk.CTkFont(size=10), text_color=VERDE).pack(side="left")
+        ctk.CTkLabel(fila_log, text="●", font=ctk.CTkFont(size=10), text_color=MORADO).pack(side="left", padx=4)
+        ctk.CTkLabel(fila_log, text="●", font=ctk.CTkFont(size=10), text_color=ROJO).pack(side="left")
+        self.lbl_log_titulo = ctk.CTkLabel(
+            fila_log, text="PERSONALITY_CORE.log",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
+        )
+        self.lbl_log_titulo.pack(side="left", padx=(8, 0))
+        self.lbl_dialogo = ctk.CTkLabel(
+            caja, text="", font=ctk.CTkFont(family="JetBrains Mono", size=12),
+            text_color=self.color_turno, wraplength=640, justify="left",
+        )
+        self.lbl_dialogo.pack(fill="x", padx=12, pady=(6, 2))
+        ctk.CTkLabel(
+            caja, text="SYSTEM_PULSE  //  LIVE_FEED",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
+        ).pack(anchor="w", padx=12)
+        self.canvas_pulso = tk.Canvas(caja, width=640, height=28, bg="#050505", highlightthickness=0)
+        self.canvas_pulso.pack(padx=12, pady=(2, 10))
+        self.after(200, self._rotar_dialogo)
+        self.after(200, self._animar_pulso)
+
+    def _foto(self, ruta_relativa, size):
+        # Solo PNG, como pediste: los main_*.png ya están en
+        # assets. Nada de SVG aquí.
+        if Image is None:
+            return None
+        llave = (ruta_relativa, size)
+        if llave in self._fotos:
+            return self._fotos[llave]
+        bases = [Path(__file__).resolve().parents[2], Path.cwd()]
+        for base in bases:
+            ruta = base / ruta_relativa
+            if ruta.is_file():
+                try:
+                    img = Image.open(ruta).convert("RGBA")
+                    foto = ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+                    self._fotos[llave] = foto
+                    return foto
+                except Exception:
+                    return None
+        return None
+
+    def _actualizar_turno(self):
+        if not self.winfo_exists():
+            return
+        try:
+            nombre_turno, ia_turno, _c = _turno_actual()
+            self.lbl_turno.configure(
+                text=f"{nombre_turno}  ·  {ia_turno.upper()} EN GUARDIA  ·  {datetime.now().strftime('%H:%M:%S')}")
+        except Exception:
+            pass
+        self.after(1000, self._actualizar_turno)
+
+    def _animar_monitoreo(self):
+        if not self.winfo_exists() or self._barra_monitoreo is None:
+            return
+        try:
+            self._valor_monitoreo += 0.05 if self._valor_monitoreo < 0.75 else -0.05
+            self._valor_monitoreo = max(0.65, min(0.95, self._valor_monitoreo))
+            self._barra_monitoreo.set(self._valor_monitoreo)
+        except Exception:
+            pass
+        self.after(600, self._animar_monitoreo)
+
+    def _rotar_dialogo(self):
+        if not self.winfo_exists():
+            return
+        try:
+            ia = self._dialogo_orden[self._dialogo_indice % len(self._dialogo_orden)]
+            self._dialogo_indice += 1
+            frase = ""
+            if PhraseManager is not None:
+                try:
+                    frase = str(PhraseManager.get_random_phrase(ia) or "")
+                except Exception:
+                    frase = ""
+            if not frase:
+                frase = {"PrimeNodeX": "Prime piensa.", "XentinelX": "Xentinel ve.", "CypherX": "Cypher protege."}[ia]
+            color = {"PrimeNodeX": VERDE, "XentinelX": MORADO, "CypherX": ROJO}[ia]
+            self._pulso_color = color
+            self.lbl_log_titulo.configure(text=f"PERSONALITY_CORE.log  —  {ia.upper()}")
+            self.lbl_dialogo.configure(text=f"root@shadowcore:~$  {ia}:  '{frase}'  ▌", text_color=color)
+        except Exception:
+            pass
+        self.after(3000, self._rotar_dialogo)
+
+    def _animar_pulso(self):
+        if not self.winfo_exists():
+            return
+        try:
+            self._pulso_t += 0.35
+            y = 14 + int(math.sin(self._pulso_t) * 6) + random.randint(-2, 2)
+            if random.random() < 0.05:
+                y += random.choice([-10, 10])
+            y = max(2, min(26, y))
+            self._pulso_puntos.append(y)
+            self._pulso_puntos.pop(0)
+            coords = []
+            for i, valor in enumerate(self._pulso_puntos):
+                coords.extend([i * 6, valor])
+            self.canvas_pulso.delete("all")
+            self.canvas_pulso.create_line(coords, fill=getattr(self, "_pulso_color", self.color_turno), width=1)
+        except Exception:
+            pass
+        self.after(70, self._animar_pulso)
 
 
 class _SettingsFrame(ctk.CTkFrame):
@@ -167,34 +461,134 @@ class DashboardFrame(ctk.CTkFrame):
         self.sidebar.grid(row=0, column=0, sticky="ns")
         self.sidebar.grid_propagate(False)
 
+        # Logo BSL mono, en vez del texto "BSL".
+        self._foto_logo = None
+        lbl_logo = ctk.CTkLabel(self.sidebar, text="BSL", font=ctk.CTkFont(size=18, weight="bold"), text_color=VERDE)
+        lbl_logo.pack(pady=(10, 4))
+        if Image is not None:
+            for base in [Path(__file__).resolve().parents[2], Path.cwd()]:
+                ruta_logo = base / "assets/images/logo_bsl/mono.png"
+                if ruta_logo.is_file():
+                    try:
+                        img_logo = Image.open(ruta_logo).convert("RGBA")
+                        self._foto_logo = ctk.CTkImage(light_image=img_logo, dark_image=img_logo, size=(64, 64))
+                        lbl_logo.configure(image=self._foto_logo, text="")
+                        break
+                    except Exception:
+                        pass
+        _n_turno, ia_turno, color_turno = _turno_actual()
         ctk.CTkLabel(
-            self.sidebar, text="BSL", font=ctk.CTkFont(size=18, weight="bold"),
-            text_color="#00ff00",
-        ).pack(pady=(16, 4))
-        ctk.CTkLabel(
-            self.sidebar, text="🟢 CYPHERX ONLINE",
-            font=ctk.CTkFont(size=11), text_color="gray",
-        ).pack(pady=(0, 16))
+            self.sidebar, text=f"● {ia_turno.upper()} EN GUARDIA",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=color_turno,
+        ).pack(pady=(0, 10))
 
-        for texto, clave in [
-            ("TRINITY", "trinity"),
-            ("PNX", "pnx"),
-            ("XNX", "xnx"),
-            ("CPX", "cpx"),
-            ("Configuración", "settings"),
-        ]:
-            ctk.CTkButton(
-                self.sidebar, text=texto, width=ancho_sidebar - 20, height=40,
-                fg_color="transparent", hover_color="#1a1a1a",
-                font=ctk.CTkFont(family="JetBrains Mono", size=12),
-                command=lambda k=clave: self.show_ai_frame(k),
-            ).pack(padx=10, pady=5)
-
+        # Salir como paro de emergencia rectangular, empaquetado
+        # ANTES que el dock y el panel de sistema: así reserva
+        # su hueco abajo del todo y no se lo come el resto del
+        # sidebar. Mismo ancho que el dock y el panel de
+        # Sistema (144px, padx 18), pero más delgado (30px de
+        # alto) para que no choque con el LED NET, y con 42px
+        # libres abajo. El hexágono se descartó: quedaba muy
+        # ancho y descuadraba con el resto del sidebar.
         ctk.CTkButton(
-            self.sidebar, text="Salir", width=ancho_sidebar - 20, height=40,
-            fg_color="transparent", hover_color="#3a0d0d",
+            self.sidebar, text="⏻  SALIR", width=144, height=30,
+            fg_color="#b91c1c", hover_color="#dc2626",
+            border_width=2, border_color=ROJO, text_color="white",
+            font=ctk.CTkFont(size=12, weight="bold"),
             command=self._salir,
-        ).pack(side="bottom", padx=10, pady=16)
+        ).pack(side="bottom", padx=18, pady=(12, 42))  # 42 abajo: hueco para el LED NET
+
+        # Dock lateral: un rectángulo modular, del mismo ancho
+        # que el panel de Sistema, con los botones como una
+        # terminal de fábrica: cada botón es un pulsador
+        # rectangular, con borde en su color y un ■ indicador
+        # a la izquierda. GÉNESIS es el botón de inicio.
+        # PNX/XNX/CPX empiezan deshabilitados en Génesis: se
+        # entra a una IA por su tarjeta Abrir (o por la de
+        # guardia, en el dock), y ahí se habilitan, para
+        # cambiar entre módulos sin volver al lobby. Al volver
+        # a Génesis se vuelven a bloquear, salvo la de guardia.
+        dock = ctk.CTkFrame(
+            self.sidebar, fg_color="#111111", corner_radius=8,
+            border_width=1, border_color=color_turno,
+        )
+        dock.pack(fill="x", padx=18, pady=(0, 10))
+        ctk.CTkLabel(
+            dock, text="■  DOCK  //  CONTROL",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
+        ).pack(anchor="w", padx=8, pady=(8, 4))
+        self._botones_sidebar = {}
+        for texto, clave, color_btn in [
+            ("GÉNESIS", "trinity", color_turno),
+            ("PNX", "pnx", VERDE),
+            ("XNX", "xnx", MORADO),
+            ("CPX", "cpx", ROJO),
+            ("Configuración", "settings", GRIS),
+        ]:
+            btn = ctk.CTkButton(
+                dock, text=f"■  {texto}", width=128, height=30,
+                fg_color="#181818", hover_color="#242424",
+                border_width=1, border_color=color_btn,
+                text_color=color_btn,
+                font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"),
+                anchor="w",
+                command=lambda k=clave: self.show_ai_frame(k),
+            )
+            btn.pack(padx=8, pady=2)
+            self._botones_sidebar[clave] = btn
+        # Centrada, y parpadeando muy lento (cada 1.2s, entre
+        # gris y gris oscuro), para que no canse la vista.
+        self.lbl_pantalla = ctk.CTkLabel(
+            dock, text="PANTALLA: GÉNESIS",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
+            anchor="center", justify="center",
+        )
+        self.lbl_pantalla.pack(fill="x", padx=8, pady=(4, 8))
+        self._pantalla_encendida = True
+        self.after(1200, self._parpadear_pantalla)
+
+        # Sistema en vivo, abajo de Configuración: CPU y RAM
+        # reales, leídas de /proc cada 2s, con barritas.
+        # Contorno en el color del turno + LED parpadeante,
+        # para que se vea que está en vivo y no sea solo un
+        # cuadro gris.
+        panel_sys = ctk.CTkFrame(
+            self.sidebar, fg_color="#111111", corner_radius=8,
+            border_width=1, border_color=color_turno,
+        )
+        # Mismo ancho que el dock (padx 18): antes quedaba
+        # pegado a la línea del HUD de la izquierda y se
+        # cortaba el cuadro.
+        panel_sys.pack(fill="x", padx=18, pady=(0, 4))
+        fila_sys = ctk.CTkFrame(panel_sys, fg_color="transparent")
+        fila_sys.pack(fill="x", padx=6, pady=(6, 2))
+        self.lbl_sys_led = ctk.CTkLabel(
+            fila_sys, text="●", font=ctk.CTkFont(size=10, weight="bold"),
+            text_color=color_turno,
+        )
+        self.lbl_sys_led.pack(side="left")
+        ctk.CTkLabel(
+            fila_sys, text="SISTEMA  //  EN VIVO",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
+        ).pack(side="left", padx=(4, 0))
+        self._sys_led_encendido = True
+        self.lbl_cpu = ctk.CTkLabel(
+            panel_sys, text="CPU:  --%", font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color=color_turno,
+        )
+        self.lbl_cpu.pack(anchor="w", padx=6)
+        self.barra_cpu = ctk.CTkProgressBar(panel_sys, width=120, height=6, fg_color="#1a1a1a", progress_color=color_turno)
+        self.barra_cpu.pack(padx=6, pady=(2, 4))
+        self.barra_cpu.set(0)
+        self.lbl_ram = ctk.CTkLabel(
+            panel_sys, text="RAM:  -- / -- GB", font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color=color_turno,
+        )
+        self.lbl_ram.pack(anchor="w", padx=6)
+        self.barra_ram = ctk.CTkProgressBar(panel_sys, width=120, height=6, fg_color="#1a1a1a", progress_color=color_turno)
+        self.barra_ram.pack(padx=6, pady=(2, 8))
+        self.barra_ram.set(0)
+        self.after(500, self._actualizar_sistema)
 
         # Área principal + pie
         self.main_area = ctk.CTkFrame(self, fg_color="transparent")
@@ -204,18 +598,105 @@ class DashboardFrame(ctk.CTkFrame):
 
         self.footer = ctk.CTkFrame(self.main_area, height=30, fg_color="#050505", corner_radius=0)
         self.footer.grid(row=1, column=0, sticky="ew")
+        # Ticker centrado, no a la izquierda.
         self.footer_label = ctk.CTkLabel(
             self.footer, text="System Ready | BigShadow Labs",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#aaaaaa",
+            anchor="center", justify="center",
         )
-        self.footer_label.pack(side="left", padx=10)
+        self.footer_label.pack(fill="x", padx=10)
+
+        # Ticker del pie + IP pública (en hilo, sin bloquear).
+        self._ip_publica = "consultando…"
+        self._ticker_texto = "TRINITYOX | SYSTEM ONLINE  ·  "
+        self._ticker_pos = 0
+        threading.Thread(target=self._consultar_ip, daemon=True).start()
+        self.after(150, self._desplazar_footer)
 
         self.show_ai_frame("trinity")
 
+        # HUD de Cerberus, por encima de todo lo demás.
+        self._nombre_turno, self._ia_turno, self.color_turno = _turno_actual()
+        self._crear_hud()
+
+    # -- HUD heredado de Cerberus -----------------------------------------
+    def _crear_hud(self):
+        # Marco fino que une las 4 esquinas (1px, color del turno).
+        ctk.CTkFrame(self, fg_color=self.color_turno, width=900, height=1).place(relx=0.5, y=10, anchor="n")
+        ctk.CTkFrame(self, fg_color=self.color_turno, width=900, height=1).place(relx=0.5, rely=1.0, y=-10, anchor="s")
+        ctk.CTkFrame(self, fg_color=self.color_turno, width=1, height=540).place(x=10, rely=0.5, anchor="w")
+        ctk.CTkFrame(self, fg_color=self.color_turno, width=1, height=540).place(relx=1.0, x=-10, rely=0.5, anchor="e")
+
+        self._leds = []
+        self._led_indice = 0
+        self._hud_activo = False
+        self._hud_color_activo = None
+        # Esquinas dibujadas con líneas, simétricas: una L de 28x28.
+        esquinas = [
+            (0.0, 0.0, 10, 10, "nw", "SYS", VERDE, 44),
+            (1.0, 0.0, -10, 10, "ne", "SEC", self.color_turno, -44),
+            (0.0, 1.0, 10, -10, "sw", "NET", MORADO, 44),
+            (1.0, 1.0, -10, -10, "se", "PWR", self.color_turno, -44),
+        ]
+        for relx, rely, x, y, anchor, texto, color, x_led in esquinas:
+            ctk.CTkFrame(self, fg_color=self.color_turno, width=28, height=2).place(
+                relx=relx, rely=rely, x=x, y=y, anchor=anchor)
+            ctk.CTkFrame(self, fg_color=self.color_turno, width=2, height=28).place(
+                relx=relx, rely=rely, x=x, y=y, anchor=anchor)
+            marco = ctk.CTkFrame(self, fg_color=FONDO)
+            marco.place(relx=relx, rely=rely, x=x_led, y=y, anchor=anchor)
+            led = ctk.CTkLabel(
+                marco, text="●", font=ctk.CTkFont(size=13, weight="bold"),
+                text_color="#222222",
+            )
+            led.pack(side="left", padx=(0, 2))
+            ctk.CTkLabel(
+                marco, text=texto,
+                font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
+            ).pack(side="left")
+            self._leds.append((led, color))
+        self.after(300, self._parpadear_leds)
+
+    def _parpadear_leds(self):
+        """Un solo LED encendido a la vez, recorriendo las esquinas."""
+        if not self.winfo_exists():
+            return
+        try:
+            for i, (led, color) in enumerate(self._leds):
+                if self._hud_activo and self._hud_color_activo:
+                    color = self._hud_color_activo
+                led.configure(text_color=color if i == self._led_indice else "#222222")
+            self._led_indice = (self._led_indice + 1) % len(self._leds)
+        except Exception:
+            pass
+        # Activo = rápido (200ms), reposo = lento (600ms).
+        self.after(200 if self._hud_activo else 600, self._parpadear_leds)
+
+    def set_hud_activo(self, activo, color=None):
+        """Señal visual de carga: True = LEDs rápidos en `color`.
+
+        Las pantallas de módulo (pnx/xnx/cpx) pueden llamarlo
+        cuando empiezan a ejecutar un script, y con False al
+        terminar. Así Cerberus sigue en segundo plano.
+        """
+        self._hud_activo = bool(activo)
+        self._hud_color_activo = color
+
     # -- Cambio de pantalla dentro de la misma ventana ----------------------
     def show_ai_frame(self, ai_name):
+        # Al cambiar de módulo, los LEDs se aceleran 2s en el
+        # color de ese módulo, como señal visual de carga.
+        if hasattr(self, "_leds"):
+            color_modulo = {
+                "pnx": VERDE, "xnx": MORADO, "cpx": ROJO,
+                "trinity": getattr(self, "color_turno", VERDE),
+                "settings": GRIS,
+            }.get(ai_name, VERDE)
+            self.set_hud_activo(True, color_modulo)
+            self.after(2000, lambda: self.set_hud_activo(False))
         if ai_name == "settings":
             self._mostrar(self._settings_frame(), ai_name)
+            self._actualizar_botones_sidebar(ai_name)
             return
         if ai_name not in self.ai_frames:
             if ai_name == "trinity":
@@ -230,6 +711,72 @@ class DashboardFrame(ctk.CTkFrame):
                 return
             self.ai_frames[ai_name] = frame
         self._mostrar(self.ai_frames[ai_name], ai_name)
+        self._actualizar_botones_sidebar(ai_name)
+
+    def _actualizar_botones_sidebar(self, ai_name):
+        """PNX/XNX/CPX deshabilitados en Génesis, habilitados
+        al seleccionar una IA (por su tarjeta Abrir).
+        Excepción: la IA en turno sí queda habilitada en
+        Génesis, porque ya está de guardia."""
+        if not hasattr(self, "_botones_sidebar"):
+            return
+        _n, ia_turno, _c = _turno_actual()
+        clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
+        en_genesis = ai_name in ("trinity", "settings")
+        for clave in ("pnx", "xnx", "cpx"):
+            btn = self._botones_sidebar.get(clave)
+            if btn is not None:
+                try:
+                    deshabilitado = en_genesis and clave != clave_turno
+                    btn.configure(state="disabled" if deshabilitado else "normal")
+                except Exception:
+                    pass
+        try:
+            self.lbl_pantalla.configure(
+                text=f"PANTALLA: {'GÉNESIS' if ai_name == 'trinity' else ai_name.upper()}")
+        except Exception:
+            pass
+
+    def _parpadear_pantalla(self):
+        """PANTALLA: parpadeo muy lento, gris ↔ gris oscuro."""
+        if not self.winfo_exists():
+            return
+        try:
+            self._pantalla_encendida = not getattr(self, "_pantalla_encendida", True)
+            self.lbl_pantalla.configure(
+                text_color=GRIS if self._pantalla_encendida else "#555555")
+        except Exception:
+            pass
+        self.after(1200, self._parpadear_pantalla)
+
+    def _actualizar_sistema(self):
+        if not self.winfo_exists():
+            return
+        try:
+            cpu, ram_usada, ram_total = _leer_sistema()
+            self.lbl_cpu.configure(text=f"CPU:  {cpu:4.0f}%")
+            self.barra_cpu.set(max(0.0, min(1.0, cpu / 100.0)))
+            if ram_total > 0:
+                self.lbl_ram.configure(text=f"RAM:  {ram_usada:.1f} / {ram_total:.1f} GB")
+                self.barra_ram.set(max(0.0, min(1.0, ram_usada / ram_total)))
+            # LED parpadeante del panel, en el color del turno.
+            self._sys_led_encendido = not getattr(self, "_sys_led_encendido", True)
+            self.lbl_sys_led.configure(
+                text_color=getattr(self, "color_turno", VERDE) if self._sys_led_encendido else "#222222")
+        except Exception:
+            pass
+        self.after(2000, self._actualizar_sistema)
+
+    def _consultar_ip(self):
+        try:
+            with urllib.request.urlopen("https://api.ipify.org", timeout=4) as r:
+                ip = r.read().decode("utf-8").strip()
+            if ip:
+                self._ip_publica = ip
+                # Reconstruir el ticker con la IP ya conocida.
+                self.after(0, lambda: self.update_footer(self._ultimo_ai))
+        except Exception:
+            self._ip_publica = "sin conexión"
 
     def _settings_frame(self):
         if "settings" not in self.ai_frames:
@@ -249,6 +796,7 @@ class DashboardFrame(ctk.CTkFrame):
         self.update_footer(ai_name)
 
     def update_footer(self, ai_name):
+        """Arma el texto del ticker, que luego camina solo."""
         textos = {
             "pnx": "PrimeNodeX | System Online",
             "xnx": "XentinelX | System Online",
@@ -257,6 +805,8 @@ class DashboardFrame(ctk.CTkFrame):
             "settings": "Configuración | BigShadow Labs",
         }
         texto = textos.get(ai_name, "System Ready | BigShadow Labs")
+        texto += f"  ·  IP PÚBLICA: {getattr(self, '_ip_publica', 'consultando…')}"
+        texto += f"  ·  {getattr(self, '_nombre_turno', '')} {getattr(self, '_ia_turno', '').upper()} EN GUARDIA"
         try:
             if PhraseManager is not None:
                 frase = PhraseManager.get_random_phrase(ai_name)
@@ -270,7 +820,23 @@ class DashboardFrame(ctk.CTkFrame):
                 texto += "  ·  TIP: " + str(tip)
         except Exception:
             pass
-        self.footer_label.configure(text=texto)
+        # Repetido, para que el desplazamiento sea continuo.
+        self._ticker_texto = (texto + "   ·   ") * 3
+        self._ticker_pos = 0
+
+    def _desplazar_footer(self):
+        """Letras caminando, como pantalla de LEDs."""
+        if not self.winfo_exists():
+            return
+        try:
+            texto = getattr(self, "_ticker_texto", "") or "TRINITYOX | SYSTEM ONLINE  ·  "
+            pos = getattr(self, "_ticker_pos", 0) % len(texto)
+            ventana = (texto + texto)[pos:pos + 110]
+            self.footer_label.configure(text=ventana)
+            self._ticker_pos = pos + 1
+        except Exception:
+            pass
+        self.after(150, self._desplazar_footer)
 
     def _salir(self):
         # Vuelve al login si la app lo permite, si no cierra la ventana.

@@ -14,11 +14,21 @@ Author: CypherWolf
     que la interfaz no se congele.
 """
 
+import math
 import queue
+import random
 import threading
 import time
+import tkinter as tk
+from datetime import datetime
+from pathlib import Path
 
 import customtkinter as ctk
+
+try:
+    from PIL import Image
+except Exception:
+    Image = None
 
 COLOR = "#800080"
 
@@ -53,34 +63,93 @@ class XentinelXFrame(ctk.CTkFrame):
         self.ejecutando = False
 
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        self.grid_rowconfigure(3, weight=1)
 
+        # Encabezado centrado, como en Génesis: imagen, nombre,
+        # rol, y chips de script / canal / estado.
+        encabezado = ctk.CTkFrame(self, fg_color="transparent")
+        encabezado.grid(row=0, column=0, sticky="ew", padx=16, pady=(10, 2))
+        self._foto_main = None
+        lbl_img = ctk.CTkLabel(encabezado, text="●", font=ctk.CTkFont(size=32, weight="bold"), text_color="#c86bff")
+        lbl_img.pack()
+        if Image is not None:
+            for base in [Path(__file__).resolve().parents[2], Path.cwd()]:
+                ruta_img = base / "assets/images/trinityox/xnx/main_xnx.png"
+                if ruta_img.is_file():
+                    try:
+                        img_main = Image.open(ruta_img).convert("RGBA")
+                        self._foto_main = ctk.CTkImage(light_image=img_main, dark_image=img_main, size=(64, 64))
+                        lbl_img.configure(image=self._foto_main, text="")
+                        break
+                    except Exception:
+                        pass
         ctk.CTkLabel(
-            self, text="Xentinel-PrimeX  [XEN]",
-            font=ctk.CTkFont(size=22, weight="bold"),
-            text_color="#c86bff", anchor="w",
-        ).grid(row=0, column=0, sticky="ew", padx=16, pady=(16, 0))
+            encabezado, text="Xentinel  [XEN]",
+            font=ctk.CTkFont(size=22, weight="bold"), text_color="#c86bff",
+        ).pack()
+        ctk.CTkLabel(
+            encabezado, text="Visión / análisis de datos  ·  Protegiendo la manada con garras digitales",
+            font=ctk.CTkFont(size=13), text_color="gray",
+        ).pack()
+        fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
+        fila_chips.pack(pady=(6, 2))
+        ctk.CTkLabel(
+            fila_chips, text="SCRIPT: xentinel_scan.py",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#c86bff",
+        ).pack(side="left", padx=8)
+        ctk.CTkLabel(
+            fila_chips, text="CANAL: Análisis",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="gray",
+        ).pack(side="left", padx=8)
+        self.lbl_chip_estado = ctk.CTkLabel(
+            fila_chips, text="● EN ESPERA",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"), text_color="gray",
+        )
+        self.lbl_chip_estado.pack(side="left", padx=8)
 
+        # Barra de la terminal, como en Cerberus, con reloj en vivo.
+        barra_term = ctk.CTkFrame(self, fg_color="transparent")
+        barra_term.grid(row=1, column=0, sticky="ew", padx=16, pady=(4, 4))
         ctk.CTkLabel(
-            self, text="Visión / análisis de datos  ·  Scripts: " + ", ".join(self.SCRIPTS),
-            font=ctk.CTkFont(size=13), text_color="gray", anchor="w",
-        ).grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 10))
+            barra_term, text="● ● ●  XENTINEL-PRIMEX_CORE // TERMINAL",
+            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color="gray",
+        ).pack(side="left")
+        self.lbl_reloj = ctk.CTkLabel(
+            barra_term, text="", font=ctk.CTkFont(family="JetBrains Mono", size=11),
+            text_color="#c86bff",
+        )
+        self.lbl_reloj.pack(side="right")
+        self.after(200, self._actualizar_reloj)
 
         self.terminal = ctk.CTkTextbox(
             self, font=("JetBrains Mono", 13),
             fg_color="black", text_color="#c86bff",
             border_width=1, border_color="#c86bff",
         )
-        self.terminal.grid(row=2, column=0, sticky="nsew", padx=16)
-        self.terminal.insert("0.0", "Xentinel-PrimeX listo. Pulsa Inicializar.\n")
+        self.terminal.grid(row=3, column=0, sticky="nsew", padx=16)
+        # Banner inicial centrado, no a la izquierda.
+        self.terminal.tag_config("centro", justify="center")
+        self.terminal.insert("0.0", "════════  Xentinel-PrimeX // TERMINAL  ════════\nXentinel-PrimeX listo. Pulsa Inicializar.\nroot@shadowcore:~$ _\n")
+        self.terminal.tag_add("centro", "1.0", "4.0")
         self.terminal.configure(state="disabled")
 
+        # Pulso en vivo bajo la terminal, como en Génesis.
+        self._pulso_t = 0.0
+        self._pulso_puntos = [14] * 127
+        self._pulso_color = "#c86bff"
+        self.canvas_pulso = tk.Canvas(
+            self, width=760, height=28, bg="black",
+            highlightthickness=1, highlightbackground="#c86bff",
+        )
+        self.canvas_pulso.grid(row=4, column=0, sticky="ew", padx=16, pady=(6, 0))
+        self.after(200, self._animar_pulso)
+
         fila = ctk.CTkFrame(self, fg_color="transparent")
-        fila.grid(row=3, column=0, sticky="ew", padx=16, pady=(12, 16))
+        fila.grid(row=5, column=0, sticky="ew", padx=16, pady=(12, 16))
 
         self.boton = ctk.CTkButton(
             fila, text="▶  Inicializar XentinelX",
-            fg_color="#c86bff", text_color="black",
+            fg_color=self.color, text_color="black",
             font=ctk.CTkFont(size=13, weight="bold"),
             command=self.ejecutar,
         )
@@ -88,7 +157,7 @@ class XentinelXFrame(ctk.CTkFrame):
 
         ctk.CTkButton(
             fila, text="Limpiar terminal", fg_color="transparent",
-            border_width=1, command=self.limpiar,
+            border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
@@ -96,12 +165,42 @@ class XentinelXFrame(ctk.CTkFrame):
 
         self.after(100, self._revisar_cola)
 
+    def _actualizar_reloj(self):
+        if not self.winfo_exists():
+            return
+        try:
+            self.lbl_reloj.configure(text=datetime.now().strftime("%H:%M:%S"))
+        except Exception:
+            pass
+        self.after(1000, self._actualizar_reloj)
+
+    def _animar_pulso(self):
+        if not self.winfo_exists():
+            return
+        try:
+            self._pulso_t += 0.35
+            y = 14 + int(math.sin(self._pulso_t) * 6) + random.randint(-2, 2)
+            if random.random() < 0.05:
+                y += random.choice([-10, 10])
+            y = max(2, min(26, y))
+            self._pulso_puntos.append(y)
+            self._pulso_puntos.pop(0)
+            coords = []
+            for i, valor in enumerate(self._pulso_puntos):
+                coords.extend([i * 6, valor])
+            self.canvas_pulso.delete("all")
+            self.canvas_pulso.create_line(coords, fill=self._pulso_color, width=1)
+        except Exception:
+            pass
+        self.after(70, self._animar_pulso)
+
     def ejecutar(self):
         if self.ejecutando:
             return
         self.ejecutando = True
         self.boton.configure(state="disabled", text="Ejecutando...")
         self.estado.configure(text="Ejecutando...", text_color="orange")
+        self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
         self._escribir("\n> Inicializando Xentinel-PrimeX...\n")
         threading.Thread(target=self._hilo, daemon=True).start()
 
@@ -127,6 +226,9 @@ class XentinelXFrame(ctk.CTkFrame):
                     self.boton.configure(state="normal", text="▶  Inicializar XentinelX")
                     self.estado.configure(
                         text=texto, text_color="green" if tipo == "fin" else "red")
+                    self.lbl_chip_estado.configure(
+                        text="● LISTO ✓" if tipo == "fin" else "● ERROR",
+                        text_color="green" if tipo == "fin" else "red")
                 self._escribir(f"{texto}\n")
         except queue.Empty:
             pass
@@ -142,6 +244,8 @@ class XentinelXFrame(ctk.CTkFrame):
         self.terminal.configure(state="normal")
         self.terminal.delete("0.0", "end")
         self.terminal.configure(state="disabled")
+        self.estado.configure(text="En espera", text_color="gray")
+        self.lbl_chip_estado.configure(text="● EN ESPERA", text_color="gray")
 
 
 # Alias por compatibilidad con el dashboard antiguo.
