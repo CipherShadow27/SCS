@@ -11,7 +11,6 @@ Version: 0.1.0 Alpha "Genesis"
 ============================================================
 """
 import customtkinter as ctk
-# Importamos tus frames reales
 from ui.widgets.loading_frame import Cerberus
 from ui.dashboard_frame import DashboardFrame
 
