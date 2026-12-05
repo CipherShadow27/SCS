@@ -25,6 +25,7 @@ authorized_nodes.txt
 .env
 .env.*
 
+
 # --- Logs ---
 logs/
 *.log
@@ -38,6 +39,7 @@ logs/
 # --- Sistema / editor ---
 .DS_Store
 Thumbs.db
+.vscode/
 
 # --- Build (si algún día empaquetas la app) ---
 build/
