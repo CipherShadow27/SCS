@@ -17,9 +17,9 @@ asistente y su sistema de seguridad.
 
 | IA | Rol | Personalidad | Color |
 |---|---|---|---|
-| **PrimeNodeX [PRI]** | Lógica / líder / arquitecto | Johnny Silverhand — directo, irónico, siempre deja un plan | Verde |
-| **XentinelX [XEN]** | Visión / centinela / base de datos | Judy Alvarez — coqueta y geek, con los datos primero | Morado |
-| **CypherX [CYP]** | Defensa / guardián / seguridad | Skynet / Reina Roja — fría, calculadora, casi un reporte | Rojo |
+| **PrimeNodeX [PRI]** | Lógica / líder / arquitecto | Rebelde, directo, irónico, siempre deja un plan | Verde |
+| **XentinelX [XEN]** | Visión / centinela / base de datos | Coqueta y geek, con los datos primero | Morado |
+| **CypherX [CYP]** | Defensa / guardián / seguridad | Fría, calculadora, casi un reporte | Rojo |
 
 Las 3 se comunican por un bus central. Según la hora del día, una
 está **en guardia**:
