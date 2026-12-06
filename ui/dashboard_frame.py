@@ -132,6 +132,12 @@ try:
 except Exception:
     ThemeManager = None
 
+# Glitch: solo el título TrinityOX en Génesis, cada 7 s, 180 ms.
+try:
+    from ui.widgets.glitch import GlitchLabel
+except Exception:
+    GlitchLabel = None
+
 try:
     from core.phrases_manager import PhraseManager
 except Exception:
@@ -177,12 +183,20 @@ class _TrinityFrame(ctk.CTkFrame):
         self._ia_turno = ia_turno
         self._clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
 
-        # Título centrado + eslogan.
-        ctk.CTkLabel(
-            self, text="TrinityOX",
-            font=ctk.CTkFont(size=30, weight="bold"),
-            text_color=self.color_turno,
-        ).pack(pady=(14, 0))
+        # Título centrado + eslogan. Glitch solo aquí, no en todo Génesis.
+        if GlitchLabel is not None:
+            self.titulo_glitch = GlitchLabel(
+                self, texto="TrinityOX", color=self.color_turno,
+                fuente=ctk.CTkFont(size=30, weight="bold"),
+                intervalo_ms=7000, duracion_ms=180,
+            )
+            self.titulo_glitch.pack(pady=(14, 0))
+        else:
+            ctk.CTkLabel(
+                self, text="TrinityOX",
+                font=ctk.CTkFont(size=30, weight="bold"),
+                text_color=self.color_turno,
+            ).pack(pady=(14, 0))
         ctk.CTkLabel(
             self, text="Protegiendo la manada con garras digitales",
             font=ctk.CTkFont(family="JetBrains Mono", size=12),

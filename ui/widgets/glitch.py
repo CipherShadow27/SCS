@@ -80,6 +80,11 @@ class GlitchLabel(ctk.CTkLabel):
     def _ciclo(self):
         if not self._activo:
             return
+        try:
+            if not self.winfo_exists():
+                return
+        except Exception:
+            return
         # No siempre: con probabilidad < 1.0 el glitch es irregular,
         # más natural, menos mecánico.
         if random.random() <= self.probabilidad:

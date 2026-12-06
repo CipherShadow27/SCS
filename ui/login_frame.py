@@ -32,6 +32,13 @@ try:
 except Exception:  # pragma: no cover - sin Pillow no hay imágenes
     Image = None
 
+# Glitch: solo el título BIGSHADOW LABS, cada 7 s, 180 ms.
+# Si ui/widgets/glitch.py no está, se usa el label normal.
+try:
+    from ui.widgets.glitch import GlitchLabel
+except Exception:
+    GlitchLabel = None
+
 ctk.set_appearance_mode("Dark")
 ctk.set_default_color_theme("green")
 
@@ -124,10 +131,18 @@ class LoginFrame(ctk.CTkFrame):
         self._etiqueta_imagen(
             centro, "assets/images/logo_bsl/main.png", (130, 130), "⬢", VERDE,
         ).pack(pady=(0, 8))
-        ctk.CTkLabel(
-            centro, text="BIGSHADOW LABS",
-            font=ctk.CTkFont(size=15, weight="bold"), text_color="white",
-        ).pack()
+        if GlitchLabel is not None:
+            self.titulo_glitch = GlitchLabel(
+                centro, texto="BIGSHADOW LABS", color="white",
+                fuente=ctk.CTkFont(size=15, weight="bold"),
+                intervalo_ms=7000, duracion_ms=180,
+            )
+            self.titulo_glitch.pack()
+        else:
+            ctk.CTkLabel(
+                centro, text="BIGSHADOW LABS",
+                font=ctk.CTkFont(size=15, weight="bold"), text_color="white",
+            ).pack()
         ctk.CTkLabel(
             centro, text="TRINITYOX // EN VIVO",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=VERDE,
