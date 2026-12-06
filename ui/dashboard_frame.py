@@ -138,6 +138,13 @@ try:
 except Exception:
     GlitchLabel = None
 
+# Asistente Trinity, Fase 1: notificaciones no invasivas.
+# Si el módulo no está, la app sigue sin asistente, no se cae.
+try:
+    from ui.widgets.notificacion_ia import AsistenteTrinity
+except Exception:
+    AsistenteTrinity = None
+
 try:
     from core.phrases_manager import PhraseManager
 except Exception:
@@ -624,6 +631,17 @@ class DashboardFrame(ctk.CTkFrame):
         )
         self.footer_label.pack(fill="x", padx=10)
 
+        # Asistente Trinity, Fase 1. Tarjeta abajo a la derecha,
+        # sobre main_area. PNX primero, XNX para CPU/RAM.
+        self.asistente = None
+        self._cpu_alto_consecutivo = 0
+        self._ram_alta_avisada = False
+        if AsistenteTrinity is not None:
+            try:
+                self.asistente = AsistenteTrinity(self.main_area)
+            except Exception:
+                self.asistente = None
+
         # Ticker del pie + IP pública (en hilo, sin bloquear).
         self._ip_publica = "consultando…"
         self._ticker_texto = "TRINITYOX | SYSTEM ONLINE  ·  "
@@ -786,6 +804,30 @@ class DashboardFrame(ctk.CTkFrame):
             if ram_total > 0:
                 self.lbl_ram.configure(text=f"RAM:  {ram_usada:.1f} / {ram_total:.1f} GB")
                 self.barra_ram.set(max(0.0, min(1.0, ram_usada / ram_total)))
+            # Asistente Fase 1: CPU >80% sostenido 10 s = 5 lecturas
+            # de 2 s. RAM >85% una vez, hasta que baje de 80%.
+            try:
+                if getattr(self, "asistente", None) is not None:
+                    if cpu > 80:
+                        self._cpu_alto_consecutivo = getattr(self, "_cpu_alto_consecutivo", 0) + 1
+                    else:
+                        self._cpu_alto_consecutivo = 0
+                    if self._cpu_alto_consecutivo >= 5:
+                        self._cpu_alto_consecutivo = 0
+                        self.asistente.avisar(
+                            "cpu_alto",
+                            f"CPU en {cpu:.0f}% desde hace 10 s. ¿Cerramos algo que pese?")
+                    if ram_total > 0:
+                        pct_ram = ram_usada / ram_total * 100.0
+                        if pct_ram > 85 and not getattr(self, "_ram_alta_avisada", False):
+                            self._ram_alta_avisada = True
+                            self.asistente.avisar(
+                                "ram_alta",
+                                f"RAM en {pct_ram:.0f}% ({ram_usada:.1f} / {ram_total:.1f} GB). Te vigilo.")
+                        elif pct_ram < 80:
+                            self._ram_alta_avisada = False
+            except Exception:
+                pass
             # LED parpadeante del panel, en el color del turno.
             self._sys_led_encendido = not getattr(self, "_sys_led_encendido", True)
             self.lbl_sys_led.configure(
@@ -866,8 +908,22 @@ class DashboardFrame(ctk.CTkFrame):
             pass
         self.after(150, self._desplazar_footer)
 
+    def probar_asistente_pnx(self):
+        """Prueba manual de Fase 1: aviso de PNX, error de script.
+        Llámalo desde la consola o desde un módulo cuando un script falle.
+        En Fase 2, 'Preguntar' abrirá el chat con este contexto."""
+        if getattr(self, "asistente", None) is not None:
+            self.asistente.avisar(
+                "script_error",
+                "Eso falló, pero no es el fin del mundo. Te armo el plan.")
+
     def _salir(self):
         # Vuelve al login si la app lo permite, si no cierra la ventana.
+        try:
+            if getattr(self, "asistente", None) is not None:
+                self.asistente.detener()
+        except Exception:
+            pass
         if callable(self.on_logout):
             try:
                 self.on_logout()
