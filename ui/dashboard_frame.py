@@ -747,11 +747,11 @@ class DashboardFrame(ctk.CTkFrame):
             if ai_name == "trinity":
                 frame = _TrinityFrame(self.main_area, theme=self.theme, ir_a=self.show_ai_frame)
             elif ai_name == "pnx" and PrimeNodeXFrame is not None:
-                frame = PrimeNodeXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback)
+                frame = PrimeNodeXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback, asistente=getattr(self, "asistente", None))
             elif ai_name == "xnx" and XentinelXFrame is not None:
-                frame = XentinelXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback)
+                frame = XentinelXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback, asistente=getattr(self, "asistente", None))
             elif ai_name == "cpx" and CypherXFrame is not None:
-                frame = CypherXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback)
+                frame = CypherXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback, asistente=getattr(self, "asistente", None))
             else:
                 return
             self.ai_frames[ai_name] = frame

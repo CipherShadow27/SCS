@@ -41,9 +41,10 @@ from pathlib import Path
 import customtkinter as ctk
 
 # Colores y tonos acordados 2026-12-05.
-# PNX ~0.8: Johnny Silverhand, directo, irónico, siempre deja un plan.
-# XNX ~0.7: Judy, coqueta/geek, datos primero.
-# CPX ~0.2: Skynet / Reina Roja, corto, casi un reporte.
+# PNX ~0.8: rebelde, directo, irónico, siempre deja un plan.
+# XNX ~0.7: coqueta/geek, datos primero.
+# CPX ~0.2: fría, militar, corta, casi un reporte.
+# Nota: los arquetipos de referencia son solo internos, no se muestran en la UI ni en los prompts, para evitar derechos de autor.
 IAS = {
     "pnx": {"nombre": "PrimeNodeX", "color": "#00ff00",
             "imagen": "main_pnx.png", "tono": "pnx"},
@@ -177,6 +178,10 @@ class AsistenteTrinity:
         )
         # Abajo a la derecha, sobre el área principal.
         tarjeta.place(relx=1.0, rely=1.0, x=-12, y=-12, anchor="se")
+        try:
+            tarjeta.lift()
+        except Exception:
+            pass
         foto = _foto_ia(clave)
         if foto is not None:
             ctk.CTkLabel(tarjeta, text="", image=foto).place(x=8, y=21)

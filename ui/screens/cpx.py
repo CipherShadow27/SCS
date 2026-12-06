@@ -54,10 +54,13 @@ class CypherXFrame(ctk.CTkFrame):
 
     SCRIPTS = ["cypher_keys.py"]
 
-    def __init__(self, master, theme=None, show_frame_callback=None, **kwargs):
+    def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
         self.theme = theme
         self.show_frame_callback = show_frame_callback
+        self.asistente = asistente  # AsistenteTrinity del dashboard, o None si no está
+        if self.asistente is None:
+            self.asistente = self._buscar_asistente()
         self.color = _color_perfil(theme)
         self.cola = queue.Queue()
         self.ejecutando = False
@@ -160,6 +163,15 @@ class CypherXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
+        # Botón de prueba, solo para ver el aviso de PNX.
+        # Cuando los scripts reales estén conectados, este botón
+        # se quita, porque el error saldrá solo si el script falla.
+        ctk.CTkButton(
+            fila, text="⚠  Simular error", fg_color="transparent",
+            border_width=1, border_color="#ff3b30", text_color="#ff3b30",
+            command=self.probar_error,
+        ).pack(side="left", padx=10)
+
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
 
@@ -229,10 +241,46 @@ class CypherXFrame(ctk.CTkFrame):
                     self.lbl_chip_estado.configure(
                         text="● LISTO ✓" if tipo == "fin" else "● ERROR",
                         text_color="green" if tipo == "fin" else "red")
+                    if tipo == "error":
+                        self._avisar_error(
+                            f"Eso falló, pero no es el fin del mundo. Te armo el plan.")
                 self._escribir(f"{texto}\n")
         except queue.Empty:
             pass
         self.after(100, self._revisar_cola)
+
+    def _buscar_asistente(self):
+        """Busca el asistente subiendo por los padres (main_area -> dashboard).
+        Si el dashboard es viejo y no lo pasa, devuelve None y al primer
+        error se crea uno propio, para que el aviso sí salga."""
+        try:
+            padre = self.master
+            for _ in range(5):
+                if padre is None:
+                    break
+                a = getattr(padre, "asistente", None)
+                if a is not None:
+                    return a
+                padre = getattr(padre, "master", None)
+        except Exception:
+            pass
+        return None
+
+    def _avisar_error(self, texto):
+        try:
+            if getattr(self, "asistente", None) is None:
+                # No venía del dashboard: crear uno propio en main_area.
+                from ui.widgets.notificacion_ia import AsistenteTrinity
+                self.asistente = AsistenteTrinity(self.master)
+            if self.asistente is not None:
+                self.asistente.avisar("script_error", texto)
+        except Exception:
+            pass
+
+    def probar_error(self):
+        """Prueba manual: simula que el script falló, para ver el aviso de PNX.
+        No toca ningún script real. Llámalo desde la consola o con un botón de prueba."""
+        self.cola.put(("error", "Error simulado: cypher_init.py no encontrado"))
 
     def _escribir(self, texto):
         self.terminal.configure(state="normal")

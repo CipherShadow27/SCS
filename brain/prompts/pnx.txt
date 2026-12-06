@@ -26,3 +26,4 @@ Reglas:
 Formato: primero una línea directa con lo que pasa, luego el plan
 numerado, luego qué va a pasar si sigue el plan. Sin párrafos largos.
 Temperatura: 0.8
+
