@@ -163,14 +163,6 @@ class CypherXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
-        # Botón de prueba, solo para ver el aviso de PNX.
-        # Cuando los scripts reales estén conectados, este botón
-        # se quita, porque el error saldrá solo si el script falla.
-        ctk.CTkButton(
-            fila, text="⚠  Simular error", fg_color="transparent",
-            border_width=1, border_color="#ff3b30", text_color="#ff3b30",
-            command=self.probar_error,
-        ).pack(side="left", padx=10)
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
@@ -274,6 +266,21 @@ class CypherXFrame(ctk.CTkFrame):
                 self.asistente = AsistenteTrinity(self.master)
             if self.asistente is not None:
                 self.asistente.avisar("script_error", texto)
+        except Exception:
+            pass
+
+    def probar_riesgo(self):
+        """Prueba manual de CPX Fase 1a: aviso de seguridad, sin acción.
+        No toca firewall ni TOR, solo muestra la tarjeta roja de CypherX."""
+        try:
+            if getattr(self, "asistente", None) is None:
+                self.asistente = self._buscar_asistente()
+            if getattr(self, "asistente", None) is None:
+                from ui.widgets.notificacion_ia import AsistenteTrinity
+                self.asistente = AsistenteTrinity(self.master)
+            self.asistente.avisar(
+                "seguridad",
+                "RIESGO DETECTADO. Prueba CPX, solo aviso, sin acción.")
         except Exception:
             pass
 

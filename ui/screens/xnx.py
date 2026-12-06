@@ -163,14 +163,6 @@ class XentinelXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
-        # Botón de prueba, solo para ver el aviso de PNX.
-        # Cuando los scripts reales estén conectados, este botón
-        # se quita, porque el error saldrá solo si el script falla.
-        ctk.CTkButton(
-            fila, text="⚠  Simular error", fg_color="transparent",
-            border_width=1, border_color="#ff3b30", text_color="#ff3b30",
-            command=self.probar_error,
-        ).pack(side="left", padx=10)
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")

@@ -145,6 +145,12 @@ try:
 except Exception:
     AsistenteTrinity = None
 
+# CPX Fase 1a: solo aviso, nunca actúa.
+try:
+    from brain.seguridad import revisar_seguridad_basica
+except Exception:
+    revisar_seguridad_basica = None
+
 try:
     from core.phrases_manager import PhraseManager
 except Exception:
@@ -642,6 +648,13 @@ class DashboardFrame(ctk.CTkFrame):
             except Exception:
                 self.asistente = None
 
+        # CPX Fase 1a: primer chequeo a los 10 s, luego cada 5 min.
+        # Solo aviso, nunca actúa. Si hay conflicto, se ve ahora.
+        try:
+            self.after(10000, self._revisar_seguridad)
+        except Exception:
+            pass
+
         # Ticker del pie + IP pública (en hilo, sin bloquear).
         self._ip_publica = "consultando…"
         self._ticker_texto = "TRINITYOX | SYSTEM ONLINE  ·  "
@@ -907,6 +920,21 @@ class DashboardFrame(ctk.CTkFrame):
         except Exception:
             pass
         self.after(150, self._desplazar_footer)
+
+    def _revisar_seguridad(self):
+        """CPX Fase 1a: revisa TOR / Privoxy / UFW, solo avisa."""
+        if not self.winfo_exists():
+            return
+        try:
+            if revisar_seguridad_basica is not None and getattr(self, "asistente", None) is not None:
+                for tipo, mensaje in revisar_seguridad_basica():
+                    self.asistente.avisar(tipo, mensaje)
+        except Exception:
+            pass
+        try:
+            self.after(5 * 60 * 1000, self._revisar_seguridad)
+        except Exception:
+            pass
 
     def probar_asistente_pnx(self):
         """Prueba manual de Fase 1: aviso de PNX, error de script.
