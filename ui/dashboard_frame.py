@@ -59,6 +59,7 @@ ROJO = "#ff3b30"
 GRIS = "#aaaaaa"
 FONDO = "#0a0a0a"
 
+
 def _turno_actual():
     """(nombre, ia, color) según la hora, igual que en Cerberus."""
     hora = datetime.now().hour
@@ -121,7 +122,6 @@ try:
     from ui.screens.cpx import CypherXFrame
 except Exception:
     CypherXFrame = None
-
 try:
     from ui.screens.extras import ExtrasFrame
 except Exception:
@@ -527,7 +527,7 @@ class DashboardFrame(ctk.CTkFrame):
             ("PNX", "pnx", VERDE),
             ("XNX", "xnx", MORADO),
             ("CPX", "cpx", ROJO),
-            ("Configuración", "settings", GRIS),
+            ("EXTRAS", "extras", GRIS),
         ]:
             btn = ctk.CTkButton(
                 dock, text=f"■  {texto}", width=128, height=30,
@@ -694,10 +694,19 @@ class DashboardFrame(ctk.CTkFrame):
             color_modulo = {
                 "pnx": VERDE, "xnx": MORADO, "cpx": ROJO,
                 "trinity": getattr(self, "color_turno", VERDE),
+                "extras": GRIS,
                 "settings": GRIS,
             }.get(ai_name, VERDE)
             self.set_hud_activo(True, color_modulo)
             self.after(2000, lambda: self.set_hud_activo(False))
+        if ai_name == "extras":
+            if ExtrasFrame is None:
+                return
+            frame = ExtrasFrame(self.main_area, theme=self.theme,
+                                volver=lambda: self.show_ai_frame(self._ultimo_ai))
+            self._mostrar(frame, ai_name)
+            self._actualizar_botones_sidebar(ai_name)
+            return
         if ai_name == "settings":
             self._mostrar(self._settings_frame(), ai_name)
             self._actualizar_botones_sidebar(ai_name)
@@ -794,7 +803,7 @@ class DashboardFrame(ctk.CTkFrame):
         if self.current_frame is not None:
             self.current_frame.grid_forget()
         self.current_frame = frame
-        if ai_name != "settings":
+        if ai_name not in ("settings", "extras"):
             self._ultimo_ai = ai_name
         frame.grid(row=0, column=0, sticky="nsew")
         self.update_footer(ai_name)
@@ -806,6 +815,7 @@ class DashboardFrame(ctk.CTkFrame):
             "xnx": "XentinelX | System Online",
             "cpx": "CypherX | System Online",
             "trinity": "TrinityOX | System Online",
+            "extras": "Extras | BigShadow Labs",
             "settings": "Configuración | BigShadow Labs",
         }
         texto = textos.get(ai_name, "System Ready | BigShadow Labs")

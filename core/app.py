@@ -19,7 +19,8 @@ from ui.dashboard_frame import DashboardFrame
 class BigShadowApp(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.geometry("1000x600")
+        self.geometry("1200x720")
+        self.minsize(1100, 650)
         self.title("BigShadow Labs - Core System")
         
         self.current_frame = None

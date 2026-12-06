@@ -54,9 +54,9 @@ BORDE = "#222222"
 TEMPERATURAS = {"pnx": 0.8, "xnx": 0.7, "cpx": 0.2}
 COLORES_IA = {"pnx": VERDE, "xnx": MORADO, "cpx": ROJO}
 NOMBRES_IA = {
-    "pnx": "PrimeNodeX — Johnny Silverhand",
-    "xnx": "XentinelX — Judy Alvarez",
-    "cpx": "CypherX — Skynet / Reina Roja",
+    "pnx": "PrimeNodeX — Rebelde directo",
+    "xnx": "XentinelX — Coqueta y geek",
+    "cpx": "CypherX — Fría y calculadora",
 }
 
 # Herramientas para un usuario promedio, con descripción en una
@@ -199,18 +199,30 @@ class ExtrasFrame(ctk.CTkFrame):
     def _nota(self, padre, texto):
         ctk.CTkLabel(
             padre, text=texto, font=ctk.CTkFont(size=11),
-            text_color=GRIS, wraplength=700, justify="left",
+            text_color=GRIS, wraplength=640, justify="left",
         ).pack(anchor="w", padx=12, pady=(0, 6))
 
-    def _fila(self, padre, etiqueta, widget):
+    def _fila(self, padre, etiqueta, crear_widget):
+        # CORREGIDO v3: el control NO puede venir ya creado con
+        # padre=cuerpo, porque entonces grid() falla con:
+        # "cannot use geometry manager grid inside
+        # ...ctkscrollableframe which already has slaves
+        # managed by pack".
+        # Por eso _fila recibe una fábrica: crear_widget(fila)
+        # crea el control DENTRO de la fila, y ahí grid() sí
+        # es legal. Columna 0 fija de 200 px para la etiqueta,
+        # columna 1 para el control, siempre a la misma x.
         fila = ctk.CTkFrame(padre, fg_color="transparent")
         fila.pack(fill="x", padx=12, pady=4)
+        fila.grid_columnconfigure(0, minsize=200)
+        fila.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(
             fila, text=etiqueta, font=ctk.CTkFont(size=12),
-            text_color="white", width=220, anchor="w",
-        ).pack(side="left")
-        widget.pack(side="left", padx=(8, 0))
-        return fila
+            text_color="white", anchor="w",
+        ).grid(row=0, column=0, sticky="w")
+        widget = crear_widget(fila)
+        widget.grid(row=0, column=1, sticky="w", padx=(8, 0))
+        return fila, widget
 
     def _mostrar_tab(self, clave):
         self._tab_actual = clave
@@ -224,7 +236,7 @@ class ExtrasFrame(ctk.CTkFrame):
                 pass
         self._limpiar_area()
         cuerpo = ctk.CTkScrollableFrame(
-            self._area, fg_color="transparent", width=760, height=340,
+            self._area, fg_color="transparent", width=720, height=360,
         )
         cuerpo.grid(row=0, column=0, sticky="nsew", padx=4, pady=4)
         cuerpo.grid_columnconfigure(0, weight=1)
@@ -238,20 +250,18 @@ class ExtrasFrame(ctk.CTkFrame):
         self._titulo(cuerpo, "General")
         self._nota(cuerpo, "Tema, idioma y respaldo. Nada aquí borra nada.")
         self.tema_var = ctk.StringVar(value="Oscuro")
-        menu = ctk.CTkOptionMenu(
-            cuerpo, variable=self.tema_var, values=["Oscuro", "Claro"],
+        self._fila(cuerpo, "Tema de la aplicación", lambda f: ctk.CTkOptionMenu(
+            f, variable=self.tema_var, values=["Oscuro", "Claro"],
             command=self._cambiar_tema,
-        )
-        self._fila(cuerpo, "Tema de la aplicación", menu)
+        ))
         self.idioma_var = ctk.StringVar(value="Español")
-        menu_idioma = ctk.CTkOptionMenu(
-            cuerpo, variable=self.idioma_var, values=["Español"],
-        )
-        self._fila(cuerpo, "Idioma", menu_idioma)
+        self._fila(cuerpo, "Idioma", lambda f: ctk.CTkOptionMenu(
+            f, variable=self.idioma_var, values=["Español"],
+        ))
         self._nota(cuerpo, "Por ahora solo Español. Otros idiomas, después.")
         self.sonido_var = ctk.BooleanVar(value=False)
-        sw = ctk.CTkSwitch(cuerpo, text="Sonido de avisos", variable=self.sonido_var)
-        self._fila(cuerpo, "Sonido", sw)
+        self._fila(cuerpo, "Sonido", lambda f: ctk.CTkSwitch(
+            f, text="Sonido de avisos", variable=self.sonido_var))
         self._titulo(cuerpo, "Respaldo / punto de retorno")
         self._nota(
             cuerpo,
@@ -341,25 +351,24 @@ class ExtrasFrame(ctk.CTkFrame):
             "Un aviso a la vez, 8 s, con cooldown de 5 min por tipo.",
         )
         self.modo_var = ctk.StringVar(value="Híbrido (recomendado)")
-        menu_modo = ctk.CTkOptionMenu(
-            cuerpo, variable=self.modo_var,
+        self._fila(cuerpo, "Nube vs local", lambda f: ctk.CTkOptionMenu(
+            f, variable=self.modo_var,
             values=["Local (Ollama)", "Nube (pruebas)", "Híbrido (recomendado)"],
-        )
-        self._fila(cuerpo, "Nube vs local", menu_modo)
+        ))
         self._nota(
             cuerpo,
             "Nube solo para probar personalidades, sin datos sensibles: "
             "nada de IPs reales, contraseñas, hashes ni rutas completas.",
         )
         self.umbral_cpu = ctk.StringVar(value="80")
-        e_cpu = ctk.CTkEntry(cuerpo, textvariable=self.umbral_cpu, width=60)
-        self._fila(cuerpo, "Avisar si CPU > (%)", e_cpu)
+        self._fila(cuerpo, "Avisar si CPU > (%)", lambda f: ctk.CTkEntry(
+            f, textvariable=self.umbral_cpu, width=60))
         self.umbral_ram = ctk.StringVar(value="85")
-        e_ram = ctk.CTkEntry(cuerpo, textvariable=self.umbral_ram, width=60)
-        self._fila(cuerpo, "Avisar si RAM > (%)", e_ram)
+        self._fila(cuerpo, "Avisar si RAM > (%)", lambda f: ctk.CTkEntry(
+            f, textvariable=self.umbral_ram, width=60))
         self.cooldown_var = ctk.StringVar(value="5")
-        e_cool = ctk.CTkEntry(cuerpo, textvariable=self.cooldown_var, width=60)
-        self._fila(cuerpo, "Cooldown por tipo (min)", e_cool)
+        self._fila(cuerpo, "Cooldown por tipo (min)", lambda f: ctk.CTkEntry(
+            f, textvariable=self.cooldown_var, width=60))
 
     def _cargar_prompt(self, clave):
         self._ia_prompt = clave
