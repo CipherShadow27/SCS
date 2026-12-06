@@ -59,7 +59,6 @@ ROJO = "#ff3b30"
 GRIS = "#aaaaaa"
 FONDO = "#0a0a0a"
 
-
 def _turno_actual():
     """(nombre, ia, color) según la hora, igual que en Cerberus."""
     hora = datetime.now().hour
@@ -122,6 +121,11 @@ try:
     from ui.screens.cpx import CypherXFrame
 except Exception:
     CypherXFrame = None
+
+try:
+    from ui.screens.extras import ExtrasFrame
+except Exception:
+    ExtrasFrame = None
 
 try:
     from core.theme_manager import ThemeManager
