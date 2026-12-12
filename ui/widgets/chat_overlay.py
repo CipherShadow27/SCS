@@ -34,15 +34,20 @@ class ChatOverlay:
         self.contexto = ""
         self._panel = None
         self._ocupado = False
+        # Cada IA su propia conversación, sin mezclarse.
+        self._historiales = {"pnx": "", "xnx": "", "cpx": ""}
 
     # ---------------------------------------------------------- público
     def abrir(self, ia="pnx", contexto=""):
+        if self._panel is not None and self._panel.winfo_exists():
+            self._guardar_historial()
         self.ia = ia if ia in COLORES else "pnx"
         self.contexto = contexto or ""
         if self._panel is None or not self._panel.winfo_exists():
             self._crear()
         self._panel.lift()
         self._pintar_selector()
+        self._restaurar_historial()
         if self.contexto:
             self._escribir(NOMBRES[self.ia], self.contexto)
             self._escribir("Sistema", "Pregúntame sobre este aviso, o pégame "
@@ -80,7 +85,7 @@ class ChatOverlay:
         self._botones = {}
         for clave in ("pnx", "xnx", "cpx"):
             boton = ctk.CTkButton(
-                selector, text=NOMBRES[clave], height=24,
+                selector, text=NOMBRES[clave], width=100, height=24,
                 font=ctk.CTkFont(size=11, weight="bold"),
                 command=lambda c=clave: self._cambiar_ia(c))
             boton.pack(side="left", expand=True, fill="x", padx=2)
@@ -118,13 +123,33 @@ class ChatOverlay:
                                 text_color=COLORES[clave],
                                 border_width=1, border_color=COLORES[clave])
 
+    def _guardar_historial(self):
+        try:
+            self._historiales[self.ia] = self._salida.get("1.0", "end-1c")
+        except Exception:
+            pass
+
+    def _restaurar_historial(self):
+        self._salida.configure(state="normal")
+        self._salida.delete("1.0", "end")
+        texto = self._historiales.get(self.ia, "")
+        if texto:
+            self._salida.insert("end", texto)
+            self._salida.see("end")
+        self._salida.configure(state="disabled")
+
     def _cambiar_ia(self, clave):
+        if clave == self.ia:
+            return
+        self._guardar_historial()
         self.ia = clave
         self.contexto = ""
         self._pintar_selector()
-        self._escribir("Sistema", f"Ahora responde {NOMBRES[clave]}.")
+        self._restaurar_historial()
 
     def _escribir(self, quien, texto):
+        # La nube responde en markdown; la caja es texto plano.
+        texto = texto.replace("**", "").replace("## ", "").replace("# ", "")
         self._salida.configure(state="normal")
         self._salida.insert("end", f"{quien}: {texto}\n\n")
         self._salida.see("end")
@@ -156,6 +181,8 @@ class ChatOverlay:
 
     def _recibir(self, ia, respuesta):
         self._ocupado = False
+        # Cada IA su propia conversación, sin mezclarse.
+        self._historiales = {"pnx": "", "xnx": "", "cpx": ""}
         if self._panel is None or not self._panel.winfo_exists():
             return
         self._btn_enviar.configure(state="normal", text="Enviar")

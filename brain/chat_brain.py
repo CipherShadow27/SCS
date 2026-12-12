@@ -5,13 +5,14 @@
 #
 # Decisiones del usuario (2026-12-11): respuestas en la nube para que
 # sean como deben ser, y XentinelX con análisis de ingeniería social.
-# Propuesta pendiente de su sí: Groq + gpt-oss-120b. Por eso el cliente
+# Decidido 2026-12-11 23:14 CST: Groq gratuito (Ollama Cloud le pidió
+# créditos y un modelo local saturaría su Core2Quad). Por eso el cliente
 # es genérico (formato compatible con OpenAI): cambiar de proveedor es
 # cambiar tres líneas del .env, sin reescribir SCS.
 #
 #   GROQ_API_KEY=...            (o SCS_LLM_API_KEY=...)
 #   SCS_LLM_BASE_URL=https://api.groq.com/openai/v1
-#   SCS_LLM_MODEL=gpt-oss-120b
+#   SCS_LLM_MODEL=openai/gpt-oss-120b   (en Groq el ID lleva el prefijo openai/)
 #
 # La llave va en el .env de SCS, nunca en el repo y nunca en el chat.
 # Reglas que el código impone, no el prompt:
@@ -102,9 +103,9 @@ def _cargar_env():
 def _config():
     _cargar_env()
     return {
-        "llave": os.environ.get("SCS_LLM_API_KEY") or os.environ.get("OLLAMA_API_KEY", ""),
-        "base": os.environ.get("SCS_LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/"),
-        "modelo": os.environ.get("SCS_LLM_MODEL", "gpt-oss:120b-cloud"),
+        "llave": os.environ.get("SCS_LLM_API_KEY") or os.environ.get("GROQ_API_KEY") or os.environ.get("OLLAMA_API_KEY", ""),
+        "base": os.environ.get("SCS_LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/"),
+        "modelo": os.environ.get("SCS_LLM_MODEL", "openai/gpt-oss-120b"),
         "cpx_nube": os.environ.get("SCS_CPX_NUBE", "") == "1",
     }
 
@@ -263,15 +264,21 @@ class ChatTrinity:
         return base
 
     def _llamar_nube(self, cfg, ia, mensajes):
-        cuerpo = json.dumps({
+        datos_peticion = {
             "model": cfg["modelo"],
             "messages": mensajes,
             "temperature": TEMPERATURAS[ia],
-            "max_tokens": 500,
-        }).encode("utf-8")
+            "max_tokens": 1200,
+        }
+        if "groq.com" in cfg["base"]:
+            # gpt-oss razona antes de responder; esfuerzo bajo = respuesta
+            # rápida y que el razonamiento no se coma el texto visible.
+            datos_peticion["reasoning_effort"] = "low"
+        cuerpo = json.dumps(datos_peticion).encode("utf-8")
         peticion = urllib.request.Request(
             cfg["base"] + "/chat/completions", data=cuerpo, method="POST",
             headers={"Content-Type": "application/json",
+                     "User-Agent": "SCS-BigShadowLabs/1.0",
                      "Authorization": "Bearer " + cfg["llave"]},
         )
         with urllib.request.urlopen(peticion, timeout=20) as r:

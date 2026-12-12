@@ -201,6 +201,8 @@ class AsistenteTrinity:
             text_color="white", wraplength=240, justify="left",
         ).place(x=64, y=28)
         if accion is not None:
+            # Bienvenida de la guardia: Ejecutar su análisis o
+            # Preguntar (abre el chat de la Fase 2). Ambos.
             etiqueta, callback = accion
             ctk.CTkButton(
                 tarjeta, text=etiqueta, width=100, height=24,
@@ -208,6 +210,13 @@ class AsistenteTrinity:
                 font=ctk.CTkFont(size=11, weight="bold"),
                 command=lambda: self._ejecutar_accion(tarjeta, callback),
             ).place(x=64, y=60)
+            ctk.CTkButton(
+                tarjeta, text="Preguntar", width=90, height=24,
+                fg_color="transparent", border_width=1,
+                border_color=info["color"], text_color=info["color"],
+                font=ctk.CTkFont(size=11, weight="bold"),
+                command=lambda: self._preguntar(tarjeta, clave, texto),
+            ).place(x=172, y=60)
         else:
             ctk.CTkButton(
                 tarjeta, text="Preguntar", width=80, height=24,
