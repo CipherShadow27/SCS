@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+#Archivo: check_cpu.sh
+#Descripción: parte modular de XentinelX para monitorear el CPU
+#Autor: CypherWolf 
+#BigShadow Labs
+#/bsl-sctx/Shadow_CoreX/Trinity_CoreX/TrinityOX/xentinelx/vigilance/check_cpu_xentinelx.sh
+
+#Modulo de GUI muestra carga de programa
+/bsl-sctx/Shadow_CoreX/Trinity_CoreX/DaemonX/XentinelX/dialogo_emergente1_xentinelx.sh
+
+#Lib SCX 
+ source /bsl-sctx/SCS/TrinityOX/lib/scs_lib.sh
+
+# Modulo Root PrimeNodeX
+#source /bsl-sctx/Shadow_CoreX/Trinity_CoreX/TrinityOX/primenodex/estatus_user/validacion_root_primenodex.sh
+
+ notify-send "   [👁️ XentinekX 🧬] Iniciando Analisis Logico. 💋"
+  (sleep 3) & spinner
+  echo " "
+
+
+# "Monitoreo de Cpu en tiempo real"
+# -> Modulo de monitoreo del CPU
+ check_cpu_xentinelx() {
+  clear
+   echo -e "$MORA2        ╔══════════════════════════════════════════════════╗$NC"
+   echo -e "$MORA2        ║  💜 XentinelX, Analizando tus circuitos sweet 💜 ║$NC"
+   echo -e "$MORA2        ╚══════════════════════════════════════════════════╝$NC"
+  sleep 1
+
+ echo -e "\n      $XNX Escaneando el poder cerebral  de la bestia digital...🦍 $NC"
+  (sleep 2) & spinner
+  echo " "
+  
+# -> Obtener uso del CPU
+ usage=$(top -bn1 | grep "Cpu(s)" | awk '{print 100 - $8"%"}')
+  echo -e " \n      $MAGENTA  🌡️ Temperatura actual del procesador🌡️: $YELLOW $usage $NC"
+
+# Valor de advertencia
+ uso_num=$(echo $usage | tr -d '%')
+  if (( $(echo "$uso_num > 80" | bc -l) )); then
+    echo -e "\n      $XNX $RED  🔥 Ay, ay... estas que ardes,lobo. ¿Necesitas que te enfríe un poco?$NC"
+   else
+   
+    echo -e "\n      $XNX $YELLOW  💋 Perfecto. Estás manteniendo la temperatura 
+ideal, justo como me gusta.$NC"
+   fi
+   echo -e "\n      $XNX $MAGENTA  💖 Presioname el corazón para ir al Lobby.💧$NC"
+   read
+ }
+ 
+check_cpu_xentinelx

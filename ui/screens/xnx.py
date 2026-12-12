@@ -15,13 +15,24 @@ Author: CypherWolf
 """
 
 import math
+import os
 import queue
 import random
+import subprocess
 import threading
 import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
+
+try:
+    from core.scripts_fase1 import scripts_para as _scripts_fase1
+    from core.scripts_fase1 import TIMEOUT_SEG as _TIMEOUT_SEG
+    _FALLA_REGISTRO = None
+except Exception as _err_registro:  # sin core/ en el path, o archivo ausente
+    _scripts_fase1 = None
+    _TIMEOUT_SEG = 120
+    _FALLA_REGISTRO = _err_registro
 
 import customtkinter as ctk
 
@@ -52,7 +63,8 @@ def _color_perfil(theme, default=COLOR):
 class XentinelXFrame(ctk.CTkFrame):
     """Pantalla de XentinelX: visión / análisis de datos. Xentinel ve."""
 
-    SCRIPTS = ["xentinel_scan.py"]
+    # Scripts reales de Fase 1 (ver core/scripts_fase1.py).
+    SCRIPTS = ["scs_check_cpu_xentinelx.sh", "scs_check_ram_xentinelx.sh", "scs_check_intrusions_xentinelx.sh"]
 
     def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
@@ -97,7 +109,7 @@ class XentinelXFrame(ctk.CTkFrame):
         fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
         fila_chips.pack(pady=(6, 2))
         ctk.CTkLabel(
-            fila_chips, text="SCRIPT: xentinel_scan.py",
+            fila_chips, text="SCRIPT: Fase 1 · 3 scripts",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#c86bff",
         ).pack(side="left", padx=8)
         ctk.CTkLabel(
@@ -163,6 +175,22 @@ class XentinelXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
+        # Botones individuales: probar cada script por separado.
+        # Inicializar corre los 3 en orden, como el botón de Génesis.
+        self.botones_script = []
+        for etiqueta, nombre in [
+            ("CPU", "scs_check_cpu_xentinelx.sh"),
+            ("RAM", "scs_check_ram_xentinelx.sh"),
+            ("Intrusiones", "scs_check_intrusions_xentinelx.sh"),
+        ]:
+            b = ctk.CTkButton(
+                fila, text=etiqueta, fg_color="transparent",
+                border_width=1, border_color=self.color,
+                command=lambda n=nombre: self.ejecutar(solo=n),
+            )
+            b.pack(side="left", padx=4)
+            self.botones_script.append(b)
+
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
@@ -198,25 +226,63 @@ class XentinelXFrame(ctk.CTkFrame):
             pass
         self.after(70, self._animar_pulso)
 
-    def ejecutar(self):
+    def ejecutar(self, solo=None):
         if self.ejecutando:
             return
         self.ejecutando = True
         self.boton.configure(state="disabled", text="Ejecutando...")
+        for b in getattr(self, "botones_script", []):
+            b.configure(state="disabled")
         self.estado.configure(text="Ejecutando...", text_color="orange")
         self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
         self._escribir("\n> Inicializando Xentinel-PrimeX...\n")
-        threading.Thread(target=self._hilo, daemon=True).start()
+        threading.Thread(target=self._hilo, args=(solo,), daemon=True).start()
 
-    def _hilo(self):
+    def _hilo(self, solo=None):
+        """Corre los scripts reales de Fase 1, en orden, en la terminal.
+        Si un script no existe en la ruta de la tabla, no finge éxito:
+        marca ERROR y sale la tarjeta de PrimeNodeX."""
         try:
-            self.cola.put(("log", "> Xentinel-PrimeX: escaneando entorno..."))
-            time.sleep(0.4)
-            self.cola.put(("log", "> Sin amenazas detectadas. Vigilancia activa."))
-            # Para correr un script bash real, descomenta:
-            # from core.script_executor import ScriptExecutor
-            # ScriptExecutor.run_script("TrinityOX/xentinel_scan.sh",
-            #                           lambda t: self.cola.put(("log", t)))
+            if _scripts_fase1 is None:
+                self.cola.put(("error", "Fase 1 no configurada: falta core/scripts_fase1.py"))
+                return
+            scripts = _scripts_fase1("xnx")
+            if solo:
+                scripts = [s for s in scripts if s["nombre"] == solo]
+            if not scripts:
+                self.cola.put(("error", "Fase 1 sin scripts para Xentinel-PrimeX"))
+                return
+            for script in scripts:
+                nombre = script["nombre"]
+                ruta = script.get("ruta_resuelta")
+                if ruta is None:
+                    self.cola.put(("log", f"> \u2715 {nombre} no encontrado."))
+                    self.cola.put(("log", f"  Buscado en: {script.get('ruta')}"))
+                    self.cola.put(("log", "  Corrige la ruta en core/scripts_fase1.py"))
+                    self.cola.put(("error", f"Error: {nombre} no encontrado"))
+                    return
+                self.cola.put(("log", f"> Ejecutando {nombre} ..."))
+                try:
+                    env = dict(os.environ)
+                    env["SCS_APP"] = "1"  # emergente lo hace Python, no bash
+                    proc = subprocess.Popen(
+                        ["bash", str(ruta)], stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                        text=True, bufsize=1, env=env)
+                except Exception as error:
+                    self.cola.put(("error", f"Error al lanzar {nombre}: {error}"))
+                    return
+                try:
+                    for linea in proc.stdout:
+                        self.cola.put(("log", linea.rstrip("\n")))
+                    codigo = proc.wait(timeout=_TIMEOUT_SEG)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    self.cola.put(("error", f"Error: {nombre} tard\u00f3 m\u00e1s de {_TIMEOUT_SEG} s, se detuvo"))
+                    return
+                if codigo != 0:
+                    self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
+                    return
             self.cola.put(("fin", "Xentinel-PrimeX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
@@ -228,6 +294,8 @@ class XentinelXFrame(ctk.CTkFrame):
                 if tipo in ("fin", "error"):
                     self.ejecutando = False
                     self.boton.configure(state="normal", text="▶  Inicializar XentinelX")
+                    for b in getattr(self, "botones_script", []):
+                        b.configure(state="normal")
                     self.estado.configure(
                         text=texto, text_color="green" if tipo == "fin" else "red")
                     self.lbl_chip_estado.configure(
@@ -275,6 +343,11 @@ class XentinelXFrame(ctk.CTkFrame):
         self.cola.put(("error", "Error simulado: xentinel_init.py no encontrado"))
 
     def _escribir(self, texto):
+        # La fuente de la terminal embebida no trae emoji: si se
+        # insertan, Tk puede dejar la línea en blanco. Se quitan
+        # solo los caracteres fuera del BMP y selectores de
+        # variación; la caja ╔═║ y el texto quedan intactos.
+        texto = "".join(c for c in texto if ord(c) <= 0xFFFF and ord(c) != 0xFE0F)
         self.terminal.configure(state="normal")
         self.terminal.insert("end", texto)
         self.terminal.see("end")

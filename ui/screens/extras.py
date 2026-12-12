@@ -35,6 +35,8 @@
 # los scripts reales, como acordó el usuario el 2026-12-06.
 
 import os
+import signal
+import subprocess
 import threading
 import urllib.request
 from datetime import datetime
@@ -63,15 +65,31 @@ NOMBRES_IA = {
 # línea, en español normal. Regla: si no se explica en una línea,
 # no va para el usuario promedio.
 HERRAMIENTAS_PUBLICAS = [
-    ("text2bin.sh", "Convierte texto a binario, para aprender cómo se guarda.",
+    ("scs_text2bin.sh", "Convierte texto a binario, para aprender cómo se guarda.",
      "No", "No"),
-    ("hex2ansi.sh", "Convierte colores hex a ANSI. Solo como apoyo de otros scripts.",
+    ("scs_hex2ansi.sh", "Convierte colores hex a ANSI. Solo como apoyo de otros scripts.",
      "No", "No"),
-    ("LegacyCheck.sh", "Revisa si un USB arranca en modo Legacy o UEFI.",
+    ("scs_legacy_check.sh", "Revisa si una ISO o USB arranca en modo Legacy o UEFI.",
      "No", "No"),
-    ("ShadowUSBForge.sh", "Crea un USB booteable con una imagen ISO.",
-     "No", "Sí — escribe en el USB, con confirmación antes"),
+    ("scs_auditar_comprimidos.sh", "Revisa tus comprimidos viejos y marca los corruptos, sin descomprimir.",
+     "No", "No — solo audita, no mueve ni borra"),
+    ("scs_buscar_duplicados.sh", "Busca archivos repetidos entre tus particiones y cuánto liberarías.",
+     "No", "No — solo audita, no borra nada"),
+    ("scs_shadow_usb_forge.sh", "Crea un USB booteable con una imagen ISO.",
+     "Sí", "Sí — borra todo el USB elegido, con doble confirmación"),
+    ("scs_transfer.sh", "Comparte una carpeta por tu red local en el puerto 8000.",
+     "No", "No — pero en red compartida otros pueden verla"),
 ]
+
+# Herramientas ya conectadas en TrinityOX/ext/: nombre -> (placeholder, modo fijo)
+# Auditorías largas: sin campo de texto, salida en vivo línea a línea.
+HERRAMIENTAS_LARGAS = {"scs_auditar_comprimidos.sh", "scs_buscar_duplicados.sh"}
+
+HERRAMIENTAS_CONECTADAS = {
+    "scs_text2bin.sh": ("Escribe un texto, ej. Hola lobo", None),
+    "scs_hex2ansi.sh": ("Color HEX, ej. #6300FF", None),
+    "scs_legacy_check.sh": ("Ruta de la ISO, ej. /home/.../kali.iso", "iso"),
+}
 
 # Solo detrás de modo experto. scan / conx / phd son de CYP, no de
 # Herramientas, y algunos necesitan sudo.
@@ -124,7 +142,7 @@ class ExtrasFrame(ctk.CTkFrame):
         self._modo_experto = False
 
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        self.grid_rowconfigure(3, weight=1)
 
         # Encabezado, como en Génesis y en los módulos.
         ctk.CTkLabel(
@@ -235,10 +253,39 @@ class ExtrasFrame(ctk.CTkFrame):
             except Exception:
                 pass
         self._limpiar_area()
-        cuerpo = ctk.CTkScrollableFrame(
-            self._area, fg_color="transparent", width=720, height=360,
-        )
-        cuerpo.grid(row=0, column=0, sticky="nsew", padx=4, pady=4)
+        self._area.grid_rowconfigure(0, weight=0)
+        self._area.grid_rowconfigure(1, weight=1)
+        if clave == "herramientas":
+            # Terminal fija arriba, siempre visible. Solo las
+            # tarjetas de scripts bajan con scroll.
+            marco_terminal = ctk.CTkFrame(self._area, fg_color="transparent")
+            marco_terminal.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
+            marco_terminal.grid_columnconfigure(0, weight=1)
+            self.salida_herramientas = ctk.CTkTextbox(
+                marco_terminal, height=170, font=("JetBrains Mono", 12),
+                fg_color="black", text_color="white",
+                border_width=1, border_color=BORDE)
+            self.salida_herramientas.grid(row=0, column=0, sticky="ew")
+            self.salida_herramientas.insert("0.0", "Terminal de herramientas. Escribe el dato en una tarjeta y pulsa Ejecutar.\n")
+            self.salida_herramientas.configure(state="disabled")
+            self._proc_herramienta = None
+            self._boton_cancelar = ctk.CTkButton(
+                marco_terminal, text="Cancelar proceso", width=160,
+                fg_color="transparent", border_width=1, border_color=ROJO,
+                text_color=ROJO, state="disabled",
+                command=self._cancelar_herramienta)
+            self._boton_cancelar.grid(row=1, column=0, sticky="e", pady=(4, 0))
+            cuerpo = ctk.CTkScrollableFrame(
+                self._area, fg_color="transparent", width=720, height=300,
+            )
+            cuerpo.grid(row=1, column=0, sticky="nsew", padx=4, pady=4)
+        else:
+            self._area.grid_rowconfigure(0, weight=1)
+            self._area.grid_rowconfigure(1, weight=0)
+            cuerpo = ctk.CTkScrollableFrame(
+                self._area, fg_color="transparent", width=720, height=360,
+            )
+            cuerpo.grid(row=0, column=0, sticky="nsew", padx=4, pady=4)
         cuerpo.grid_columnconfigure(0, weight=1)
         {"general": self._tab_general,
          "ia": self._tab_ia,
@@ -402,6 +449,7 @@ class ExtrasFrame(ctk.CTkFrame):
             "sudo y si puede borrar algo. Si no se explica en una línea, "
             "no va para el usuario promedio.",
         )
+        # La terminal va fija fuera del scroll, ver _mostrar_tab.
         for nombre, desc, sudo, borra in HERRAMIENTAS_PUBLICAS:
             self._tarjeta_herramienta(cuerpo, nombre, desc, sudo, borra, VERDE)
         self._titulo(cuerpo, "Avanzado — solo con modo experto")
@@ -448,11 +496,198 @@ class ExtrasFrame(ctk.CTkFrame):
             tarjeta, text=f"sudo: {sudo}  ·  puede borrar: {borra}",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
         ).pack(anchor="w", padx=10, pady=(0, 4))
+        if nombre == "scs_shadow_usb_forge.sh":
+            self._tarjeta_usbforge(tarjeta, color)
+        elif nombre == "scs_transfer.sh":
+            fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+            fila.pack(fill="x", padx=10, pady=(0, 8))
+            for etiqueta, modo in [("Iniciar", "iniciar"), ("Detener", "detener"), ("Estado", "estado")]:
+                ctk.CTkButton(
+                    fila, text=etiqueta, width=110, fg_color="transparent",
+                    border_width=1, border_color=ROJO if modo == "iniciar" else color,
+                    text_color=ROJO if modo == "iniciar" else color,
+                    command=lambda m=modo: self._ejecutar_simple("scs_transfer.sh", [m]),
+                ).pack(side="left", padx=(0, 8))
+        elif nombre in HERRAMIENTAS_LARGAS:
+            ctk.CTkButton(
+                tarjeta, text="Ejecutar auditoría (puede tardar)", width=300,
+                fg_color="transparent", border_width=1, border_color=color,
+                text_color=color,
+                command=lambda n=nombre: self._ejecutar_auditoria(n),
+            ).pack(anchor="w", padx=10, pady=(0, 8))
+        elif nombre in HERRAMIENTAS_CONECTADAS:
+            placeholder, modo = HERRAMIENTAS_CONECTADAS[nombre]
+            fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+            fila.pack(fill="x", padx=10, pady=(0, 8))
+            entrada = ctk.CTkEntry(fila, placeholder_text=placeholder)
+            entrada.pack(side="left", fill="x", expand=True, padx=(0, 8))
+            ctk.CTkButton(
+                fila, text="Ejecutar", width=120,
+                fg_color="transparent", border_width=1, border_color=color,
+                text_color=color,
+                command=lambda n=nombre, e=entrada, m=modo: self._ejecutar_herramienta(n, e.get(), m),
+            ).pack(side="left")
+        else:
+            ctk.CTkButton(
+                tarjeta, text="Ejecutar — siguiente fase", width=220,
+                fg_color="transparent", border_width=1, border_color=color,
+                text_color=color, state="disabled",
+            ).pack(anchor="w", padx=10, pady=(0, 8))
+
+    def _tarjeta_usbforge(self, tarjeta, color):
+        self._usb_confirmando = False
+        entrada_iso = ctk.CTkEntry(tarjeta, placeholder_text="Ruta de la ISO, ej. /bsl-xeroz/Recursos/isos/kali.iso")
+        entrada_iso.pack(fill="x", padx=10, pady=(0, 6))
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=10, pady=(0, 8))
+        entrada_disp = ctk.CTkEntry(fila, placeholder_text="USB completo, ej. /dev/sdb")
+        entrada_disp.pack(side="left", fill="x", expand=True, padx=(0, 8))
         ctk.CTkButton(
-            tarjeta, text="Ejecutar — Fase de scripts", width=220,
-            fg_color="transparent", border_width=1, border_color=color,
-            text_color=color, state="disabled",
-        ).pack(anchor="w", padx=10, pady=(0, 8))
+            fila, text="Listar discos", width=130, fg_color="transparent",
+            border_width=1, border_color=color, text_color=color,
+            command=lambda: self._ejecutar_simple("scs_shadow_usb_forge.sh", ["listar"]),
+        ).pack(side="left", padx=(0, 8))
+        self._boton_grabar = ctk.CTkButton(
+            fila, text="Grabar USB", width=130, fg_color="transparent",
+            border_width=1, border_color=ROJO, text_color=ROJO,
+            command=lambda: self._grabar_usb(entrada_iso.get(), entrada_disp.get()))
+        self._boton_grabar.pack(side="left")
+
+    def _grabar_usb(self, iso, disp):
+        iso = (iso or "").strip(); disp = (disp or "").strip()
+        if not iso or not disp:
+            self._escribir_salida("> Escribe la ruta de la ISO y el USB, ej. /dev/sdb.\n", limpiar=True)
+            return
+        if not self._usb_confirmando:
+            self._usb_confirmando = True
+            self._boton_grabar.configure(text="Confirmar: BORRAR USB")
+            self._escribir_salida(
+                f"> ATENCIÓN: se borrará TODO {disp} para grabar {iso}.\n"
+                "> Revisa que sea tu USB y no un disco interno.\n"
+                "> Pulsa 'Confirmar: BORRAR USB' para seguir, o cambia los datos para cancelar.\n",
+                limpiar=True)
+            return
+        self._usb_confirmando = False
+        self._boton_grabar.configure(text="Grabar USB")
+        ruta = _raiz() / "TrinityOX" / "ext" / "scs_shadow_usb_forge.sh"
+        if not ruta.is_file():
+            ruta = Path("/bsl-sctx/SCS/TrinityOX/ext/scs_shadow_usb_forge.sh")
+        self._escribir_salida("> Confirmado. Esperando ventana de contraseña de pkexec...\n", limpiar=True)
+        args = ["pkexec", "bash", str(ruta), "grabar", iso, disp, "--confirmar"]
+        threading.Thread(target=self._hilo_auditoria, args=(args,), daemon=True).start()
+
+    def _ejecutar_simple(self, nombre, args_extra):
+        ruta = _raiz() / "TrinityOX" / "ext" / nombre
+        if not ruta.is_file():
+            ruta = Path("/bsl-sctx/SCS/TrinityOX/ext") / nombre
+        if not ruta.is_file():
+            self._escribir_salida(f"> [!!] No encontrado: TrinityOX/ext/{nombre}\n", limpiar=True)
+            return
+        self._escribir_salida(f"> Ejecutando {nombre} {' '.join(args_extra)} ...\n", limpiar=True)
+        threading.Thread(target=self._hilo_auditoria,
+                         args=(["bash", str(ruta)] + args_extra,), daemon=True).start()
+
+    def _estado_cancelar(self, activo):
+        boton = getattr(self, "_boton_cancelar", None)
+        if boton is not None and boton.winfo_exists():
+            boton.configure(state="normal" if activo else "disabled")
+
+    def _cancelar_herramienta(self):
+        proc = getattr(self, "_proc_herramienta", None)
+        if proc is None or proc.poll() is not None:
+            return
+        self._escribir_salida("> Cancelando proceso...\n")
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        except Exception:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+
+    def _ejecutar_auditoria(self, nombre):
+        ruta = _raiz() / "TrinityOX" / "ext" / nombre
+        if not ruta.is_file():
+            ruta = Path("/bsl-sctx/SCS/TrinityOX/ext") / nombre
+        if not ruta.is_file():
+            self._escribir_salida(f"> [!!] No encontrado: TrinityOX/ext/{nombre}\n", limpiar=True)
+            return
+        # Solo auditoría: nunca --mover-corruptos desde la UI.
+        self._escribir_salida(
+            f"> Ejecutando {nombre} ... puede tardar, no cierres SCS.\n"
+            "> Solo audita: no mueve ni borra nada.\n", limpiar=True)
+        threading.Thread(target=self._hilo_auditoria,
+                         args=(["bash", str(ruta)],), daemon=True).start()
+
+    def _hilo_auditoria(self, args):
+        try:
+            env = dict(os.environ); env["SCS_APP"] = "1"
+            proc = subprocess.Popen(args, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, text=True, env=env,
+                                    start_new_session=True)
+            self._proc_herramienta = proc
+            self.after(0, lambda: self._estado_cancelar(True))
+            for linea in proc.stdout:
+                self.after(0, lambda l=linea: self._escribir_salida(l))
+            proc.wait()
+            self._proc_herramienta = None
+            self.after(0, lambda: self._estado_cancelar(False))
+            if proc.returncode not in (0, None):
+                self.after(0, lambda c=proc.returncode: self._escribir_salida(
+                    f"> Proceso terminado con código {c}. Si lo cancelaste, no se borró nada.\n"))
+        except Exception as error:
+            self.after(0, lambda: self._escribir_salida(f"[!!] Error: {error}\n"))
+
+    def _ejecutar_herramienta(self, nombre, dato, modo):
+        dato = (dato or "").strip()
+        if not dato:
+            self._escribir_salida(f"> Escribe un dato para {nombre} primero.\n")
+            return
+        ruta = _raiz() / "TrinityOX" / "ext" / nombre
+        if not ruta.is_file():
+            ruta = Path("/bsl-sctx/SCS/TrinityOX/ext") / nombre
+        if not ruta.is_file():
+            self._escribir_salida(f"> [!!] No encontrado: TrinityOX/ext/{nombre}\n")
+            return
+        args = ["bash", str(ruta)] + ([modo] if modo else []) + [dato]
+        self._escribir_salida(f"> Ejecutando {nombre} ...\n", limpiar=True)
+        threading.Thread(target=self._hilo_herramienta, args=(args,), daemon=True).start()
+
+    def _hilo_herramienta(self, args):
+        try:
+            env = dict(os.environ); env["SCS_APP"] = "1"
+            proc = subprocess.Popen(args, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, text=True, env=env,
+                                    start_new_session=True)
+            self._proc_herramienta = proc
+            self.after(0, lambda: self._estado_cancelar(True))
+            try:
+                salida, _ = proc.communicate(timeout=60)
+            except subprocess.TimeoutExpired:
+                self._cancelar_herramienta()
+                salida, _ = proc.communicate()
+            self._proc_herramienta = None
+            self.after(0, lambda: self._estado_cancelar(False))
+        except Exception as error:
+            salida = f"[!!] Error: {error}\n"
+        try:
+            self.after(0, lambda: self._escribir_salida(salida))
+        except Exception:
+            pass
+
+    def _escribir_salida(self, texto, limpiar=False):
+        texto = "".join(c for c in texto if ord(c) <= 0xFFFF and ord(c) != 0xFE0F)
+        caja = getattr(self, "salida_herramientas", None)
+        if caja is None or not caja.winfo_exists():
+            return
+        caja.configure(state="normal")
+        if limpiar:
+            caja.delete("0.0", "end")
+        caja.insert("end", texto)
+        caja.see("end")
+        caja.configure(state="disabled")
 
     # -- Pestaña Sistema --------------------------------------------------
     def _tab_sistema(self, cuerpo):

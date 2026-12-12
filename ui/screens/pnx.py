@@ -1,6 +1,6 @@
 """
 BIGSHADOW LABS | Shadow Core Security
-CypherX Engine 0.1.0 Alpha "Genesis"
+PrimeNodeX Engine 0.1.0 Alpha "Genesis"
 Author: CypherWolf
 
 @Module: pnx.py
@@ -15,13 +15,24 @@ Author: CypherWolf
 """
 
 import math
+import os
 import queue
 import random
+import subprocess
 import threading
 import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
+
+try:
+    from core.scripts_fase1 import scripts_para as _scripts_fase1
+    from core.scripts_fase1 import TIMEOUT_SEG as _TIMEOUT_SEG
+    _FALLA_REGISTRO = None
+except Exception as _err_registro:  # sin core/ en el path, o archivo ausente
+    _scripts_fase1 = None
+    _TIMEOUT_SEG = 120
+    _FALLA_REGISTRO = _err_registro
 
 import customtkinter as ctk
 
@@ -30,8 +41,7 @@ try:
 except Exception:
     Image = None
 
-COLOR = "#00ff00"
-COLOR_DARK = "#008800"
+COLOR = "#00cc00"
 
 
 def _color_perfil(theme, default=COLOR):
@@ -51,11 +61,15 @@ def _color_perfil(theme, default=COLOR):
 
 
 class PrimeNodeXFrame(ctk.CTkFrame):
-    """Pantalla de PrimeNodeX: lógica / decisiones. Prime piensa."""
+    """Pantalla de PrimeNodeX: defensa / seguridad. Cypher protege."""
 
-    # Scripts de este módulo. Cambia la lista por tus scripts reales,
-    # por ejemplo ["prime_init.sh"] y ponlos en TrinityOX/ o Scripts/.
-    SCRIPTS = ["prime_init.py"]
+    # Scripts reales de Fase 1 (ver core/scripts_fase1.py).
+    # PrimeNodeX analiza la tostadora y deja un plan.
+    # Todo lectura, sin root: estado, discos, actualizaciones,
+    # servicios. Inicializar corre estado, como "Analizar la
+    # tostadora" de Génesis.
+    SCRIPTS = ["scs_analizar_tostadora_primenodex.sh"]
+    MODOS_LECTURA = ("estado", "discos", "actualizaciones", "servicios")
 
     def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
@@ -76,7 +90,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         encabezado = ctk.CTkFrame(self, fg_color="transparent")
         encabezado.grid(row=0, column=0, sticky="ew", padx=16, pady=(10, 2))
         self._foto_main = None
-        lbl_img = ctk.CTkLabel(encabezado, text="●", font=ctk.CTkFont(size=32, weight="bold"), text_color="#00ff00")
+        lbl_img = ctk.CTkLabel(encabezado, text="●", font=ctk.CTkFont(size=32, weight="bold"), text_color="#4dff88")
         lbl_img.pack()
         if Image is not None:
             for base in [Path(__file__).resolve().parents[2], Path.cwd()]:
@@ -91,20 +105,20 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                         pass
         ctk.CTkLabel(
             encabezado, text="PrimeNodeX  [PRI]",
-            font=ctk.CTkFont(size=22, weight="bold"), text_color="#00ff00",
+            font=ctk.CTkFont(size=22, weight="bold"), text_color="#4dff88",
         ).pack()
         ctk.CTkLabel(
-            encabezado, text="Lógica / decisiones  ·  Protegiendo la manada con garras digitales",
+            encabezado, text="Lógica / arquitectura  ·  Protegiendo la manada con garras digitales",
             font=ctk.CTkFont(size=13), text_color="gray",
         ).pack()
         fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
         fila_chips.pack(pady=(6, 2))
         ctk.CTkLabel(
-            fila_chips, text="SCRIPT: prime_init.py",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#00ff00",
+            fila_chips, text="SCRIPT: scs_analizar_tostadora_primenodex.sh · lectura",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#4dff88",
         ).pack(side="left", padx=8)
         ctk.CTkLabel(
-            fila_chips, text="CANAL: Lógica",
+            fila_chips, text="CANAL: Análisis",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="gray",
         ).pack(side="left", padx=8)
         self.lbl_chip_estado = ctk.CTkLabel(
@@ -117,20 +131,20 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         barra_term = ctk.CTkFrame(self, fg_color="transparent")
         barra_term.grid(row=1, column=0, sticky="ew", padx=16, pady=(4, 4))
         ctk.CTkLabel(
-            barra_term, text="● ● ●  PRIMENODEX_CORE // TERMINAL",
+            barra_term, text="● ● ●  PRIHERX_CORE // TERMINAL",
             font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color="gray",
         ).pack(side="left")
         self.lbl_reloj = ctk.CTkLabel(
             barra_term, text="", font=ctk.CTkFont(family="JetBrains Mono", size=11),
-            text_color="#00ff00",
+            text_color="#4dff88",
         )
         self.lbl_reloj.pack(side="right")
         self.after(200, self._actualizar_reloj)
 
         self.terminal = ctk.CTkTextbox(
             self, font=("JetBrains Mono", 13),
-            fg_color="black", text_color=self.color,
-            border_width=1, border_color=self.color,
+            fg_color="black", text_color="#4dff88",
+            border_width=1, border_color="#00cc00",
         )
         self.terminal.grid(row=3, column=0, sticky="nsew", padx=16)
         # Banner inicial centrado, no a la izquierda.
@@ -142,10 +156,10 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         # Pulso en vivo bajo la terminal, como en Génesis.
         self._pulso_t = 0.0
         self._pulso_puntos = [14] * 127
-        self._pulso_color = "#00ff00"
+        self._pulso_color = "#4dff88"
         self.canvas_pulso = tk.Canvas(
             self, width=760, height=28, bg="black",
-            highlightthickness=1, highlightbackground="#00ff00",
+            highlightthickness=1, highlightbackground="#4dff88",
         )
         self.canvas_pulso.grid(row=4, column=0, sticky="ew", padx=16, pady=(6, 0))
         self.after(200, self._animar_pulso)
@@ -166,13 +180,24 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
+        # Modos de lectura de PrimeNodeX. Inicializar corre
+        # estado, como "Analizar la tostadora" de Génesis.
+        self.botones_modo = []
+        for etiqueta, modo in [("Discos", "discos"), ("Actualizaciones", "actualizaciones"), ("Servicios", "servicios")]:
+            b = ctk.CTkButton(
+                fila, text=etiqueta, fg_color="transparent",
+                border_width=1, border_color=self.color,
+                command=lambda m=modo: self.ejecutar(modo=m),
+            )
+            b.pack(side="left", padx=4)
+            self.botones_modo.append(b)
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
 
+
         self.after(100, self._revisar_cola)
 
-    # -- Ejecución en hilo -------------------------------------------------
     def _actualizar_reloj(self):
         if not self.winfo_exists():
             return
@@ -202,28 +227,64 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             pass
         self.after(70, self._animar_pulso)
 
-    def ejecutar(self):
+    def ejecutar(self, modo="estado"):
         if self.ejecutando:
             return
         self.ejecutando = True
+        if modo not in self.MODOS_LECTURA:
+            modo = "estado"
         self.boton.configure(state="disabled", text="Ejecutando...")
+        for b in getattr(self, "botones_modo", []):
+            b.configure(state="disabled")
         self.estado.configure(text="Ejecutando...", text_color="orange")
         self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
         self._escribir("\n> Inicializando PrimeNodeX...\n")
-        threading.Thread(target=self._hilo, daemon=True).start()
+        threading.Thread(target=self._hilo, args=(modo,), daemon=True).start()
 
-    def _hilo(self):
-        """Aquí van tus scripts reales. Por ahora, un ejemplo que no falla."""
+    def _hilo(self, modo="estado"):
+        """Corre los scripts reales de Fase 1, en orden, en la terminal.
+        Si un script no existe en la ruta de la tabla, no finge éxito:
+        marca ERROR y sale la tarjeta de PrimeNodeX."""
         try:
-            self.cola.put(("log", "> SYSTEM: Initializing Security Protocol..."))
-            time.sleep(0.4)
-            self.cola.put(("log", "> LOADING PRIMENODEX MODULE..."))
-            time.sleep(0.4)
-            self.cola.put(("log", "> PrimeNodeX: la lógica mantiene los muros en pie."))
-            # Para correr un script bash real, descomenta:
-            # from core.script_executor import ScriptExecutor
-            # ScriptExecutor.run_script("TrinityOX/prime_init.sh",
-            #                           lambda t: self.cola.put(("log", t)))
+            if _scripts_fase1 is None:
+                self.cola.put(("error", "Fase 1 no configurada: falta core/scripts_fase1.py"))
+                return
+            scripts = _scripts_fase1("pnx")
+            if not scripts:
+                self.cola.put(("error", "Fase 1 sin scripts para PrimeNodeX"))
+                return
+            for script in scripts:
+                nombre = script["nombre"]
+                ruta = script.get("ruta_resuelta")
+                if ruta is None:
+                    self.cola.put(("log", f"> \u2715 {nombre} no encontrado."))
+                    self.cola.put(("log", f"  Buscado en: {script.get('ruta')}"))
+                    self.cola.put(("log", "  Corrige la ruta en core/scripts_fase1.py"))
+                    self.cola.put(("error", f"Error: {nombre} no encontrado"))
+                    return
+                self.cola.put(("log", f"> Ejecutando {nombre} {modo} ..."))
+                try:
+                    env = dict(os.environ)
+                    env["SCS_APP"] = "1"  # emergente lo hace Python, no bash
+                    comando = ["bash", str(ruta), modo]
+                    proc = subprocess.Popen(
+                        comando, stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                        text=True, bufsize=1, env=env)
+                except Exception as error:
+                    self.cola.put(("error", f"Error al lanzar {nombre}: {error}"))
+                    return
+                try:
+                    for linea in proc.stdout:
+                        self.cola.put(("log", linea.rstrip("\n")))
+                    codigo = proc.wait(timeout=_TIMEOUT_SEG)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    self.cola.put(("error", f"Error: {nombre} tard\u00f3 m\u00e1s de {_TIMEOUT_SEG} s, se detuvo"))
+                    return
+                if codigo != 0:
+                    self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
+                    return
             self.cola.put(("fin", "PrimeNodeX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
@@ -235,6 +296,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 if tipo in ("fin", "error"):
                     self.ejecutando = False
                     self.boton.configure(state="normal", text="▶  Inicializar PrimeNodeX")
+                    for b in getattr(self, "botones_modo", []):
+                        b.configure(state="normal")
                     self.estado.configure(
                         text=texto, text_color="green" if tipo == "fin" else "red")
                     self.lbl_chip_estado.configure(
@@ -279,9 +342,13 @@ class PrimeNodeXFrame(ctk.CTkFrame):
     def probar_error(self):
         """Prueba manual: simula que el script falló, para ver el aviso de PNX.
         No toca ningún script real. Llámalo desde la consola o con un botón de prueba."""
-        self.cola.put(("error", "Error simulado: prime_init.py no encontrado"))
+        self.cola.put(("error", "Error simulado: primenodex_init.py no encontrado"))
 
     def _escribir(self, texto):
+        # Igual que XNX: la fuente de la terminal no trae emoji y
+        # Tk puede dejar la línea en blanco; se quitan solo los
+        # caracteres fuera del BMP y selectores de variación.
+        texto = "".join(c for c in texto if ord(c) <= 0xFFFF and ord(c) != 0xFE0F)
         self.terminal.configure(state="normal")
         self.terminal.insert("end", texto)
         self.terminal.see("end")
@@ -300,7 +367,6 @@ PNXFrame = PrimeNodeXFrame
 
 
 def main():
-    """Solo para probar esta pantalla sola, sin el dashboard."""
     ctk.set_appearance_mode("dark")
     app = ctk.CTk()
     app.geometry("900x560")

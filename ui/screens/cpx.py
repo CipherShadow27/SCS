@@ -15,13 +15,42 @@ Author: CypherWolf
 """
 
 import math
+import os
 import queue
 import random
+import subprocess
 import threading
 import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
+
+try:
+    from core.scripts_fase1 import scripts_para as _scripts_fase1
+    from core.scripts_fase1 import TIMEOUT_SEG as _TIMEOUT_SEG
+    _FALLA_REGISTRO = None
+except Exception as _err_registro:  # sin core/ en el path, o archivo ausente
+    _scripts_fase1 = None
+    _TIMEOUT_SEG = 120
+    _FALLA_REGISTRO = _err_registro
+
+try:
+    from core.ejecutar_root import comando_pkexec as _comando_pkexec
+    from core.ejecutar_root import mensaje_codigo_pkexec as _mensaje_pkexec
+    from core.ejecutar_root import pkexec_disponible as _pkexec_disponible
+except Exception:
+    # Sin core/ejecutar_root.py, mismo comportamiento mínimo.
+    import shutil as _shutil
+    def _pkexec_disponible():
+        return _shutil.which("pkexec") is not None
+    def _comando_pkexec(ruta, *args):
+        return ["pkexec", "bash", str(ruta), *args]
+    def _mensaje_pkexec(codigo):
+        if codigo == 126:
+            return "Cancelaste la ventana de contraseña. No se ejecutó nada."
+        if codigo == 127:
+            return "No autorizado. pkexec no pudo autenticar, no se ejecutó nada."
+        return None
 
 import customtkinter as ctk
 
@@ -52,7 +81,23 @@ def _color_perfil(theme, default=COLOR):
 class CypherXFrame(ctk.CTkFrame):
     """Pantalla de CypherX: defensa / seguridad. Cypher protege."""
 
-    SCRIPTS = ["cypher_keys.py"]
+    # Scripts reales de Fase 1 (ver core/scripts_fase1.py).
+    # CypherX es un solo script homologado.
+    # Lectura: bash directo, sin root.
+    # Acción: confirmación en esta pantalla + pkexec (ventana
+    # gráfica de contraseña) + script + modo + --confirmar.
+    SCRIPTS = ["scs_phd_cypherx.sh"]
+    MODOS_LECTURA = ("estado", "analisis")
+    MODOS_ACCION = {
+        "contencion": ("Contención", "Cierra todo el tráfico salvo loopback, Tor y DNS. Te quedas sin navegación normal."),
+        "actualizacion": ("Actualización", "Solo permite DNS, HTTP y HTTPS para actualizar el sistema."),
+        "antiscan": ("Antiscan", "Activa reglas contra escaneo de puertos y ping repetido."),
+        "maltego": ("Maltego", "Permite DNS, HTTP, HTTPS y Tor para operar Maltego."),
+        "ghost": ("Ghost", "Permite DNS, Tor, Privoxy, HTTP y HTTPS para navegación Ghost."),
+        "intrusos": ("Intrusos", "Busca IPs de tu blacklist conectadas y las banea en INPUT."),
+        "mac": ("Cambiar MAC", "Baja tu interfaz, cambia la MAC al azar y la vuelve a subir. La red se corta un momento."),
+        "desactivar": ("Desactivar", "Borra todas las reglas y deja el firewall abierto. Sin protección."),
+    }
 
     def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
@@ -97,7 +142,7 @@ class CypherXFrame(ctk.CTkFrame):
         fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
         fila_chips.pack(pady=(6, 2))
         ctk.CTkLabel(
-            fila_chips, text="SCRIPT: cypher_keys.py",
+            fila_chips, text="SCRIPT: scs_phd_cypherx.sh · lectura + root",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#ff6b60",
         ).pack(side="left", padx=8)
         ctk.CTkLabel(
@@ -163,9 +208,59 @@ class CypherXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
+        # Modos de lectura del único script de CypherX.
+        # Inicializar corre estado, como "Activar Protocolo BSL".
+        self.botones_modo = []
+        for etiqueta, modo in [("Estado", "estado"), ("Análisis", "analisis")]:
+            b = ctk.CTkButton(
+                fila, text=etiqueta, fg_color="transparent",
+                border_width=1, border_color=self.color,
+                command=lambda m=modo: self.ejecutar(modo=m),
+            )
+            b.pack(side="left", padx=4)
+            self.botones_modo.append(b)
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
+
+        # Acciones con root: primero confirmación en esta misma
+        # pantalla, luego pkexec pide la contraseña en su ventana.
+        fila_acc = ctk.CTkFrame(self, fg_color="transparent")
+        fila_acc.grid(row=6, column=0, sticky="ew", padx=16, pady=(0, 8))
+        ctk.CTkLabel(
+            fila_acc, text="Acciones (root):",
+            font=ctk.CTkFont(family="JetBrains Mono", size=11),
+            text_color="#ff6b60",
+        ).pack(side="left", padx=(0, 6))
+        self.botones_accion = []
+        for modo, (etiqueta, _desc) in self.MODOS_ACCION.items():
+            b = ctk.CTkButton(
+                fila_acc, text=etiqueta, width=92, fg_color="transparent",
+                border_width=1, border_color=self.color,
+                command=lambda m=modo: self.pedir_confirmacion(m),
+            )
+            b.pack(side="left", padx=3)
+            self.botones_accion.append(b)
+
+        # Panel de confirmación dentro de la misma ventana.
+        self._modo_pendiente = None
+        self.panel_confirm = ctk.CTkFrame(
+            self, fg_color="#1a0505", border_width=1, border_color="#ff0000")
+        self.panel_confirm.grid(row=7, column=0, sticky="ew", padx=16, pady=(0, 14))
+        self.lbl_confirm = ctk.CTkLabel(
+            self.panel_confirm, text="", justify="left", wraplength=760,
+            text_color="#ffb3ab")
+        self.lbl_confirm.pack(side="left", padx=12, pady=10)
+        ctk.CTkButton(
+            self.panel_confirm, text="Cancelar", fg_color="transparent",
+            border_width=1, border_color="gray", command=self.cancelar_accion,
+        ).pack(side="right", padx=8, pady=10)
+        ctk.CTkButton(
+            self.panel_confirm, text="Confirmar y pedir root",
+            fg_color=self.color, text_color="black",
+            font=ctk.CTkFont(weight="bold"), command=self.confirmar_accion,
+        ).pack(side="right", padx=8, pady=10)
+        self.panel_confirm.grid_remove()
 
         self.after(100, self._revisar_cola)
 
@@ -198,25 +293,108 @@ class CypherXFrame(ctk.CTkFrame):
             pass
         self.after(70, self._animar_pulso)
 
-    def ejecutar(self):
+    def ejecutar(self, modo="estado"):
         if self.ejecutando:
             return
         self.ejecutando = True
+        if modo not in self.MODOS_LECTURA:
+            modo = "estado"
         self.boton.configure(state="disabled", text="Ejecutando...")
+        for b in getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []):
+            b.configure(state="disabled")
         self.estado.configure(text="Ejecutando...", text_color="orange")
         self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
         self._escribir("\n> Inicializando CypherX...\n")
-        threading.Thread(target=self._hilo, daemon=True).start()
+        threading.Thread(target=self._hilo, args=(modo,), daemon=True).start()
 
-    def _hilo(self):
+    def pedir_confirmacion(self, modo):
+        """Muestra el panel de confirmación. No ejecuta nada todavía."""
+        if self.ejecutando or modo not in self.MODOS_ACCION:
+            return
+        etiqueta, descripcion = self.MODOS_ACCION[modo]
+        self._modo_pendiente = modo
+        self.lbl_confirm.configure(
+            text=f"CypherX va a ejecutar: {etiqueta}.\n{descripcion}\n"
+                 "Al confirmar, pkexec abrirá la ventana de contraseña.")
+        self.panel_confirm.grid()
+        self._escribir(f"\n> Acción pendiente de confirmación: {etiqueta}\n")
+
+    def cancelar_accion(self):
+        self._modo_pendiente = None
+        self.panel_confirm.grid_remove()
+        self._escribir("> Acción cancelada. No se ejecutó nada.\n")
+        self.estado.configure(text="En espera", text_color="gray")
+
+    def confirmar_accion(self):
+        modo = self._modo_pendiente
+        self._modo_pendiente = None
+        self.panel_confirm.grid_remove()
+        if modo is None or self.ejecutando:
+            return
+        if not _pkexec_disponible():
+            self._escribir("> [!!] pkexec no está instalado. Instala policykit-1.\n")
+            self.estado.configure(text="Falta pkexec", text_color="red")
+            return
+        self.ejecutando = True
+        self.boton.configure(state="disabled", text="Ejecutando...")
+        for b in getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []):
+            b.configure(state="disabled")
+        self.estado.configure(text="Esperando contraseña...", text_color="orange")
+        self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
+        self._escribir("> Confirmado. Esperando ventana de contraseña de pkexec...\n")
+        threading.Thread(target=self._hilo, args=(modo, True), daemon=True).start()
+
+    def _hilo(self, modo="estado", con_root=False):
+        """Corre los scripts reales de Fase 1, en orden, en la terminal.
+        Si un script no existe en la ruta de la tabla, no finge éxito:
+        marca ERROR y sale la tarjeta de PrimeNodeX."""
         try:
-            self.cola.put(("log", "> CypherX: preparando canal seguro..."))
-            time.sleep(0.4)
-            self.cola.put(("log", "> Claves cargadas. Canal listo."))
-            # Para correr un script bash real, descomenta:
-            # from core.script_executor import ScriptExecutor
-            # ScriptExecutor.run_script("TrinityOX/cypher_keys.sh",
-            #                           lambda t: self.cola.put(("log", t)))
+            if _scripts_fase1 is None:
+                self.cola.put(("error", "Fase 1 no configurada: falta core/scripts_fase1.py"))
+                return
+            scripts = _scripts_fase1("cpx")
+            if not scripts:
+                self.cola.put(("error", "Fase 1 sin scripts para CypherX"))
+                return
+            for script in scripts:
+                nombre = script["nombre"]
+                ruta = script.get("ruta_resuelta")
+                if ruta is None:
+                    self.cola.put(("log", f"> \u2715 {nombre} no encontrado."))
+                    self.cola.put(("log", f"  Buscado en: {script.get('ruta')}"))
+                    self.cola.put(("log", "  Corrige la ruta en core/scripts_fase1.py"))
+                    self.cola.put(("error", f"Error: {nombre} no encontrado"))
+                    return
+                self.cola.put(("log", f"> Ejecutando {nombre} {modo} ..."))
+                try:
+                    env = dict(os.environ)
+                    env["SCS_APP"] = "1"  # emergente lo hace Python, no bash
+                    if con_root:
+                        comando = _comando_pkexec(ruta, modo, "--confirmar")
+                    else:
+                        comando = ["bash", str(ruta), modo]
+                    proc = subprocess.Popen(
+                        comando, stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                        text=True, bufsize=1, env=env)
+                except Exception as error:
+                    self.cola.put(("error", f"Error al lanzar {nombre}: {error}"))
+                    return
+                try:
+                    for linea in proc.stdout:
+                        self.cola.put(("log", linea.rstrip("\n")))
+                    codigo = proc.wait(timeout=_TIMEOUT_SEG)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    self.cola.put(("error", f"Error: {nombre} tard\u00f3 m\u00e1s de {_TIMEOUT_SEG} s, se detuvo"))
+                    return
+                if codigo != 0:
+                    mensaje = _mensaje_pkexec(codigo) if con_root else None
+                    if mensaje:
+                        self.cola.put(("error", mensaje))
+                    else:
+                        self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
+                    return
             self.cola.put(("fin", "CypherX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
@@ -228,6 +406,8 @@ class CypherXFrame(ctk.CTkFrame):
                 if tipo in ("fin", "error"):
                     self.ejecutando = False
                     self.boton.configure(state="normal", text="▶  Inicializar CypherX")
+                    for b in getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []):
+                        b.configure(state="normal")
                     self.estado.configure(
                         text=texto, text_color="green" if tipo == "fin" else "red")
                     self.lbl_chip_estado.configure(
@@ -290,6 +470,10 @@ class CypherXFrame(ctk.CTkFrame):
         self.cola.put(("error", "Error simulado: cypher_init.py no encontrado"))
 
     def _escribir(self, texto):
+        # Igual que XNX: la fuente de la terminal no trae emoji y
+        # Tk puede dejar la línea en blanco; se quitan solo los
+        # caracteres fuera del BMP y selectores de variación.
+        texto = "".join(c for c in texto if ord(c) <= 0xFFFF and ord(c) != 0xFE0F)
         self.terminal.configure(state="normal")
         self.terminal.insert("end", texto)
         self.terminal.see("end")

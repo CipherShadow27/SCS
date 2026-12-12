@@ -1,0 +1,71 @@
+#!/bin/bash
+
+# --- COLORES BASE (Paleta profesional) ---
+readonly RED='\e[38;5;196m'
+readonly GREEN='\e[38;5;46m'
+readonly BLUE='\e[38;5;39m'
+readonly MAGENTA='\e[38;5;201m'
+readonly YELLOW='\e[38;5;226m'
+readonly ORANGE='\e[38;5;166m'
+readonly WHITE='\e[38;5;231m'
+readonly NC='\e[0m' # No Color (Reset)
+
+# --- CONFIGURACIÓN DE RUTAS ---
+readonly BLACKLIST="/etc/cipherx_blacklist.txt"
+readonly ALLOWLIST="/etc/cipherx_allowlist.txt"
+readonly LOGFILE="$HOME/.psx_history.log"
+readonly TOR_PORT=9050
+readonly PRIVOXY_PORT=8118
+readonly DNS_PORT=53
+
+# --- FUNCIÓN CENTRAL DE LOG (Modular) ---
+# Uso: msg "Tipo" "Color" "Icono" "Mensaje"
+msg() {
+    echo -e "${2}${3} [${1}] ${4}${NC}"
+}
+
+# Aliases de funciones (Para mantener la compatibilidad con tu código previo)
+cypherx_log()   { msg "CypherX" "$RED" "💀" "$1"; }
+primenodex_log(){ msg "PrimeNodeX" "$GREEN" "🛡️" "$1"; }
+xentelnx_log()  { msg "XentinelX" "$MAGENTA" "👁️" "$1"; }
+system_log()    { msg "System" "$BLUE" "⚙️" "$1"; }
+error_log()     { msg "Error" "$RED" "❌" "$1"; }
+
+# --- UTILIDADES ---
+
+# --- Box Characters ---
+readonly TOP_LEFT="╔"; readonly TOP_RIGHT="╗";
+readonly BOT_LEFT="╚"; readonly BOT_RIGHT="╝";
+readonly H="═"; readonly V="║";
+
+# Spinner para procesos en background
+function spinner(){
+  local pid=$!
+  local chars=( '⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏' )
+  while kill -0 $pid 2>/dev/null; do
+    for c in "${chars[@]}"; do
+      echo -ne "\r${YELLOW}$c${NC} Procesando..."
+      sleep 0.1
+    done
+  done
+  echo -ne "\r"
+}
+
+# Efecto maquina de escribir
+function typewriter(){
+  local text="$1"
+  for ((i=0; i<${#text}; i++)); do
+    printf "%s" "${text:$i:1}"
+    sleep 0.03
+  done
+  echo ""
+}
+
+# Uso: draw_box "Hola Mundo"
+function draw_box() {
+    local text="$1"
+    local len=${#text}
+    echo -e "${BLUE}${TOP_LEFT}$(printf '%*s' $((len+2)) '' | tr ' ' "$H")${TOP_RIGHT}"
+    echo -e "${V} ${text} ${V}"
+    echo -e "${BOT_LEFT}$(printf '%*s' $((len+2)) '' | tr ' ' "$H")${BOT_RIGHT}${NC}"
+}
