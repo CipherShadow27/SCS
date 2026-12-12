@@ -145,6 +145,11 @@ try:
 except Exception:
     AsistenteTrinity = None
 
+try:
+    from ui.widgets.chat_overlay import ChatOverlay
+except Exception:
+    ChatOverlay = None
+
 # CPX Fase 1a: solo aviso, nunca actúa.
 try:
     from brain.seguridad import revisar_seguridad_basica
@@ -297,11 +302,19 @@ class _TrinityFrame(ctk.CTkFrame):
                     text_color=color,
                 ).pack(pady=(8, 4))
             elif ir_a is not None:
+                # Botón de Génesis: entra al módulo Y ejecuta su
+                # análisis completo. El dock solo entra, para
+                # elegir scripts individuales.
+                etiqueta_boton = {
+                    "pnx": "Analizar la tostadora",
+                    "xnx": "Veamos qué secretos ocultas",
+                    "cpx": "Activar Protocolo BSL",
+                }[clave]
                 ctk.CTkButton(
-                    tarjeta, text="Abrir", width=120,
+                    tarjeta, text=etiqueta_boton, width=200,
                     fg_color=color, text_color="black",
-                    font=ctk.CTkFont(size=13, weight="bold"),
-                    command=lambda k=clave: ir_a(k),
+                    font=ctk.CTkFont(size=12, weight="bold"),
+                    command=lambda k=clave: ir_a(k, ejecutar=True),
                 ).pack(pady=(6, 4))
         if self._barra_monitoreo is not None:
             self.after(600, self._animar_monitoreo)
@@ -645,6 +658,12 @@ class DashboardFrame(ctk.CTkFrame):
         if AsistenteTrinity is not None:
             try:
                 self.asistente = AsistenteTrinity(self.main_area)
+                # Fase 2: Preguntar abre el chat en la misma ventana,
+                # con el contexto del aviso. Ollama Cloud por defecto.
+                if ChatOverlay is not None:
+                    self.chat = ChatOverlay(self.main_area)
+                    self.asistente.al_preguntar = (
+                        lambda clave, texto: self.chat.abrir(clave, texto))
             except Exception:
                 self.asistente = None
 
@@ -732,7 +751,7 @@ class DashboardFrame(ctk.CTkFrame):
         self._hud_color_activo = color
 
     # -- Cambio de pantalla dentro de la misma ventana ----------------------
-    def show_ai_frame(self, ai_name):
+    def show_ai_frame(self, ai_name, ejecutar=False):
         # Al cambiar de módulo, los LEDs se aceleran 2s en el
         # color de ese módulo, como señal visual de carga.
         if hasattr(self, "_leds"):
@@ -770,6 +789,43 @@ class DashboardFrame(ctk.CTkFrame):
             self.ai_frames[ai_name] = frame
         self._mostrar(self.ai_frames[ai_name], ai_name)
         self._actualizar_botones_sidebar(ai_name)
+        if ai_name == "trinity":
+            self._avisar_guardia_genesis()
+        else:
+            self._guardia_avisada = False
+        if ejecutar and ai_name in ("pnx", "xnx", "cpx"):
+            frame = self.ai_frames[ai_name]
+            # Pequeña espera para que la pantalla ya se vea
+            # antes de que la terminal empiece a imprimir.
+            self.after(400, lambda f=frame: self._auto_ejecutar(f))
+
+    def _auto_ejecutar(self, frame):
+        try:
+            if frame.winfo_exists() and hasattr(frame, "ejecutar"):
+                frame.ejecutar()
+        except Exception:
+            pass
+
+    def _avisar_guardia_genesis(self):
+        """Una vez por entrada a Génesis: la IA en guardia
+        invita a ejecutar su análisis. Sin botón en su tarjeta,
+        para no saturar Génesis de botones."""
+        if getattr(self, "_guardia_avisada", False):
+            return
+        self._guardia_avisada = True
+        if getattr(self, "asistente", None) is None:
+            return
+        _n, ia_turno, _c = _turno_actual()
+        clave = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
+        mensajes = {
+            "pnx": "Estoy en guardia. ¿Analizamos la tostadora ahora?",
+            "xnx": "Estoy en guardia, cariño. ¿Vemos qué secretos ocultas?",
+            "cpx": "En guardia. ¿Activamos el Protocolo BSL ahora?",
+        }
+        self.after(900, lambda: self.asistente.avisar(
+            "guardia_genesis", mensajes[clave], ia=clave,
+            accion=("Ejecutar", lambda k=clave: self.show_ai_frame(k, ejecutar=True)),
+            sin_cooldown=True))
 
     def _actualizar_botones_sidebar(self, ai_name):
         """PNX/XNX/CPX deshabilitados en Génesis, habilitados
@@ -780,13 +836,14 @@ class DashboardFrame(ctk.CTkFrame):
             return
         _n, ia_turno, _c = _turno_actual()
         clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
-        en_genesis = ai_name in ("trinity", "settings")
+        # Dock siempre habilitado: entra al módulo sin ejecutar,
+        # para elegir scripts individuales. Los botones de
+        # Génesis entran Y ejecutan el análisis completo.
         for clave in ("pnx", "xnx", "cpx"):
             btn = self._botones_sidebar.get(clave)
             if btn is not None:
                 try:
-                    deshabilitado = en_genesis and clave != clave_turno
-                    btn.configure(state="disabled" if deshabilitado else "normal")
+                    btn.configure(state="normal")
                 except Exception:
                     pass
         try:

@@ -130,7 +130,7 @@ class AsistenteTrinity:
         self.al_preguntar = None
 
     # -- API pública -----------------------------------------------------
-    def avisar(self, tipo, mensaje=None, ia=None):
+    def avisar(self, tipo, mensaje=None, ia=None, accion=None, sin_cooldown=False):
         """Encola un aviso. `tipo` es la clave de cooldown
         (script_error, cpu_alto, ram_alta, turno, guia...).
         Si no das `mensaje`, usa una plantilla en el tono de la IA.
@@ -138,12 +138,12 @@ class AsistenteTrinity:
         if not self._vivo:
             return False
         ahora = time.time()
-        if ahora - self._ultimo_aviso.get(tipo, 0) < COOLDOWN_SEG:
+        if not sin_cooldown and ahora - self._ultimo_aviso.get(tipo, 0) < COOLDOWN_SEG:
             return False
         self._ultimo_aviso[tipo] = ahora
         clave = ia or EVENTO_IA.get(tipo, "pnx")
         texto = mensaje or random.choice(MENSAJES[clave])
-        self._cola.append((clave, texto, tipo))
+        self._cola.append((clave, texto, tipo, accion))
         if self._activa is None:
             self._mostrar_siguiente()
         return True
@@ -170,7 +170,7 @@ class AsistenteTrinity:
         if not self._vivo or not self._cola:
             self._activa = None
             return
-        clave, texto, _tipo = self._cola.pop(0)
+        clave, texto, _tipo, accion = self._cola.pop(0)
         info = IAS[clave]
         tarjeta = ctk.CTkFrame(
             self.master, width=320, height=90, fg_color="#111111",
@@ -200,12 +200,21 @@ class AsistenteTrinity:
             tarjeta, text=texto, font=ctk.CTkFont(size=11),
             text_color="white", wraplength=240, justify="left",
         ).place(x=64, y=28)
-        ctk.CTkButton(
-            tarjeta, text="Preguntar", width=80, height=24,
-            fg_color=info["color"], text_color="black",
-            font=ctk.CTkFont(size=11, weight="bold"),
-            command=lambda: self._preguntar(tarjeta, clave, texto),
-        ).place(x=64, y=60)
+        if accion is not None:
+            etiqueta, callback = accion
+            ctk.CTkButton(
+                tarjeta, text=etiqueta, width=100, height=24,
+                fg_color=info["color"], text_color="black",
+                font=ctk.CTkFont(size=11, weight="bold"),
+                command=lambda: self._ejecutar_accion(tarjeta, callback),
+            ).place(x=64, y=60)
+        else:
+            ctk.CTkButton(
+                tarjeta, text="Preguntar", width=80, height=24,
+                fg_color=info["color"], text_color="black",
+                font=ctk.CTkFont(size=11, weight="bold"),
+                command=lambda: self._preguntar(tarjeta, clave, texto),
+            ).place(x=64, y=60)
         ctk.CTkButton(
             tarjeta, text="✕", width=28, height=24,
             fg_color="transparent", border_width=1,
@@ -226,6 +235,13 @@ class AsistenteTrinity:
         if self._vivo:
             # La siguiente, si hay cola, sin apilar.
             self.master.after(300, self._mostrar_siguiente)
+
+    def _ejecutar_accion(self, tarjeta, callback):
+        self._cerrar(tarjeta)
+        try:
+            callback()
+        except Exception:
+            pass
 
     def _preguntar(self, tarjeta, clave, texto):
         # Fase 2: aquí se abrirá el chat con el contexto pre-cargado.
