@@ -1,129 +1,71 @@
-/SCS/                                            # Shadow Core Security
-├── assets/                                # Recursos visuales y auditivos
-│   ├── audio/
-│   ├── fonts/
-│   └── img/ (trinityox/cpx, pnx, tnx, xnx)
-├── brain/                                   # El Cerebro: Lógica de IA (Ollama)
-│   ├── llm_manager.py        # Puente entre Python y Ollama
-│   ├── models_config.py      # Definición de modelos (Qwen, DeepSeek, Llama3)
-│   └── prompts/                     # System Prompts (La "personalidad" de cada IA)
-│       ├── pnx_system.txt
-│       ├── xnx_system.txt
-│       └── cpx_system.txt
-├── config/                                 # Configuración del entorno
-├── core/                                   # El "Kernel" del proyecto (app, loader, manager)
-├── data/                                  # JSON, frases y base de datos
-├── logic/                                  # El puente (El orquestador)
-│   ├── ai_orchestrator.py  # Decide qué IA se usa según la tarea
-│   ├── executor.py               # Ejecuta scripts de /TrinityOX/
-│   └── network.py                # Lógica de red (VPN, Proxy)
-├── TrinityOX/                        # El "Músculo": Scripts de sistema (Bash)
-├── lib/                                      # Librerias para Bash
-│   ├── common.sh               # Funciones generales (logs, colores, validación)
-│   ├── network.sh                # Funciones de red (check_internet, proxy_check)
-│   └── security.sh                 # Funciones de hardening/seguridad (root_check, etc.)
-│── pnx/                                   # Módulos PrimeNodeX
-│── xnx/                                    # Módulos XentinelX
-│── cpx/                                    # Módulos CypherX
-│── vault/                                 # "Labs_of_Hell" (Cuarentena y Forense)
-│   ├── quarantine/               # Muestras analizadas
-│   └── forensic_logs/          # Evidencia
-├── ui/                                       # Todo lo visual (Screens, widgets, animations)
-└── main.py                            # El "Creador" (Punto de entrada)
+# Arquitectura
 
-.
-├── assets
-│   ├── audio
-│   │   └── access.mp3
-│   ├── fonts
-│   │   ├── Font-Regular.ttf
-│   │   ├── JetBrainsMono.ttf
-│   │   ├── M+1CodeNerdFontMono-Regular.ttf
-│   │   ├── Orbitron-Regular.ttf
-│   │   └── Roboto-Regular.ttf
-│   └── img
-│       ├── background
-│       ├── favicon
-│       ├── logo_bsl
-│       └── trinityox
-├── brain
-│   ├── llm_manager.py
-│   └── prompts
-│       ├── cpx_system.txt
-│       ├── pnx_system.txt
-│       └── xnx_system.txt
-├── config
-│   ├── project_info.py
-│   ├── __pycache__
-│   │   └── settings.cpython-313.pyc
-│   ├── settings.py
-│   └── themes.py
-├── core
-│   ├── app.py
-│   ├── asset_loader.py
-│   ├── constants.py
-│   ├── logger.py
-│   ├── resource_manager.py
-│   └── screen_manager.py
-├── data
-│   ├── network_tips.json
-│   └── phrases.json
-├── db
-│   ├── authorized_nodes.txt
-│   └── users.db
-├── docs
-│   ├── architecture.md
-│   ├── changelog.md
-│   ├── devlog.md
-│   ├── README.md
-│   └── roadmap.md
-├── libs_cache
-├── logic
-│   ├── ai_orchestrator.py
-│   ├── auth.py
-│   ├── executor.py
-│   └── network.py
-├── logs
-│   ├── auth.log
-│   ├── scs_audit.log
-│   └── scs_system.log
-├── main.py
-├── requirements.txt
-├── tests
-│   ├── test_auth.py
-│   ├── test_auth.sh
-│   └── test_lib.sh
-├── text
-├── TrinityOX
-│   ├── cpx
-│   │   ├── cpx_check.sh
-│   │   ├── cpx_ghost
-│   │   └── cpx_shield.sh
-│   ├── db
-│   ├── lib
-│   │   ├── common.sh
-│   │   ├── network.sh
-│   │   └── security.sh
-│   ├── pnx
-│   ├── vault
-│   │   ├── forensic_logs
-│   │   └── quarantine
-│   └── xnx
-└── ui
-    ├── reutilizables
-    │   └── animations
-    ├── screens
-    │   ├── cypherx.py
-    │   ├── dashboard.py
-    │   ├── login.py
-    │   ├── primenodex.py
-    │   ├── system_node.py
-    │   ├── welcome.py
-    │   └── xentinelx.py
-    ├── transiciones
-    │   └── dialogs
-    └── widgets
-        ├── loading.py
-        ├── neon_entry.py
-        ├── sidebar.py
-        └── terminal.py
+SCS_App es una aplicación de escritorio en Python (CustomTkinter) para
+Debian. Su decisión de arquitectura central es simple y no negociable:
+**todo ocurre en una sola ventana**, igual que en la web del proyecto. No hay
+ventanas secundarias ni popups; las pantallas se intercambian dentro del área
+principal. El único diálogo externo es el de Polkit cuando una acción
+requiere privilegios, y ese lo muestra el sistema operativo.
+
+## Flujo de pantallas
+
+```text
+Login ──► Cerberus (carga) ──► Génesis ──┬─► Módulo PrimeNodeX
+                                         ├─► Módulo XentinelX
+                                         ├─► Módulo CypherX
+                                         ├─► Extras / Herramientas
+                                         └─► Salir ──► Login
+```
+
+- **Login.** Tarjeta de acceso centrada, terminal decorativa y las tres IAs.
+  Foco automático y navegación con Enter.
+- **Cerberus.** Pantalla de carga con las tres cabezas: la IA en guardia a
+  todo color y las demás atenuadas, indicadores SYS/SEC/NET/PWR y sello de
+  acceso concedido. Las imágenes de lobo de Cerberus son exclusivas de esta
+  pantalla; Génesis y los módulos usan las formas principales de cada IA.
+- **Génesis.** Lobby del sistema: tarjetas de TrinityOX, IA en guardia en
+  forma humana, dock de control, diálogo de personalidad, `SISTEMA // EN
+  VIVO` y `RED // EN VIVO`. Salir es un botón rectangular tipo paro de
+  emergencia.
+- **Módulos.** Cada IA tiene su pantalla con terminal embebida: encabezado,
+  estado del script (en espera / ejecutando / listo / error), reloj en vivo
+  e Inicializar. Desde Génesis, el botón de cada IA no-guardia ejecuta todos
+  sus scripts; el dock entra al módulo sin ejecutar, para elegir uno.
+- **Extras / Herramientas.** Pestañas General, IA, Herramientas y Sistema,
+  dentro de la misma ventana. En Herramientas la terminal es fija arriba y
+  solo desplazan las tarjetas; cada herramienta limpia la salida anterior y
+  puede cancelarse con un botón que termina el árbol de procesos completo.
+
+## Estructura del proyecto
+
+```text
+SCS/
+├── main.py            Punto de entrada
+├── ui/                Pantallas y widgets (login, Cerberus, Génesis, módulos)
+├── core/              Núcleo: tema, red en vivo, ejecución root, sonidos
+│   └── lib/           Librerías bash compartidas (scs_lib.sh y visuales)
+├── logic/             Lógica de negocio
+├── brain/             Asistente Trinity y cerebro de chat
+├── config/            Configuración
+├── data/  db/         Datos y base de datos local
+├── docs/              Esta documentación
+├── tests/             Pruebas (nunca código definitivo)
+├── assets/            Imágenes y sonidos
+├── logs/              Bitácoras locales
+└── TrinityOX/
+    ├── pnx/           Scripts de PrimeNodeX
+    ├── xnx/           Scripts de XentinelX
+    ├── cpx/           Scripts de CypherX
+    └── ext/           Herramientas
+```
+
+## Principios
+
+- **Modular:** un módulo roto se repara sin tocar los demás. Las funciones
+  nuevas se integran sobre las pantallas validadas, no las reemplazan.
+- **Ligero:** lecturas de CPU, RAM y red desde `/proc`, sin dependencias
+  pesadas. Pensado para hardware modesto.
+- **Coherente:** los mensajes emergentes los emite solo la interfaz Python;
+  los scripts escriben en la terminal embebida (ver `scripts_trinityox.md`).
+- **Seguro por defecto:** solo lectura salvo confirmación explícita; root
+  solo vía pkexec, sin que la app vea la contraseña.

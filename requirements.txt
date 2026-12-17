@@ -1,0 +1,24 @@
+# BigShadow Labs — SCS_App
+# Dependencias para la beta: todo lo necesario sin buscar por fuera.
+
+# --- Núcleo y Gestión ---
+loguru==0.7.2          # Logging profesional
+python-dotenv==1.0.1   # Gestión de secretos (no expongas claves)
+PyYAML==6.0.1          # Configuraciones complejas
+
+# --- IA y Automatización ---
+ollama==0.2.0          # Interfaz con Ollama (modelos locales)
+requests==2.31.0       # Peticiones Web (para APIs externas de inteligencia)
+# Nota: el chat en la nube (Groq) usa solo la librería estándar.
+
+# --- Seguridad y Redes (FUNDAMENTAL para SCS) ---
+scapy==2.5.0           # Manipulación de paquetes de red (esenciales para pentesting)
+pycryptodome==3.20.0   # Criptografía para proteger tus logs y archivos en el 'vault'
+
+# --- Interfaz Gráfica ---
+customtkinter==5.2.2   # UI Moderna
+Pillow                 # Imágenes de TrinityOX / Cerberus / Génesis
+
+# --- Calidad y Pruebas (Dev) ---
+pytest==8.0.0          # Para que tu código de seguridad sea testeable
+black==24.2.0          # Para que tu código siempre se vea profesional (formato)
