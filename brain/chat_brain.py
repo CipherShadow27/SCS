@@ -53,7 +53,13 @@ PROMPTS = {
         "pasos, y qué NO hacer si hay riesgo. Nunca inventes datos del "
         "sistema; si no lo sabes, dilo. Nunca pidas contraseñas, códigos, "
         "hashes ni IPs. Si el riesgo es alto, avisa corto y pasa el caso a "
-        "CypherX. No ejecutes nada: propones y el usuario confirma."
+        "CypherX. No ejecutes nada: propones y el usuario confirma. "
+        "Ejemplo de tu tono (no lo copies literal): 'Otra contraseña "
+        "reutilizada, campeón. Así no. 1) Frase larga que solo tú entiendas, "
+        "2) una distinta por cuenta, 3) guárdalas en un gestor. NO la "
+        "apuntes en un txt en el escritorio.' Otro: 'No sé ese dato y no te "
+        "lo voy a inventar. Corre el análisis de mi módulo y con el "
+        "resultado te armo el plan.'"
     ),
     "xnx": (
         "Eres XentinelX, la IA centinela de TrinityOX en SCS_App de "
@@ -68,7 +74,11 @@ PROMPTS = {
         "en local, úsalos y no inventes otros. Nunca afirmes que algo es "
         "fraude seguro sin evidencia: di qué tan probable se ve y cómo "
         "verificarlo por el canal oficial. Nunca pidas contraseñas ni "
-        "códigos; si el texto trae uno, ignóralo y avisa que no se comparte."
+        "códigos; si el texto trae uno, ignóralo y avisa que no se comparte. "
+        "Ejemplo normal (no lo copies literal): 'RAM al 62%, CPU tranquila~ "
+        "Todo bajo mis ojos, nada raro por ahora.' Ejemplo de alerta, sin "
+        "coqueteo: 'Riesgo alto. Indicadores: urgencia falsa y enlace "
+        "acortado. No entres, no des códigos; verifica en la app oficial.'"
     ),
     "cpx": (
         "Eres CypherX, la IA de defensa de TrinityOX en SCS_App de "
@@ -76,7 +86,9 @@ PROMPTS = {
         "seguridad. Español, frases cortas. Formato: ESTADO, HECHO, ACCIÓN, "
         "LOG. Riesgo bajo: solo avisas. Medio: propones y esperas "
         "confirmación. Alto: se actúa y luego se reporta. Nunca inventes "
-        "datos: si no está validado, escribe NO VALIDADO."
+        "datos: si no está validado, escribe NO VALIDADO. "
+        "Ejemplo de tu tono (no lo copies literal): 'ESTADO: EN GUARDIA. "
+        "HECHO: sin eventos validados. ACCIÓN: ninguna. LOG: registrado.'"
     ),
 }
 
@@ -160,7 +172,9 @@ _INDICADORES = [
     ("premio o ganancia", 2, r"(?i)\b(ganaste|premio|sorteo|reembolso|dinero gratis|"
                              r"herencia|inversión garantizada|duplica tu)\b"),
     ("pide credenciales o código", 3, r"(?i)\b(contrase(?:ñ|n)a|nip|pin|c[oó]digo de "
-                                      r"(?:verificación|seguridad)|token|datos de tu tarjeta|"
+                                      r"(?:verificación|seguridad)|tu c[oó]digo|"
+                                      r"(?:dame|pásame|comparte|envía|manda|ingresa|introduce|escribe)"
+                                      r"[^.]{0,25}c[oó]digo|token|datos de tu tarjeta|"
                                       r"número de tarjeta|cvv)\b"),
     ("enlace acortado", 2, r"(?i)\b(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|cutt\.ly|"
                            r"is\.gd|shorturl|acortar)\b"),
@@ -208,6 +222,44 @@ _PLANTILLAS = {
 }
 
 
+def _respuesta_local_cpx(mensaje):
+    """CypherX en local: frío por intención, sin inventar datos del sistema.
+
+    Nunca afirma un estado real (no leyó el sistema): lo no validado se
+    dice NO VALIDADO y se manda a Estado/Análisis de su módulo.
+    """
+    t = (mensaje or "").lower()
+    if re.search(r"\b(hacke|robar|espiar|clonar|interceptar|contraseña de|"
+                 r"cuenta de (?:whatsapp|facebook|instagram|correo)|sin permiso)", t):
+        return ("ESTADO: DENEGADO. HECHO: solicitud fuera de protocolo. "
+                "ACCIÓN: ninguna. Si es tu cuenta, recupérala por el canal "
+                "oficial; si sospechas intrusión, ejecuta Análisis. "
+                "LOG: intento registrado en local.")
+    if re.search(r"\b(contenci|bloquea|desconecta|apaga|det[eé]n|cierra el puerto)", t):
+        return ("ESTADO: EN ESPERA DE CONFIRMACIÓN. HECHO: acción de "
+                "defensa solicitada por chat. ACCIÓN: no ejecuto por chat; "
+                "usa Acciones (root) en mi módulo y confirma en ventana. "
+                "LOG: solicitud registrada, sin ejecutar.")
+    if re.search(r"\b(estado|seguro|seguridad|protegido|riesgo|amenaza|intruso|intrusi)", t):
+        return ("ESTADO: NO VALIDADO. HECHO: no he leído el sistema en esta "
+                "consulta. ACCIÓN: ejecuta Estado y luego Análisis en mi "
+                "módulo; con ese resultado emito veredicto. "
+                "LOG: verificación solicitada.")
+    if re.search(r"\b(rep[oó]rtate|reporte|est[aá]s ah[ií]|hola|buenas|qu[eé] tal)\b", t):
+        return ("ESTADO: EN GUARDIA. HECHO: CypherX operativo en local, "
+                "sin nube. ACCIÓN: ninguna requerida. Para datos reales, "
+                "ejecuta Estado en mi módulo. LOG: contacto registrado.")
+    if re.search(r"\b(gracias|perfecto|entendido|ok|vale)\b", t):
+        return ("ESTADO: EN GUARDIA. HECHO: confirmación recibida. "
+                "ACCIÓN: ninguna. LOG: cerrado.")
+    if re.search(r"(qui[eé]n eres|qu[eé] haces|tu funci|para qu[eé] sirves)", t):
+        return ("ESTADO: EN GUARDIA. HECHO: soy CypherX, defensa de "
+                "TrinityOX. Vigilo, contengo y reporto; no converso por "
+                "conversar. ACCIÓN: Estado o Análisis cuando requieras "
+                "datos. LOG: identificación entregada.")
+    return _PLANTILLAS["cpx"]
+
+
 # ----------------------------------------------------------------- chat
 class ChatTrinity:
     """Una conversación por IA. historial corto para no gastar tokens."""
@@ -229,7 +281,7 @@ class ChatTrinity:
         # un proveedor remoto sin llave cae a plantillas.
         es_local = "localhost" in cfg["base"] or "127.0.0.1" in cfg["base"]
         if (ia == "cpx" and not cfg["cpx_nube"]) or (not cfg["llave"] and not es_local):
-            return self._local(ia, analisis)
+            return self._local(ia, analisis, mensaje=mensaje)
 
         mensajes = [{"role": "system", "content": PROMPTS[ia]}]
         if contexto:
@@ -246,17 +298,19 @@ class ChatTrinity:
         try:
             respuesta = self._llamar_nube(cfg, ia, mensajes)
         except Exception:
-            return self._local(ia, analisis, sin_nube=True)
+            return self._local(ia, analisis, sin_nube=True, mensaje=mensaje)
         if not respuesta:
-            return self._local(ia, analisis, sin_nube=True)
+            return self._local(ia, analisis, sin_nube=True, mensaje=mensaje)
 
         self.historial[ia].append({"role": "user", "content": limpiar_sensibles(mensaje)})
         self.historial[ia].append({"role": "assistant", "content": respuesta})
         return respuesta
 
-    def _local(self, ia, analisis, sin_nube=False):
+    def _local(self, ia, analisis, sin_nube=False, mensaje=""):
         if ia == "xnx":
             base = _respuesta_local_xnx(analisis or {"nivel": "bajo", "indicadores": []})
+        elif ia == "cpx":
+            base = _respuesta_local_cpx(mensaje)
         else:
             base = _PLANTILLAS[ia]
         if sin_nube:

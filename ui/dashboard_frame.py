@@ -49,6 +49,23 @@ from pathlib import Path
 import customtkinter as ctk
 
 try:
+    from core.red_en_vivo import RedEnVivo, estado_tor_vpn, formato
+    try:
+        from core.red_en_vivo import interfaz_fisica
+    except Exception:
+        def interfaz_fisica():
+            return "wlan0"
+    try:
+        from core.red_en_vivo import registrar, HIST_RX, HIST_TX
+    except Exception:
+        HIST_RX=[0.0]*114; HIST_TX=[0.0]*114
+        def registrar(vrx,vtx):
+            HIST_RX.append(vrx); HIST_RX.pop(0); HIST_TX.append(vtx); HIST_TX.pop(0)
+except Exception as e:
+    print("RED // EN VIVO no cargo:", e)
+    RedEnVivo = None
+
+try:
     from PIL import Image
 except Exception:
     Image = None
@@ -194,6 +211,8 @@ class _TrinityFrame(ctk.CTkFrame):
     """
 
     def __init__(self, master, theme=None, ir_a=None, **kwargs):
+        self.ir_a = kwargs.pop("ir_a", None)
+        kwargs.pop("theme", None)
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
         self.ir_a = ir_a
         self._fotos = {}
@@ -337,22 +356,12 @@ class _TrinityFrame(ctk.CTkFrame):
         ctk.CTkLabel(fila_log, text="●", font=ctk.CTkFont(size=10), text_color=MORADO).pack(side="left", padx=4)
         ctk.CTkLabel(fila_log, text="●", font=ctk.CTkFont(size=10), text_color=ROJO).pack(side="left")
         self.lbl_log_titulo = ctk.CTkLabel(
-            fila_log, text="PERSONALITY_CORE.log",
+            fila_log, text="SYSTEM_PULSE  //  LIVE_FEED",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
         )
         self.lbl_log_titulo.pack(side="left", padx=(8, 0))
-        self.lbl_dialogo = ctk.CTkLabel(
-            caja, text="", font=ctk.CTkFont(family="JetBrains Mono", size=12),
-            text_color=self.color_turno, wraplength=640, justify="left",
-        )
-        self.lbl_dialogo.pack(fill="x", padx=12, pady=(6, 2))
-        ctk.CTkLabel(
-            caja, text="SYSTEM_PULSE  //  LIVE_FEED",
-            font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
-        ).pack(anchor="w", padx=12)
-        self.canvas_pulso = tk.Canvas(caja, width=640, height=28, bg="#050505", highlightthickness=0)
+        self.canvas_pulso = tk.Canvas(caja, width=640, height=72, bg="#050505", highlightthickness=0)
         self.canvas_pulso.pack(padx=12, pady=(2, 10))
-        self.after(200, self._rotar_dialogo)
         self.after(200, self._animar_pulso)
 
     def _foto(self, ruta_relativa, size):
@@ -398,53 +407,26 @@ class _TrinityFrame(ctk.CTkFrame):
             pass
         self.after(600, self._animar_monitoreo)
 
-    def _rotar_dialogo(self):
-        if not self.winfo_exists():
-            return
-        try:
-            ia = self._dialogo_orden[self._dialogo_indice % len(self._dialogo_orden)]
-            self._dialogo_indice += 1
-            frase = ""
-            if PhraseManager is not None:
-                try:
-                    frase = str(PhraseManager.get_random_phrase(ia) or "")
-                except Exception:
-                    frase = ""
-            if not frase:
-                frase = {"PrimeNodeX": "Prime piensa.", "XentinelX": "Xentinel ve.", "CypherX": "Cypher protege."}[ia]
-            color = {"PrimeNodeX": VERDE, "XentinelX": MORADO, "CypherX": ROJO}[ia]
-            self._pulso_color = color
-            self.lbl_log_titulo.configure(text=f"PERSONALITY_CORE.log  —  {ia.upper()}")
-            self.lbl_dialogo.configure(text=f"root@shadowcore:~$  {ia}:  '{frase}'  ▌", text_color=color)
-        except Exception:
-            pass
-        self.after(3000, self._rotar_dialogo)
 
     def _animar_pulso(self):
-        if not self.winfo_exists():
-            return
         try:
-            self._pulso_t += 0.35
-            y = 14 + int(math.sin(self._pulso_t) * 6) + random.randint(-2, 2)
-            if random.random() < 0.05:
-                y += random.choice([-10, 10])
-            y = max(2, min(26, y))
-            self._pulso_puntos.append(y)
-            self._pulso_puntos.pop(0)
-            coords = []
-            for i, valor in enumerate(self._pulso_puntos):
-                coords.extend([i * 6, valor])
-            self.canvas_pulso.delete("all")
-            self.canvas_pulso.create_line(coords, fill=getattr(self, "_pulso_color", self.color_turno), width=1)
-        except Exception:
-            pass
-        self.after(70, self._animar_pulso)
-
+            if hasattr(self,"canvas_pulso") and self.canvas_pulso.winfo_exists():
+                rx=HIST_RX; tx=HIST_TX
+                # Escala logaritmica: un pico de descarga no aplana
+                # los siguientes 2 min y el reposo no se amplifica.
+                maximo=max(math.log1p(max(rx)),math.log1p(max(tx)),math.log1p(50.0))
+                self.canvas_pulso.delete("all")
+                for hist,color in ((rx,"#22ff66"),(tx,"#b366ff")):
+                    coords=[]
+                    for i,v in enumerate(hist):
+                        coords += [i*5.6, 68-min(math.log1p(v)/maximo,1.0)*64]
+                    self.canvas_pulso.create_line(coords,fill=color,width=1)
+        except Exception: pass
+        self.after(500,self._animar_pulso)
 
 class _SettingsFrame(ctk.CTkFrame):
-    """Configuración dentro de la misma pantalla, sin Toplevel."""
-
     def __init__(self, master, theme=None, volver=None, **kwargs):
+        kwargs.pop("theme", None)
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
         self.volver = volver
         ctk.CTkLabel(
@@ -632,6 +614,18 @@ class DashboardFrame(ctk.CTkFrame):
         self.barra_ram = ctk.CTkProgressBar(panel_sys, width=120, height=6, fg_color="#1a1a1a", progress_color=color_turno)
         self.barra_ram.pack(padx=6, pady=(2, 8))
         self.barra_ram.set(0)
+        # RED // EN VIVO bajo SISTEMA: entrada/salida + semaforo Tor/VPN
+        self._red = RedEnVivo() if RedEnVivo else None
+        self._red_rx_hist=[0.0]*114; self._red_tx_hist=[0.0]*114
+        panel_red=ctk.CTkFrame(self.sidebar,fg_color="#111111",corner_radius=8,border_width=1,border_color=color_turno)
+        panel_red.pack(fill="x",padx=18,pady=(0,4))
+        fila_red=ctk.CTkFrame(panel_red,fg_color="transparent"); fila_red.pack(fill="x",padx=6,pady=(6,2))
+        self.lbl_red_led=ctk.CTkLabel(fila_red,text="●",font=ctk.CTkFont(size=12,weight="bold"),text_color="#22ff66"); self.lbl_red_led.pack(side="left")
+        self.lbl_red_titulo=ctk.CTkLabel(fila_red,text="RED  //  --",font=ctk.CTkFont(family="JetBrains Mono",size=9),text_color=GRIS); self.lbl_red_titulo.pack(side="left",padx=(4,0))
+        self.lbl_red_estado=ctk.CTkLabel(panel_red,text="SUPERFICIE",font=ctk.CTkFont(family="JetBrains Mono",size=10,weight="bold"),text_color="#22ff66"); self.lbl_red_estado.pack(anchor="w",padx=6)
+        self.lbl_red_rx=ctk.CTkLabel(panel_red,text="↓ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#22ff66"); self.lbl_red_rx.pack(anchor="w",padx=6)
+        self.lbl_red_tx=ctk.CTkLabel(panel_red,text="↑ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#b366ff"); self.lbl_red_tx.pack(anchor="w",padx=6,pady=(0,6))
+        self.after(1000,self._actualizar_red)
         self.after(500, self._actualizar_sistema)
 
         # Área principal + pie
@@ -863,6 +857,27 @@ class DashboardFrame(ctk.CTkFrame):
         except Exception:
             pass
         self.after(1200, self._parpadear_pantalla)
+
+    def _actualizar_red(self):
+        if not self.winfo_exists() or getattr(self,"_red",None) is None: return
+        try:
+            vrx,vtx,iface=self._red.velocidades()
+            self._red_rx_hist.append(vrx); self._red_rx_hist.pop(0)
+            self._red_tx_hist.append(vtx); self._red_tx_hist.pop(0)
+            registrar(vrx,vtx)
+            self.lbl_red_titulo.configure(text=f"RED  //  {interfaz_fisica()}")
+            self.lbl_red_rx.configure(text=f"↓ {formato(vrx)}")
+            self.lbl_red_tx.configure(text=f"↑ {formato(vtx)}")
+            # Tor/VPN cada 4 s (lanza subprocesos); velocidades cada 1 s.
+            self._red_tick=getattr(self,"_red_tick",3)+1
+            if self._red_tick>=4:
+                self._red_tick=0
+                clave,color,texto=estado_tor_vpn()
+                texto={"superficie":"SUPERFICIE [VPN DESACTIVADA]","vpn":"SUPERFICIE [VPN ACTIVA]","tor":"TOR [VPN DESACTIVADA]","tor_vpn":"TOR [VPN ACTIVA]"}.get(clave,texto)
+                self.lbl_red_led.configure(text_color=color)
+                self.lbl_red_estado.configure(text=texto,text_color=color)
+        except Exception: pass
+        self.after(1000,self._actualizar_red)
 
     def _actualizar_sistema(self):
         if not self.winfo_exists():
