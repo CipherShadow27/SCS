@@ -12,7 +12,7 @@ monitoreo de seguridad en vivo.
 > hace cada herramienta antes de ejecutarla; las herramientas de laboratorio
 > quedan reservadas al administrador.
 
-- Sitio del proyecto: https://shadoweb.pages.dev/
+- Sitio del proyecto: https://bigshadowlabs.pages.dev/
 - Estado: **beta en desarrollo activo** (ver `docs/roadmap.md`)
 - Plataforma de referencia: Debian 13, Python 3.13, XFCE
 
