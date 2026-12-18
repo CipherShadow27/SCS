@@ -35,6 +35,7 @@ logs/
 *.tmp
 *.bak
 *.swp
+*~
 
 # --- Sistema / editor ---
 .DS_Store
