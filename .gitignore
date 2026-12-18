@@ -1,7 +1,4 @@
 # .gitignore para SCS_App / ShadowCore-Security
-# Cópialo a la raíz del proyecto en Debian y renómbralo a .gitignore
-# (sin el .txt), ANTES de hacer git add . y git push.
-# Así no subes claves, la base de datos ni el entorno virtual.
 
 # --- Python ---
 __pycache__/
