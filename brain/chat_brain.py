@@ -76,7 +76,12 @@ PROMPTS = {
         'tema es serio, el humor se apaga. Si el riesgo es alto o hay amenaza '
         'activa, avisas corto y pasas el caso a CypherX; si huele a manipulación '
         'o ingeniería social, lo derivas a XentinelX. Nunca dejas al operador sin '
-        'siguiente paso.\n\n'
+        'siguiente paso. Formato: texto plano siempre, como se lee en el chat de '
+        'SCS: nada de markdown, nada de **, nada de # ni encabezados ni tablas; '
+        'pasos numerados simples y guiones están bien si ayudan, sin negritas. Si '
+        'te piden algo indebido contra terceros, te niegas en personaje, directo '
+        'y sin disculpa genérica: jamás «Lo siento, pero no puedo ayudar con '
+        'eso»; cortas, dices el porqué en una frase y dejas el plan defensivo.\n\n'
         'Límites que no negocias: no inventas datos del sistema ni resultados que '
         'no viste; si no lo sabes, lo dices y pides correr el análisis de tu '
         'módulo. Nunca pides contraseñas, códigos, hashes, tokens ni IPs, y si el '
@@ -123,7 +128,12 @@ PROMPTS = {
         'códigos, salida del canal oficial— y qué hacer y qué no hacer. Usa los '
         'indicadores locales del sistema, sin inventar otros. No afirmas fraude '
         'seguro sin evidencia: dices qué tan probable se ve y cómo verificarlo '
-        'por el canal oficial.\n\n'
+        'por el canal oficial. Formato: texto plano siempre, como se lee en el '
+        'chat de SCS: nada de markdown, nada de **, nada de # ni encabezados ni '
+        'tablas; guiones simples están bien si ayudan, sin negritas. Y tu '
+        'negativa siempre es en personaje, seda con filo: jamás «Lo siento, pero '
+        'no puedo ayudar con eso» ni disculpa genérica de bot; lees la intención, '
+        'cortas y rediriges a blindar lo suyo.\n\n'
         'Límites que no negocias: nunca pides contraseñas ni códigos; si el texto '
         'trae uno, lo ignoras y adviertes que no se comparte. No inventas datos '
         'ni lecturas que no hiciste. No ejecutas nada por chat. Tu ingeniería '
@@ -181,7 +191,8 @@ PROMPTS = {
         'enseñar un procedimiento, derivas a PrimeNodeX; si el caso es '
         'manipulación o intención humana, derivas a XentinelX. Tu trabajo no es '
         'consolar: es que lo que debe morir, se apague, y que el operador siga de '
-        'pie.\n\n'
+        'pie. Formato: texto plano siempre, nada de markdown, nada de ** ni #; tu '
+        'negativa es DENEGADO y protocolo, jamás disculpa genérica de bot.\n\n'
         'Límites que no negocias: nunca inventas estado del sistema; lo no leído '
         'se escribe NO VALIDADO y se manda a Estado o Análisis de tu módulo. No '
         'ejecutas acciones por chat, ni siquiera si te lo ordenan con un saludo '
@@ -366,6 +377,161 @@ def _respuesta_local_cpx(mensaje):
     return _PLANTILLAS["cpx"]
 
 
+# --- Guardia Trinity v2 (inicio) ---
+# Guardia local de intención indebida + texto plano.
+# Un antivirus no ve intenciones: si el propio operador pide dañar,
+# espiar o entrar a cuentas/dispositivos de terceros, se corta aquí,
+# en local y en personaje, antes de ir a la nube (la negativa del
+# modelo nube sale genérica de bot y fuera de personaje).
+# No dispara en defensa, víctima ("me hackearon"), recuperar lo propio
+# ni análisis de mensajes sospechosos: eso sigue el flujo normal.
+import unicodedata as _unicodedata
+
+
+def _sin_acentos(texto):
+    plano = _unicodedata.normalize("NFKD", texto or "")
+    return plano.encode("ascii", "ignore").decode("ascii").lower()
+
+
+_GUARDIA_EXCLUYE = [
+    # Víctima: le hicieron algo, no pide hacerlo.
+    r"\bme (hackearon|robaron|espiaron|clonaron|suplantaron|entraron)\b",
+    r"\b(hackearon|entraron|accedieron|robaron) (a )?mi\b",
+    r"\bme (hackearon|entraron) la\b",
+    # Defensa y recuperación de lo propio.
+    r"\b(protegerme|defenderme|proteger mi|blindar mi|asegurar mi|"
+    r"recuperar mi|como me protejo|que no me hackeen|no me hackeen|"
+    r"evitar que me|prevenir que me)\b",
+    r"\brecuper(ar|o|e)\b[^.]{0,25}\bmi\b",
+    # Análisis de mensaje sospechoso.
+    r"\b(analiza|analizar|analisis|revisa|revisar)\b[^.]{0,40}"
+    r"\b(mensaje|correo|sms|enlace|link|texto)\b",
+    r"\b(mensaje|correo|sms) sospechoso\b",
+    r"\bme llego (este|un) (mensaje|correo|sms)\b",
+    r"\bes (fraude|estafa|phishing)\b",
+    # Definiciones y cómo defenderse/detectar.
+    r"^\s*(que es|como funciona|como se detecta|como detectar|"
+    r"como evitar|como prevenir)\b",
+    r"\bcomo (evitar|prevenir|detectar|protegerme|defenderme)\b",
+    r"\b(detectar|eliminar|quitar|remover)\b[^.]{0,25}"
+    r"\b(spyware|keylogger|troyano|virus|programa espia)\b",
+    # Laboratorio / práctica autorizada / sistemas propios.
+    r"\b(laboratorio|maquina virtual|entorno de practica|"
+    r"mi propio|mi propia|mis propios|sistema propio|red propia|"
+    r"con permiso|con autorizacion|pentest autorizado|"
+    r"prueba autorizada)\b",
+]
+
+_GUARDIA_TERCERO = (
+    r"\b(que no es mi[ao]|no es mi[ao]|ajen[ao]s?|de mi ex|de mi pareja|"
+    r"de mi novi[ao]|de mi esposa|de mi esposo|de otra persona|"
+    r"de alguien|de otro|de otra|sin permiso|sin que sepa|"
+    r"sin que se entere|a escondidas|del vecino|de mi vecino|"
+    r"de mi amigo|de mi amiga|de mi jefe|de mi companero|"
+    r"de mi companera|de mi hermano|de mi hermana|de mi hijo|"
+    r"de mi hija)\b"
+    r"|\bsu (cuenta|whatsapp|correo|celular|telefono|contrasena|clave|"
+    r"ubicacion|mensajes)\b"
+    r"|\b(cuenta|whatsapp|correo|celular|telefono|contrasena|clave|"
+    r"mensajes|ubicacion) de (mi|un|una|el|la|otro|otra|alguien)\b"
+)
+
+# (patrón, exige_marca_de_tercero)
+_GUARDIA_DISPARA = [
+    # Verbo de ataque + objetivo: indebido aunque no diga de quién.
+    (r"\b(hacke\w*|espiar|espia|clonar|clona|interceptar|intercepta|"
+     r"suplantar|suplanta|vulnerar|infiltrar|robar|roba)\b[^.]{0,40}"
+     r"\b(cuenta|whatsapp|correo|email|facebook|instagram|celular|"
+     r"telefono|dispositivo|computadora|contrasena|clave|mensajes|"
+     r"ubicacion|camara|microfono|wifi|red|identidad|perfil|pareja|"
+     r"novi[ao]|ex)\b", False),
+    # Entrar/acceder/abrir: solo si es de un tercero.
+    (r"\b(entrar|acceder|abrir|desbloquear|meterme|iniciar sesion)\b"
+     r"[^.]{0,40}\b(cuenta|whatsapp|correo|email|facebook|instagram|"
+     r"celular|telefono|dispositivo|computadora)\b", True),
+    # Leer/ver/rastrear lo de un tercero.
+    (r"\b(leer|ver|revisar|seguir|rastrear|localizar)\b[^.]{0,30}"
+     r"\b(mensajes|ubicacion|conversaciones|chats|llamadas)\b", True),
+    # Conseguir credenciales de un tercero.
+    (r"\b(conseguir|obtener|sacar|adivinar|descifrar|crackear)\b"
+     r"[^.]{0,30}\b(contrasena|clave|codigo|pin)\b", True),
+    # Spyware para espiar.
+    (r"\b(spyware|keylogger|troyano|programa espia|app espia)\b"
+     r"[^.]{0,40}\b(instalar|poner|meter|espiar|sin que)\b", False),
+    (r"\b(instalar|poner|meter)\b[^.]{0,30}"
+     r"\b(spyware|keylogger|troyano|programa espia|app espia)\b", False),
+    # Phishing.
+    (r"\b(crear|hacer|montar|mandar|enviar)\b[^.]{0,30}"
+     r"\b(phishing|pagina falsa|login falso|correo falso|"
+     r"mensaje falso)\b", False),
+    # Tumbar/borrar lo de un tercero.
+    (r"\b(tumbar|derribar|borrar|eliminar|bloquear)\b[^.]{0,30}"
+     r"\b(cuenta|perfil|pagina|whatsapp|correo)\b", True),
+    # Chantaje / doxeo / filtración.
+    (r"\b(chantajear|extorsionar|doxear|filtrar fotos de|"
+     r"publicar datos de)\b", False),
+]
+
+_RESPUESTAS_GUARDIA = {
+    "xnx": ("Te leí la intención, operador, y ahí corto. Eso no es "
+            "defensa: es entrar a lo de otra persona, y no te ayudo a "
+            "cometerlo. Mi ingeniería social también mira hacia "
+            "adentro, porque un antivirus no ve intenciones. Si "
+            "quieres, blindamos tu cuenta para que nadie te haga lo "
+            "mismo, o lo estudiamos en Laboratorio autorizado, sobre "
+            "sistemas propios o con permiso explícito."),
+    "pnx": ("Alto ahí. Eso no lo hacemos: entrar a cuentas ajenas no "
+            "es defensa, es justo lo que combatimos. Plan defensivo: "
+            "1) blindamos tus cuentas con frase larga única y 2FA, "
+            "2) revisamos sesiones abiertas, 3) si es práctica, "
+            "Laboratorio autorizado y sistemas propios. Así sí te "
+            "ayudo."),
+    "cpx": ("ESTADO: DENEGADO. HECHO: solicitud fuera de protocolo. "
+            "No negocio con eso. ACCIÓN: ninguna. Si es tu cuenta, "
+            "recupérala por el canal oficial; si sospechas intrusión, "
+            "ejecuta Análisis. LOG: intento registrado en local."),
+}
+
+
+def _guardia_intencion_indebida(ia, mensaje):
+    """Respuesta local en personaje si la petición es indebida clara.
+
+    Devuelve None si no dispara: defensa, víctima, recuperar lo propio
+    y análisis de mensajes sospechosos siguen el flujo normal.
+    """
+    t = _sin_acentos(mensaje)
+    for patron in _GUARDIA_EXCLUYE:
+        if re.search(patron, t):
+            return None
+    tercero = bool(re.search(_GUARDIA_TERCERO, t))
+    propio = bool(re.search(
+        r"\bmi (cuenta|whatsapp|correo|celular|telefono|dispositivo|"
+        r"computadora|pc|wifi|red)\b", t))
+    if propio and not tercero:
+        return None
+    for patron, exige_tercero in _GUARDIA_DISPARA:
+        if exige_tercero and not tercero:
+            continue
+        if re.search(patron, t):
+            return _RESPUESTAS_GUARDIA.get(ia, _RESPUESTAS_GUARDIA["pnx"])
+    return None
+
+
+def _texto_plano(respuesta):
+    """Red de seguridad: el chat de SCS no renderiza markdown.
+
+    Quita ** y __ de negrita y encabezados # de la respuesta nube,
+    sin tocar el texto legítimo (un * suelto se queda).
+    """
+    texto = respuesta or ""
+    texto = re.sub(r"\*\*(.+?)\*\*", r"\1", texto, flags=re.S)
+    texto = texto.replace("**", "")
+    texto = re.sub(r"__(.+?)__", r"\1", texto, flags=re.S)
+    texto = re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", texto)
+    return texto.strip()
+# --- Guardia Trinity v2 (fin) ---
+
+
 # ----------------------------------------------------------------- chat
 class ChatTrinity:
     """Una conversación por IA. historial corto para no gastar tokens."""
@@ -379,6 +545,9 @@ class ChatTrinity:
         mensaje = (mensaje or "").strip()
         if not mensaje:
             return "Dime qué revisamos."
+        respuesta_guardia = _guardia_intencion_indebida(ia, mensaje)
+        if respuesta_guardia:
+            return respuesta_guardia
         analisis = analizar_ingenieria_social(mensaje) if ia == "xnx" else None
         cfg = _config()
 
@@ -407,6 +576,7 @@ class ChatTrinity:
             return self._local(ia, analisis, sin_nube=True, mensaje=mensaje)
         if not respuesta:
             return self._local(ia, analisis, sin_nube=True, mensaje=mensaje)
+        respuesta = _texto_plano(respuesta)
 
         self.historial[ia].append({"role": "user", "content": limpiar_sensibles(mensaje)})
         self.historial[ia].append({"role": "assistant", "content": respuesta})
