@@ -114,6 +114,48 @@ def _raiz():
     return Path.cwd()
 
 
+def _leer_sonido_env():
+    """True solo si SCS_SONIDO_IA=1 en el .env de la raíz de SCS."""
+    ruta = _raiz() / ".env"
+    try:
+        for linea in ruta.read_text(encoding="utf-8", errors="ignore").splitlines():
+            linea = linea.strip()
+            if linea.startswith("export "):
+                linea = linea[7:].strip()
+            if "=" in linea:
+                clave, valor = linea.split("=", 1)
+                if clave.strip() == "SCS_SONIDO_IA":
+                    return valor.strip().strip("'\"") == "1"
+    except OSError:
+        pass
+    return False
+
+
+def _guardar_sonido_env(activo):
+    """Escribe SOLO la línea SCS_SONIDO_IA en el .env, sin tocar
+    ninguna otra línea. Si la línea no existe, la agrega al final."""
+    ruta = _raiz() / ".env"
+    nueva = "SCS_SONIDO_IA=" + ("1" if activo else "0")
+    try:
+        lineas = ruta.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        lineas = []
+    salida, puesta = [], False
+    for linea in lineas:
+        limpia = linea.strip()
+        if limpia.startswith("export "):
+            limpia = limpia[7:].strip()
+        if "=" in limpia and limpia.split("=", 1)[0].strip() == "SCS_SONIDO_IA":
+            if not puesta:
+                salida.append(nueva)
+                puesta = True
+            continue
+        salida.append(linea)
+    if not puesta:
+        salida.append(nueva)
+    ruta.write_text("\n".join(salida) + "\n", encoding="utf-8")
+
+
 def _leer_prompt(clave):
     """Texto del prompt de una IA, si ya existe en brain/prompts/."""
     ruta = _raiz() / "brain" / "prompts" / f"{clave}.txt"
@@ -306,9 +348,10 @@ class ExtrasFrame(ctk.CTkFrame):
             f, variable=self.idioma_var, values=["Español"],
         ))
         self._nota(cuerpo, "Por ahora solo Español. Otros idiomas, después.")
-        self.sonido_var = ctk.BooleanVar(value=False)
+        self.sonido_var = ctk.BooleanVar(value=_leer_sonido_env())
         self._fila(cuerpo, "Sonido", lambda f: ctk.CTkSwitch(
-            f, text="Sonido de avisos", variable=self.sonido_var))
+            f, text="Sonido de avisos", variable=self.sonido_var,
+            command=self._cambiar_sonido))
         self._titulo(cuerpo, "Respaldo / punto de retorno")
         self._nota(
             cuerpo,
@@ -326,6 +369,12 @@ class ExtrasFrame(ctk.CTkFrame):
             "SCS_App 0.1.0 Alpha \"Génesis\" — BigShadow Labs · TrinityOX.\n"
             "Una sola ventana: login, Cerberus, Génesis y módulos.",
         )
+
+    def _cambiar_sonido(self):
+        try:
+            _guardar_sonido_env(bool(self.sonido_var.get()))
+        except OSError:
+            pass
 
     def _cambiar_tema(self, valor):
         ctk.set_appearance_mode("light" if valor == "Claro" else "dark")

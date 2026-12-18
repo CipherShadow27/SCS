@@ -39,6 +39,10 @@ import time
 from pathlib import Path
 
 import customtkinter as ctk
+try:
+    from core.sonido_ia import sonar as _sonar_ia
+except Exception:
+    _sonar_ia = None
 
 # Colores y tonos acordados 2026-12-05.
 # PNX ~0.8: rebelde, directo, irónico, siempre deja un plan.
@@ -182,6 +186,11 @@ class AsistenteTrinity:
             tarjeta.lift()
         except Exception:
             pass
+        if _sonar_ia is not None:
+            try:
+                _sonar_ia(clave)
+            except Exception:
+                pass
         foto = _foto_ia(clave)
         if foto is not None:
             ctk.CTkLabel(tarjeta, text="", image=foto).place(x=8, y=21)
