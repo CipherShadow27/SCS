@@ -23,6 +23,7 @@ authorized_nodes.txt
 .env.*
 *.pem
 *.key
+data/users.json
 
 # Herramientas de testing y cobertura
 .pytest_cache/
