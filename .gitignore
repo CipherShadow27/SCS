@@ -64,3 +64,11 @@ groq.txt
 *.egg
 .installed.cfg
 wheels/
+
+# --- Temporales de editor (extra) ---
+*.orig
+*.rej
+.#*
+#*#
+.*.swp
+.*.swo
