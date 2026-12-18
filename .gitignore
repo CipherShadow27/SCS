@@ -12,11 +12,11 @@ __pycache__/
 # --- Entorno virtual ---
 .venv/
 venv/
+env/
 ENV/
+.virtualenv/
 
 # --- Base de datos y credenciales (LO MÁS IMPORTANTE) ---
-# users.db tiene los hashes de contraseñas, bigshadow.db tus datos,
-# y authorized_nodes.txt los hostnames autorizados. No van a GitHub.
 *.db
 *.sqlite
 *.sqlite3
@@ -24,7 +24,22 @@ ENV/
 authorized_nodes.txt
 .env
 .env.*
+*.pem
+*.key
 
+# Herramientas de testing y cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# Linters y analizadores de tipos
+.mypy_cache/
+.ruff_cache/
+.pylint.d/
 
 # --- Logs ---
 logs/
@@ -32,18 +47,23 @@ logs/
 
 # --- Cachés y temporales del proyecto ---
 .libs_cache/
+.idea/
 *.tmp
 *.bak
 *.swp
 *~
+.swo
 
 # --- Sistema / editor ---
 .DS_Store
 Thumbs.db
 .vscode/
 
-# --- Build (si algún día empaquetas la app) ---
+# --- Distribución y empaquetado ---
 build/
 dist/
 *.egg-info/
 groq.txt
+*.egg
+.installed.cfg
+wheels/
