@@ -40,12 +40,13 @@ def main():
     print('=== XentinelX | Sensor .onion ===', flush=True)
     alertas, ok, inicio = [], [], time.time()
     tras_cerrar = '--tras-cerrar' in sys.argv
+    ligero = '--ligero' in sys.argv
     home = os.path.expanduser('~')
 
     rutas, enlaces = run(['ip', 'route']), run(['ip', '-o', 'link'])
     vpn = bool(re.search(r'(tun|wg|proton|pvpn|wireguard)', rutas + enlaces, re.I))
     print('VPN: ' + ('activa o probable' if vpn else 'no detectada'), flush=True)
-    print('Modo: ' + ('tras cerrar Tor Browser' if tras_cerrar else 'estado actual'), flush=True)
+    print('Modo: ' + ('tras cerrar Tor Browser' if tras_cerrar else 'ligero (sin barrer archivos)' if ligero else 'estado actual'), flush=True)
     if os.geteuid() != 0:
         print('[..] vista sin sudo: solo procesos propios, lo demas no validado', flush=True)
 
@@ -118,7 +119,7 @@ def main():
             alertas.append(f'ALTO direccion .onion v3 en crontab del usuario: {m[:16].decode()}...')
 
     # Servicio oculto: solo nombres de archivo, profundidad acotada, sin leer llaves.
-    for raiz in (home, '/etc/tor', '/var/lib/tor'):
+    for raiz in (() if ligero else (home, '/etc/tor', '/var/lib/tor')):
         for dp, dn, fn in os.walk(raiz, followlinks=False):
             dn[:] = [d for d in dn if d not in SKIP]
             if 'hs_ed25519_secret_key' in fn and 'hostname' in fn:
@@ -131,7 +132,7 @@ def main():
                 break
 
     # Direcciones .onion v3 en el home: nota=BAJO, script/config=MEDIO.
-    for dp, dn, fn in os.walk(home, followlinks=False):
+    for dp, dn, fn in (os.walk(home, followlinks=False) if not ligero else []):
         dn[:] = [d for d in dn if d not in SKIP and not d.startswith('.')]
         if 'hs_ed25519_secret_key' in fn:
             alertas.append('ALTO posible servicio oculto en ' + dp)

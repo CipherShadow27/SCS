@@ -186,6 +186,12 @@ try:
 except Exception:
     revisar_seguridad_basica = None
 
+# Sensor .onion -> tarjeta CPX (solo aviso): XentinelX detecta, CypherX firma la tarjeta.
+try:
+    from core.sensor_onion_tarjeta import VigilanteOnion
+except Exception:
+    VigilanteOnion = None
+
 try:
     from core.phrases_manager import PhraseManager
 except Exception:
@@ -681,6 +687,18 @@ class DashboardFrame(ctk.CTkFrame):
         except Exception:
             pass
 
+        # Sensor .onion -> tarjeta CPX (solo aviso). Chequeo ligero en hilo cada 5 min,
+        # primero a los 15 s. Solo aviso, sin acción automática.
+        self._vigilante_onion = None
+        self._onion_en_curso = False
+        self._onion_resultado = None
+        if VigilanteOnion is not None:
+            try:
+                self._vigilante_onion = VigilanteOnion()
+                self.after(15000, self._revisar_onion)
+            except Exception:
+                self._vigilante_onion = None
+
         # Ticker del pie + IP pública (en hilo, sin bloquear).
         self._ip_publica = "consultando…"
         self._ticker_texto = "TRINITYOX | SYSTEM ONLINE  ·  "
@@ -1027,6 +1045,44 @@ class DashboardFrame(ctk.CTkFrame):
             self.after(5 * 60 * 1000, self._revisar_seguridad)
         except Exception:
             pass
+
+    def _revisar_onion(self):
+        """Sensor .onion ligero en hilo; tarjeta CPX si dictamina."""
+        if not self.winfo_exists():
+            return
+        try:
+            self.after(5 * 60 * 1000, self._revisar_onion)
+        except Exception:
+            pass
+        if getattr(self, "_vigilante_onion", None) is None:
+            return
+        if getattr(self, "_onion_en_curso", False):
+            return
+        self._onion_en_curso = True
+        self._onion_resultado = None
+        threading.Thread(target=self._hilo_onion, daemon=True).start()
+        self.after(500, self._poll_onion)
+
+    def _hilo_onion(self):
+        try:
+            self._onion_resultado = self._vigilante_onion.revisar()
+        except Exception:
+            self._onion_resultado = {"accion": "nada"}
+
+    def _poll_onion(self):
+        if not self.winfo_exists():
+            return
+        decision = getattr(self, "_onion_resultado", None)
+        if decision is None:
+            self.after(500, self._poll_onion)
+            return
+        self._onion_en_curso = False
+        self._onion_resultado = None
+        if decision.get("accion") == "tarjeta" and getattr(self, "asistente", None) is not None:
+            # Cooldown y cambio de estado ya los decide el vigilante;
+            # sin_cooldown para que una escalada no quede tapada.
+            self.asistente.avisar(decision["tipo"], decision["mensaje"],
+                                  ia="cpx", sin_cooldown=True)
 
     def probar_asistente_pnx(self):
         """Prueba manual de Fase 1: aviso de PNX, error de script.
