@@ -47,6 +47,19 @@ from datetime import datetime
 from pathlib import Path
 
 import customtkinter as ctk
+try:
+    from core.sonido_ia import sonar as _sonar_evento
+except Exception:
+    _sonar_evento = None
+
+
+def _sonido_evento(clave):
+    """Sonido de evento, sutil y opcional. Nunca bloquea ni falla."""
+    if _sonar_evento is not None:
+        try:
+            _sonar_evento(clave)
+        except Exception:
+            pass
 
 try:
     from core.red_en_vivo import RedEnVivo, estado_tor_vpn, formato
@@ -873,6 +886,13 @@ class DashboardFrame(ctk.CTkFrame):
             if self._red_tick>=4:
                 self._red_tick=0
                 clave,color,texto=estado_tor_vpn()
+                _previa=getattr(self,"_red_clave_previa",None)
+                if _previa is not None and _previa != clave:
+                    if ("vpn" in clave) != ("vpn" in _previa):
+                        _sonido_evento("vpn")
+                    if clave.startswith("tor") and not _previa.startswith("tor"):
+                        _sonido_evento("onion")
+                self._red_clave_previa=clave
                 texto={"superficie":"SUPERFICIE [VPN DESACTIVADA]","vpn":"SUPERFICIE [VPN ACTIVA]","tor":"TOR [VPN DESACTIVADA]","tor_vpn":"TOR [VPN ACTIVA]"}.get(clave,texto)
                 self.lbl_red_led.configure(text_color=color)
                 self.lbl_red_estado.configure(text=texto,text_color=color)

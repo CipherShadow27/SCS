@@ -26,6 +26,19 @@ from pathlib import Path
 
 import customtkinter as ctk
 from core.auth_manager import AuthManager
+try:
+    from core.sonido_ia import sonar as _sonar_evento
+except Exception:
+    _sonar_evento = None
+
+
+def _sonido_evento(clave):
+    """Sonido de evento, sutil y opcional. Nunca bloquea ni falla."""
+    if _sonar_evento is not None:
+        try:
+            _sonar_evento(clave)
+        except Exception:
+            pass
 
 try:
     from PIL import Image
@@ -311,6 +324,8 @@ class LoginFrame(ctk.CTkFrame):
         success, message = AuthManager.verify_access(username, password)
 
         if success:
+            _sonido_evento("login_ok")
             self.on_success()
         else:
+            _sonido_evento("login_error")
             self.label.configure(text=f"ACCESO DENEGADO: {message}", text_color="red")

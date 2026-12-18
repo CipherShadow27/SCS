@@ -20,7 +20,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-_ARCHIVOS = {"pnx": "pnx.wav", "xnx": "xnx.wav", "cpx": "cpx.wav"}
+_ARCHIVOS = {
+    "pnx": "pnx.wav", "xnx": "xnx.wav", "cpx": "cpx.wav",
+    "login_ok": "login_ok.wav", "login_error": "login_error.wav",
+    "alerta_cpx": "alerta_cpx.wav", "vpn": "vpn.wav",
+    "onion": "onion.wav", "fin": "fin.wav",
+}
 
 
 def _ruta(ia):
@@ -94,4 +99,4 @@ if __name__ == "__main__":
         ok = sonar(args[1], forzar=True)
         print("FIN: OK" if ok else "FIN: ERROR (falta paplay o el .wav en assets/sonidos/)")
         raise SystemExit(0 if ok else 1)
-    print("Uso: sonido_ia.py --probar pnx|xnx|cpx")
+    print("Uso: sonido_ia.py --probar pnx|xnx|cpx|login_ok|login_error|alerta_cpx|vpn|onion|fin")

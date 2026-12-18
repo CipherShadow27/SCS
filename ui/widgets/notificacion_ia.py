@@ -188,7 +188,7 @@ class AsistenteTrinity:
             pass
         if _sonar_ia is not None:
             try:
-                _sonar_ia(clave)
+                _sonar_ia("alerta_cpx" if _tipo == "seguridad" else clave)
             except Exception:
                 pass
         foto = _foto_ia(clave)

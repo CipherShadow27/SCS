@@ -43,6 +43,19 @@ from datetime import datetime
 from pathlib import Path
 
 import customtkinter as ctk
+try:
+    from core.sonido_ia import sonar as _sonar_evento
+except Exception:
+    _sonar_evento = None
+
+
+def _sonido_evento(clave):
+    """Sonido de evento, sutil y opcional. Nunca bloquea ni falla."""
+    if _sonar_evento is not None:
+        try:
+            _sonar_evento(clave)
+        except Exception:
+            pass
 
 VERDE = "#00ff00"
 MORADO = "#c86bff"
@@ -682,6 +695,8 @@ class ExtrasFrame(ctk.CTkFrame):
             proc.wait()
             self._proc_herramienta = None
             self.after(0, lambda: self._estado_cancelar(False))
+            if proc.returncode == 0:
+                _sonido_evento("fin")
             if proc.returncode not in (0, None):
                 self.after(0, lambda c=proc.returncode: self._escribir_salida(
                     f"> Proceso terminado con código {c}. Si lo cancelaste, no se borró nada.\n"))
@@ -719,6 +734,8 @@ class ExtrasFrame(ctk.CTkFrame):
                 salida, _ = proc.communicate()
             self._proc_herramienta = None
             self.after(0, lambda: self._estado_cancelar(False))
+            if proc.returncode == 0:
+                _sonido_evento("fin")
         except Exception as error:
             salida = f"[!!] Error: {error}\n"
         try:
