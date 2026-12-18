@@ -1039,6 +1039,7 @@ class DashboardFrame(ctk.CTkFrame):
 
     def _salir(self):
         # Vuelve al login si la app lo permite, si no cierra la ventana.
+        _sonido_evento("salir")
         try:
             if getattr(self, "asistente", None) is not None:
                 self.asistente.detener()
