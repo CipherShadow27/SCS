@@ -13,6 +13,7 @@ estado **validado** del sistema, no planes sin probar.
 | `changelog.md` | Qué cambió, cuándo y en qué commit |
 | `devlog.md` | Diario de trabajo: decisiones y validaciones por fecha |
 | `roadmap.md` | Lo que falta hacia la beta, en orden de trabajo |
+| `diagramas_flujo.md` — Diagramas de flujo y casos de uso de SCS_App. |
 
 ## Regla de actualización
 
