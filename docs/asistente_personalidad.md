@@ -49,3 +49,28 @@ Cada IA tiene un tono corto propio al avisar. **Apagado por defecto**: solo
 suena si `SCS_SONIDO_IA=1` en el `.env` local. La voz hablada es una
 posibilidad futura con síntesis local ligera; no se instala nada sin decisión
 del usuario.
+
+## Actualización 2026-12-18 — prompts detallados y guardia de intención
+
+Los prompts de las tres IAs se reescribieron detallados conforme al lore
+del proyecto y a la web pública (misión, visión y valores lealtad,
+precisión y evolución), con origen, voz, contradicción y ejemplos de
+tono por IA. Reglas anti-bot: variar aperturas, nada de «como IA», texto
+plano sin markdown en el chat y negativas siempre en personaje. La
+respuesta de la nube se limpia de markdown antes de mostrarse.
+
+XentinelX lee la intención en las dos direcciones: el mensaje sospechoso
+que llega y la petición del propio operador. Una guardia local detecta
+peticiones de dañar, espiar o entrar a cuentas de terceros antes de
+cualquier nube y responde en personaje, cortando y redirigiendo a
+defensa, aprendizaje o laboratorio autorizado. Pedir proteger lo propio,
+recuperar la cuenta propia o analizar un mensaje sospechoso no dispara
+la guardia.
+
+En la beta (Fase 5 del roadmap) el chat suma comandos estilo bot, con
+`/engaño <mensaje>` en XentinelX y botón Ayuda por IA listando sus
+comandos. Las acciones con privilegios siguen fuera del chat.
+
+Sonidos por evento cerrados y validados: login correcto y erróneo,
+alerta CypherX, VPN, Tor, fin de tarea y salir, con interruptor en
+Extras que persiste entre sesiones.

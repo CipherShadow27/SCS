@@ -3,6 +3,29 @@
 Cambios validados en Debian real, del más reciente al más antiguo. Cada
 entrada corresponde a trabajo probado por el usuario, no a planes.
 
+## 2026-12-18 — Personalidad, sonidos y sensor a tarjeta
+
+- **Prompts detallados anti-bot** conforme al lore y a la web pública,
+  validados en pantalla: PrimeNodeX enseña y deja plan, XentinelX lee
+  intención con datos primero, CypherX frío y sin inventar estado.
+- **Guardia local de intención:** una petición indebida del propio
+  operador (entrar a cuentas ajenas, espiar, dañar) se corta en local y
+  en personaje, sin depender del modelo en la nube, redirigiendo a
+  defensa o a laboratorio autorizado. La ingeniería social de XentinelX
+  es bidireccional: un antivirus no ve intenciones, ella sí.
+- **Sonidos por evento** cerrados: login correcto y erróneo, alerta
+  CypherX, VPN, Tor, fin de tarea y salir, con interruptor en Extras
+  que persiste. Sutiles y significativos, nunca por cada clic.
+- **Sensor `.onion` conectado a la tarjeta de CypherX:** chequeo ligero
+  periódico de XentinelX en hilo, dictamen por nivel (bajo solo registro,
+  medio tarjeta que propone, alto tarjeta de alerta), sin acción
+  automática en esta fase. Silencio validado con Tor y VPN en todas las
+  combinaciones, incluido buscador `.onion` con y sin VPN, y simulación
+  de los tres niveles correcta.
+- **Roadmap beta cerrado** tras lluvia de ideas y análisis de
+  viabilidad: 8 fases por dependencias, salud de la manada y SMART
+  primero, roles y Laboratorio dentro de la beta. Ver `roadmap.md`.
+
 ## 2026-12-16 — `c8460ec` (31 commits)
 
 - **RED // EN VIVO en Génesis:** interfaz física, velocidades reales cada

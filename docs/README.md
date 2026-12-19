@@ -24,3 +24,9 @@ Cada día que el proyecto avanza, el mismo commit actualiza:
 
 Si un documento y el código no coinciden, manda el código validado y el
 documento se corrige ese mismo día.
+
+> Actualización 2026-12-18: el roadmap beta quedó cerrado en 8 fases por
+> dependencias, tras lluvia de ideas y análisis de viabilidad. Lo
+> validado ese día (prompts, sonidos y sensor a tarjeta) ya está
+> reflejado en `changelog.md`, `devlog.md` y los documentos de cada
+> pieza. Lo que entra a la beta y lo que espera está en `roadmap.md`.

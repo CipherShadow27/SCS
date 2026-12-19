@@ -69,3 +69,24 @@ SCS/
   los scripts escriben en la terminal embebida (ver `scripts_trinityox.md`).
 - **Seguro por defecto:** solo lectura salvo confirmación explícita; root
   solo vía pkexec, sin que la app vea la contraseña.
+
+## Extras en la beta (decidido 2026-12-18)
+
+Diseño cerrado tras revisar capturas reales; depende de la base de datos
+con roles (Fase 2 del roadmap). Génesis queda como está.
+
+- **General:** sin selectores de tema e idioma (post-beta; no se promete
+  lo que no existe). Usuario logueado visible en línea del dock con su
+  rol y constancia en General. Botón de bandeja como referencia: al
+  pulsarlo, tarjeta de la IA en guardia indicando fase beta y
+  habilitación próxima. Cerrar sigue siendo cerrar normal.
+- **Acerca de:** pestaña propia con quiénes somos resumido, misión y
+  valores, contacto y botón hacia la web pública.
+- **IA:** prompts solo con máximos permisos; temperaturas en solo
+  lectura para roles normales y editables para administración. Fuente
+  única de prompts entre Extras y el chat.
+- **Herramientas:** modo experto solo con máximos permisos, con
+  Laboratorio dentro y terminal dedicada coherente con la de
+  Herramientas.
+- **Sistema:** logs en vivo, estado en tiempo real de IA en nube y
+  local, IP pública enmascarada por defecto.

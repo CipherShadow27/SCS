@@ -46,3 +46,20 @@ Las herramientas de estudio defensivo viven separadas del uso general:
   bloquea Tor o hay que ocultar su uso, siempre VPN primero y Tor después.
 - Para herramientas delicadas, fuentes oficiales únicamente: nada de
   tutoriales de terceros ni canales experimentales.
+
+## Actualización 2026-12-18 — roles, pantalla y datos
+
+- **Roles en la beta:** administrador y usuario en base local, con hash
+  fuerte y ningún secreto en el repositorio. Prompts de las IAs, modo
+  experto y Laboratorio quedan tras máximos permisos; las temperaturas
+  se ven en solo lectura y solo administración las modifica. No se
+  oculta información: se protege la modificación.
+- **Pantalla informativa, no reveladora:** la IP pública se enmascara
+  por defecto y solo administración la muestra bajo demanda. Las
+  capturas para el README se revisan una a una antes de subir.
+- **Datos del operador:** ninguna función de la beta envía datos
+  personales a terceros. La revisión de exposición en la deep con
+  herramientas externas quedó fuera de la beta por contradecir la
+  visión de privacidad del proyecto.
+- **Respaldo de configuración:** por lista blanca de claves; jamás
+  `.env`, llaves ni hashes.

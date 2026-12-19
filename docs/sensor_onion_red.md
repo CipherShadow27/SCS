@@ -64,3 +64,26 @@ servicio oculto— CypherX actúa y después reporta, en este orden:
 2. **Contención completa solo con persistencia** (servicio oculto, arranque
    automático o puerto expuesto), usando la contención ya existente.
 3. **Reportar la evidencia sin borrarla.** La limpieza la decide el usuario.
+
+## Actualización 2026-12-18 — sensor conectado a la tarjeta
+
+El sensor ya no vive solo como script manual: XentinelX corre un chequeo
+ligero periódico (procesos, puertos, configuración y persistencia, sin
+barrer el home) en hilo aparte, y CypherX dictamina con tarjeta:
+
+- **INFO** (Tor Browser abierto normal, lista blanca): silencio.
+- **Bajo:** solo registro, sin tarjeta.
+- **Medio:** tarjeta de CypherX que propone y espera confirmación.
+- **Alto:** tarjeta de alerta de CypherX, con sonido si el interruptor
+  está activo.
+
+El mismo evento no repite tarjeta cada ciclo: solo al cambiar de nivel o
+tras el enfriamiento. Esta fase **solo avisa**: ninguna acción
+automática, ni matar procesos ni contención, hasta que la tarjeta tenga
+credibilidad probada. La regla de riesgo alto de arriba sigue siendo el
+diseño destino, no el comportamiento actual.
+
+Validación del operador: activaciones de Tor y VPN dentro de SCS en
+silencio, incluido buscador `.onion` con y sin VPN, y simulación de los
+tres niveles correcta. El escaneo completo de archivos sigue siendo
+manual; el periódico es solo el ligero, por respeto al hardware.

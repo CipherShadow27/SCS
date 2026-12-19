@@ -3,6 +3,36 @@
 Diario de trabajo de BigShadow Labs: decisiones, validaciones y correcciones.
 El changelog dice qué cambió; este diario dice por qué.
 
+## 2026-12-18 — La Trinity deja de sonar a bot
+
+- Los prompts cortos de adjetivos producían respuestas de bot. Se
+  reescribieron detallados desde el lore del proyecto y la web pública:
+  origen, voz, contradicción, relación entre hermanas, misión y valores,
+  con ejemplos de tono. Validado en pantalla por el operador: ya son
+  acordes a las personalidades diseñadas.
+- Hallazgo de la validación: ante una petición indebida, el modelo en
+  la nube respondía con la negativa genérica de bot, pisando la
+  personalidad. Solución de arquitectura, no de prompt: guardia local de
+  intención que detecta la petición antes de la nube y responde en
+  personaje. El modelo en la nube no entrena con el uso; la personalidad
+  mejora iterando prompt y reglas locales.
+- Principio que queda fijado: la ingeniería social de XentinelX mira en
+  las dos direcciones. Muchas veces es el propio usuario quien quiere
+  cometer algo indebido y eso no lo ve ningún antivirus.
+- Sensor `.onion` conectado a la tarjeta: XentinelX detecta, CypherX
+  dictamina. Se validó primero el silencio (Tor y VPN en uso normal,
+  incluido buscador `.onion`) y después la simulación de niveles. Esta
+  fase solo avisa; la acción automática espera a que la tarjeta tenga
+  credibilidad probada.
+- Lluvia de ideas de la beta cerrada con análisis de viabilidad contra
+  la máquina real. Decisiones del operador: roles y Laboratorio entran
+  a la beta sustituyendo condicionales; anti-engaño como comando de
+  chat `/engaño` con Ayuda por IA; ClamAV programado en horario muerto;
+  cerrar normal con botón de bandeja como referencia comunicada en
+  personaje; Extras rediseñado por rol tras revisar capturas reales;
+  salud de la manada y SMART como primer script nuevo. Detalle y fases
+  en `roadmap.md`.
+
 ## 2026-12-16 — RED en vivo y sensor .onion
 
 - El sensor .onion se probó en vivo en cinco estados (sin Tor, Tor sin VPN,

@@ -71,3 +71,21 @@ PID guardado; se enciende solo cuando se necesita).
 
 Toda herramienta puede cancelarse desde la interfaz: el botón termina el
 árbol de procesos completo sin dejar residuos.
+
+## Scripts de la beta (decididos 2026-12-18, aún no validados)
+
+Orden de entrada según `roadmap.md`. Nada de esto se da por hecho hasta
+validarse en Debian real; se documenta aquí el alcance decidido.
+
+1. **Salud de la manada y SMART (PrimeNodeX), primero.** Resumen al
+   entrar a Génesis con plan numerado y lectura SMART de solo lectura;
+   disco sin soporte se declara NO VALIDADO, nunca salud inventada.
+2. **Lynis filtrado (PrimeNodeX)** y **chkrootkit por tiempos
+   (XentinelX):** programados, cancelables, aviso solo si hay hallazgo;
+   chkrootkit se presenta como «revisar», no como veredicto.
+3. **ClamAV programado en horario muerto:** alcance limitado, prioridad
+   baja, cuarentena nunca automática. Condición previa: resolver el
+   servicio de actualización de firmas que viene fallando.
+
+Regla común: por tiempos, nunca residentes; pausa si el equipo está en
+uso; salida limpia con `FIN: OK`/`FIN: ERROR` como el resto del catálogo.
