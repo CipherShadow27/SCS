@@ -239,6 +239,14 @@ class CypherXFrame(ctk.CTkFrame):
             b.pack(side="left", padx=4)
             self.botones_modo.append(b)
 
+        self.botones_trinity = []
+        for _etiqueta, _bundle in [("Auditoría CPX", "cpx_audit"), ("Malware", "cpx_malware")]:
+            _b = ctk.CTkButton(
+                fila, text=_etiqueta if _permiso("modules.run") else _etiqueta + " · Requiere RUNNER",
+                fg_color="transparent", border_width=1, border_color=self.color,
+                state="normal" if _permiso("modules.run") else "disabled",
+                command=lambda b=_bundle: self.ejecutar_auditoria_trinity(b))
+            _b.pack(side="left", padx=4); self.botones_trinity.append(_b)
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
 
@@ -430,6 +438,37 @@ class CypherXFrame(ctk.CTkFrame):
             self.cola.put(("fin", "CypherX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
+
+
+    def ejecutar_auditoria_trinity(self, bundle="cpx_audit"):
+        # TRINITY-SCRIPTS-V1 auditoria segura + resumen PNX humano.
+        if self.ejecutando or not _permiso("modules.run"):
+            return
+        self.ejecutando = True
+        self.boton.configure(state="disabled", text="Ejecutando...")
+        for b in getattr(self, "botones_script", []) + getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []) + getattr(self, "botones_trinity", []):
+            try: b.configure(state="disabled")
+            except Exception: pass
+        self.estado.configure(text="Auditando...", text_color="orange")
+        self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
+        self._escribir("\n> CypherX audita; PrimeNodeX resume en lenguaje humano...\n")
+        threading.Thread(target=self._hilo_auditoria_trinity, args=(bundle,), daemon=True).start()
+
+    def _hilo_auditoria_trinity(self, bundle):
+        try:
+            from core import trinity_scripts as _trinity
+            resultado = _trinity.run_bundle(bundle, emit=lambda linea: self.cola.put(("log", linea)))
+            estado = resultado.get("estado")
+            if estado == "error":
+                self.cola.put(("error", "Auditoria con error: revisa el plan de PrimeNodeX"))
+            elif estado == "atencion":
+                self.cola.put(("fin", "Atencion: plan de PrimeNodeX listo"))
+            elif estado == "no_validado":
+                self.cola.put(("fin", "NO VALIDADO: plan de PrimeNodeX listo"))
+            else:
+                self.cola.put(("fin", "Auditoria en orden"))
+        except Exception as error:
+            self.cola.put(("error", f"NO VALIDADO: {type(error).__name__}"))
 
     def _revisar_cola(self):
         try:

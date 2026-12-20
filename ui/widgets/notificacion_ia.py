@@ -170,79 +170,71 @@ class AsistenteTrinity:
         self._cola.clear()
 
     # -- Internos --------------------------------------------------------
+    @staticmethod
+    def _altura_tarjeta(texto, con_accion=False):
+        """Altura dinamica segun lineas envueltas; logica pura probada."""
+        import textwrap
+        lineas=[]
+        for parrafo in str(texto or "").splitlines() or [""]:
+            lineas.extend(textwrap.wrap(parrafo, width=34) or [""])
+        alto_texto=max(1,len(lineas))*15
+        return max(96, 34+alto_texto+38)
+
     def _mostrar_siguiente(self):
         if not self._vivo or not self._cola:
             self._activa = None
             return
         clave, texto, _tipo, accion = self._cola.pop(0)
         info = IAS[clave]
+        ancho = 348
+        alto = self._altura_tarjeta(texto, accion is not None)
         tarjeta = ctk.CTkFrame(
-            self.master, width=320, height=90, fg_color="#111111",
+            self.master, width=ancho, height=alto, fg_color="#111111",
             corner_radius=8, border_width=1, border_color=info["color"],
         )
-        # Abajo a la derecha, sobre el área principal.
-        # Elevada sobre el banner inferior y el LED PWR.
         tarjeta.place(relx=1.0, rely=1.0, x=-12, y=-48, anchor="se")
-        try:
-            tarjeta.lift()
-        except Exception:
-            pass
+        tarjeta.pack_propagate(False)
+        try: tarjeta.lift()
+        except Exception: pass
         if _sonar_ia is not None:
-            try:
-                _sonar_ia("alerta_cpx" if _tipo == "seguridad" else clave)
-            except Exception:
-                pass
+            try: _sonar_ia("alerta_cpx" if _tipo == "seguridad" else clave)
+            except Exception: pass
         foto = _foto_ia(clave)
         if foto is not None:
-            ctk.CTkLabel(tarjeta, text="", image=foto).place(x=8, y=21)
+            ctk.CTkLabel(tarjeta, text="", image=foto).place(x=8, y=max(8,(alto-48)//2))
         else:
-            # Fallback: un punto de color, sin imagen.
-            ctk.CTkLabel(
-                tarjeta, text="●", font=ctk.CTkFont(size=28),
-                text_color=info["color"],
-            ).place(x=16, y=18)
-        ctk.CTkLabel(
-            tarjeta, text=info["nombre"],
-            font=ctk.CTkFont(size=12, weight="bold"),
-            text_color=info["color"],
-        ).place(x=64, y=8)
-        ctk.CTkLabel(
-            tarjeta, text=texto, font=ctk.CTkFont(size=11),
-            text_color="white", wraplength=240, justify="left",
-        ).place(x=64, y=28)
+            ctk.CTkLabel(tarjeta, text="●", font=ctk.CTkFont(size=28),
+                         text_color=info["color"]).place(x=16, y=max(8,(alto-36)//2))
+        ctk.CTkLabel(tarjeta, text=info["nombre"],
+                     font=ctk.CTkFont(size=12, weight="bold"),
+                     text_color=info["color"]).place(x=64, y=8)
+        ctk.CTkLabel(tarjeta, text=texto, font=ctk.CTkFont(size=11),
+                     text_color="white", wraplength=252, justify="left",
+                     anchor="nw").place(x=64, y=28)
+        y_botones = alto - 34
         if accion is not None:
-            # Bienvenida de la guardia: Ejecutar su análisis o
-            # Preguntar (abre el chat de la Fase 2). Ambos.
             etiqueta, callback = accion
-            ctk.CTkButton(
-                tarjeta, text=etiqueta, width=100, height=24,
+            ctk.CTkButton(tarjeta, text=etiqueta, width=112, height=24,
                 fg_color=info["color"], text_color="black",
                 font=ctk.CTkFont(size=11, weight="bold"),
-                command=lambda: self._ejecutar_accion(tarjeta, callback),
-            ).place(x=64, y=60)
-            ctk.CTkButton(
-                tarjeta, text="Preguntar", width=90, height=24,
+                command=lambda: self._ejecutar_accion(tarjeta, callback)).place(x=64, y=y_botones)
+            ctk.CTkButton(tarjeta, text="Preguntar", width=96, height=24,
                 fg_color="transparent", border_width=1,
                 border_color=info["color"], text_color=info["color"],
                 font=ctk.CTkFont(size=11, weight="bold"),
-                command=lambda: self._preguntar(tarjeta, clave, texto),
-            ).place(x=172, y=60)
+                command=lambda: self._preguntar(tarjeta, clave, texto)).place(x=184, y=y_botones)
         else:
-            ctk.CTkButton(
-                tarjeta, text="Preguntar", width=80, height=24,
+            ctk.CTkButton(tarjeta, text="Preguntar", width=96, height=24,
                 fg_color=info["color"], text_color="black",
                 font=ctk.CTkFont(size=11, weight="bold"),
-                command=lambda: self._preguntar(tarjeta, clave, texto),
-            ).place(x=64, y=60)
-        ctk.CTkButton(
-            tarjeta, text="✕", width=28, height=24,
+                command=lambda: self._preguntar(tarjeta, clave, texto)).place(x=64, y=y_botones)
+        ctk.CTkButton(tarjeta, text="✕", width=28, height=24,
             fg_color="transparent", border_width=1,
             border_color=info["color"], text_color=info["color"],
-            command=lambda: self._cerrar(tarjeta),
-        ).place(x=284, y=6)
+            command=lambda: self._cerrar(tarjeta)).place(x=ancho-36, y=6)
         self._activa = tarjeta
-        # Se va sola a los 8 s. No roba el foco: es solo un place().
-        self._after_id = self.master.after(DURACION_MS, lambda: self._cerrar(tarjeta))
+        duracion = DURACION_MS + max(0, alto-96)*35
+        self._after_id = self.master.after(duracion, lambda: self._cerrar(tarjeta))
 
     def _cerrar(self, tarjeta):
         if self._activa is tarjeta:

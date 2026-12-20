@@ -134,3 +134,9 @@ registrado; ningún proceso ajeno se toca.
 - Modos PNX: `status`, `disks`, `updates`, `services` (alias previos).
 - SIPHONING: `start`, `stop`, `status` (alias previos).
   FORGE: `list`, `write` (alias previos).
+
+## TRINITY-SCRIPTS-V1
+PNX presencia discreta y tarjeta dinamica; SMART sin smartmontools = NO VALIDADO con plan, sin alerta.
+XNX SURFACE/DNSWATCH/USBWARD; CPX KEYHOLDER/BEACONWATCH/AEGIS/ROOTWATCH/PURGEWATCH/SCOPEWARD.
+Laboratorio GHOST: COMMANDWARD/MINDWARD/LINKWARD/PAYLOADWARD/SURFACE LAB.
+Root solo FIXER; laboratorio GHOST/FIXER; VIGIA no ejecuta. Resumen PNX local, sin prompt crudo.

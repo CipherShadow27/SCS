@@ -198,18 +198,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             border_width=1, border_color=self.color, command=self.limpiar,
         ).pack(side="left", padx=10)
 
-        # Modos de lectura de PrimeNodeX. Inicializar corre
-        # estado, como "Analizar la tostadora" de Génesis.
-        self.botones_modo = []
-        for etiqueta, modo in [("Discos", "disks"), ("Actualizaciones", "updates"), ("Servicios", "services")]:
-            b = ctk.CTkButton(
-                fila, text=etiqueta, fg_color="transparent",
-                border_width=1, border_color=self.color,
-                state="normal" if _permiso("modules.run") else "disabled",
-                command=lambda m=modo: self.ejecutar(modo=m),
-            )
-            b.pack(side="left", padx=4)
-            self.botones_modo.append(b)
+        self.botones_modo = []  # TRINITY-SCRIPTS-V1: Inicializar incluye discos/actualizaciones/servicios
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
@@ -220,8 +209,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.botones_salud = []
         self._smart_confirmar = False
         for etiqueta, clave in [("Salud de la manada", "plan"),
-                                ("Discos", "disk"), ("Arranque", "boot"),
-                                ("Higiene", "hygiene")]:
+                                ("Arranque", "boot"),
+                                ("Higiene", "higiene")]:  # TRINITY-SCRIPTS-V1 sin Discos duplicado
             b = ctk.CTkButton(
                 fila_salud, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
@@ -371,6 +360,19 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             return
         comandos = []
         if clave == "smart_full":
+            import shutil as _shutil
+            if not _shutil.which("smartctl"):
+                self.cola.put(("log", "[..] SMART completo: NO VALIDADO (smartmontools no instalado)."))
+                self.cola.put(("log", "--- PLAN PRIMENODEX ---"))
+                self.cola.put(("log", "PASO 1: Instalar smartmontools desde el repositorio oficial de Debian."))
+                self.cola.put(("log", "PASO 2: Repetir SMART completo como FIXER para leer atributos."))
+                self.cola.put(("log", "FIN: OK"))
+                self.cola.put(("salud_fin", "SMART NO VALIDADO: plan listo, sin alerta"))
+                return
+            if not _shutil.which("pkexec"):
+                self.cola.put(("log", "[..] SMART completo: NO VALIDADO (pkexec no disponible)."))
+                self.cola.put(("salud_fin", "SMART NO VALIDADO: falta pkexec"))
+                return
             for dev in _salud.smart_devices():
                 cmd = _salud.smart_full_command(dev)
                 if cmd:
