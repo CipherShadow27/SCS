@@ -1,11 +1,10 @@
 # ui/screens/extras.py
-# EXTRAS-ALFA-APLICADO v2 — Extras alfa cerrada (5 pestañas, una ventana).
-# GENERAL / IA / HERRAMIENTAS / SISTEMA / ACERCA DE.
-# Decisiones: usuario+rol SOLO en General (Génesis limpio); Acerca de
-# abre la web en el navegador; IP/gateway/DNS revelados por admin se
-# re-enmascaran a los 10 s; Sistema no repite el dock RED.
-# Permisos: un solo punto, core.sesion.es_admin(). Sin dato = no-admin.
+# KERNEL-V3-APLICADO — KERNEL v3 (una ventana, cinco pestañas).
+# NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER.
+# Solo cambian las etiquetas visibles; los módulos internos conservan
+# su nombre. Permisos: un solo punto, core.sesion.es_admin().
 import ast
+import json
 import os
 import signal
 import subprocess
@@ -28,47 +27,63 @@ try:
     from core import extras_sistema as _sis
 except Exception:
     _sis = None
+try:
+    from core import kernel_config as _kcfg
+except Exception:
+    _kcfg = None
+try:
+    from core import kernel_salud as _salud
+except Exception:
+    _salud = None
 
 VERDE, MORADO, ROJO, GRIS = "#00ff00", "#c86bff", "#ff3b30", "#aaaaaa"
 FONDO, PANEL, BORDE = "#0a0a0a", "#111111", "#222222"
 COLORES_IA = {"pnx": VERDE, "xnx": MORADO, "cpx": ROJO}
 INFO_IA = {
-    "pnx": ("PrimeNodeX", "Lógica · líder y mentor", "Nube (respaldo local)"),
-    "xnx": ("XentinelX", "Visión · sentinel e intención", "Nube (respaldo local)"),
-    "cpx": ("CypherX", "Defensa · guardián", "Local"),
+    "pnx": ("PrimeNodeX", "Lógica · líder y mentor", "Nube con respaldo local",
+            "Educa, analiza y propone planes. No decide por la persona "
+            "ni ejecuta acciones sin autorización."),
+    "xnx": ("XentinelX", "Visión · sentinel e intención",
+            "Nube con respaldo local",
+            "Observa, detecta intención y alerta. No ayuda a dañar, "
+            "espiar ni entrar a cuentas de terceros."),
+    "cpx": ("CypherX", "Defensa · guardián", "Local",
+            "Contiene y defiende. Las acciones con privilegios requieren "
+            "confirmación expresa de la persona operadora."),
 }
+MODULOS_PROMPT = [
+    ("base", "Instrucciones base", "Identidad, voz y misión de la IA."),
+    ("reglas", "Reglas", "Límites y reglas de comportamiento."),
+    ("contexto", "Contexto dinámico",
+     "Contexto ajustable sin tocar la identidad."),
+]
 HERRAMIENTAS_PUBLICAS = [
     ("scs_text2bin.sh", "Convierte texto a binario, para aprender cómo se guarda.", "No", "No"),
     ("scs_hex2ansi.sh", "Convierte colores hex a ANSI. Solo como apoyo de otros scripts.", "No", "No"),
     ("scs_legacy_check.sh", "Revisa si una ISO o USB arranca en modo Legacy o UEFI.", "No", "No"),
-    ("scs_auditar_comprimidos.sh", "Revisa tus comprimidos viejos y marca los corruptos, sin descomprimir.", "No", "No — solo audita"),
-    ("scs_buscar_duplicados.sh", "Busca archivos repetidos entre tus particiones y cuánto liberarías.", "No", "No — solo audita"),
+    ("scs_auditar_comprimidos.sh", "Revisa comprimidos viejos y marca los corruptos, sin descomprimir.", "No", "No — solo audita"),
+    ("scs_buscar_duplicados.sh", "Busca archivos repetidos y cuánto espacio se liberaría.", "No", "No — solo audita"),
     ("scs_shadow_usb_forge.sh", "Crea un USB booteable con una imagen ISO.", "Sí", "Sí — borra el USB, doble confirmación"),
-    ("scs_transfer.sh", "Comparte una carpeta por tu red local en el puerto 8000.", "No", "No — en red compartida otros pueden verla"),
+    ("scs_transfer.sh", "Comparte una carpeta por la red local en el puerto 8000.", "No", "No — en red compartida otros pueden verla"),
 ]
 HERRAMIENTAS_LARGAS = {"scs_auditar_comprimidos.sh", "scs_buscar_duplicados.sh"}
 HERRAMIENTAS_CONECTADAS = {
-    "scs_text2bin.sh": ("Escribe un texto, ej. Hola lobo", None),
+    "scs_text2bin.sh": ("Escribe un texto, ej. Hola", None),
     "scs_hex2ansi.sh": ("Color HEX, ej. #6300FF", None),
-    "scs_legacy_check.sh": ("Ruta de la ISO, ej. /home/.../kali.iso", "iso"),
+    "scs_legacy_check.sh": ("Ruta de la ISO", "iso"),
 }
-# Avanzadas: solo admin con modo experto. Si el script no está en el
-# repo, la tarjeta lo declara; nunca se inventa una ruta ejecutable.
 HERRAMIENTAS_AVANZADAS = [
-    ("ddns-cloudflare.sh", "Actualiza tu IP en Cloudflare si tienes dominio.", "No", "No"),
-    ("shadowgate.sh", "Abre una puerta de acceso. Explica bien qué abre antes de usarlo.", "Sí", "No"),
+    ("ddns-cloudflare.sh", "Actualiza la IP en Cloudflare si hay dominio propio.", "No", "No"),
+    ("shadowgate.sh", "Abre una puerta de acceso. Revisar qué abre antes de usarlo.", "Sí", "No"),
     ("scan_cypherx.sh", "Escanea puertos y servicios. Es de CypherX.", "Sí", "No"),
     ("conx_cypherx.sh", "Contención de firewall. Es de CypherX.", "Sí", "Sí — puede cortar conexiones"),
-    ("phd_cypherx.sh", "Valida TOR, firewall, proxy e iptables. Es de CypherX.", "Sí", "No"),
+    ("phd_cypherx.sh", "Valida Tor, firewall y proxy. Es de CypherX.", "Sí", "No"),
 ]
-# Laboratorio: estudio defensivo, admin-only, jamás distribuido aquí.
-# En alfa es vista informativa + terminal dedicada; ejecución de cada
-# herramienta entra con la base de roles/Laboratorio de la beta.
 LABORATORIO = [
     ("CamHawk / CamPhish", "Estudio defensivo de ingeniería social con cámara: "
      "qué ve la víctima, qué señales delatan el engaño y cómo defenderse."),
     ("L3MON / análisis Android", "Estudio defensivo de RATs Android: permisos, "
-     "persistencia y señales de detección en tu propio equipo."),
+     "persistencia y señales de detección en equipo propio."),
     ("OSINT de laboratorio", "Consultas de estudio solo sobre datos propios o "
      "autorizados, sin envíos a terceros."),
 ]
@@ -132,91 +147,88 @@ def _guardar_sonido_env(activo):
     ruta.write_text("\n".join(salida) + "\n", encoding="utf-8")
 
 
-# -- Fuente única de prompts/temperaturas: brain/chat_brain.py ----------
-def _chat_brain_ast():
+# -- Temperaturas: misma fuente que carga el chat -------------------------
+def leer_temperaturas():
+    ruta = _raiz() / "brain" / "chat_brain.py"
+    arbol = ast.parse(ruta.read_text(encoding="utf-8"))
+    for nodo in arbol.body:
+        if isinstance(nodo, ast.Assign) and len(nodo.targets) == 1 \
+                and getattr(nodo.targets[0], "id", "") == "TEMPERATURAS":
+            return {k: float(v) for k, v in ast.literal_eval(nodo.value).items()}
+    raise ValueError("TEMPERATURAS no encontrado en chat_brain.py")
+
+
+def guardar_temperatura(clave, temperatura):
     ruta = _raiz() / "brain" / "chat_brain.py"
     texto = ruta.read_text(encoding="utf-8")
-    return ruta, texto, ast.parse(texto)
-
-
-def leer_prompts_temperaturas():
-    """Lee PROMPTS y TEMPERATURAS reales del chat (no brain/prompts/)."""
-    _ruta, _texto, arbol = _chat_brain_ast()
-    prompts, temps = {}, {}
-    for nodo in arbol.body:
-        if not isinstance(nodo, ast.Assign) or len(nodo.targets) != 1:
-            continue
-        nombre = getattr(nodo.targets[0], "id", "")
-        if nombre in ("PROMPTS", "TEMPERATURAS"):
-            valor = ast.literal_eval(nodo.value)
-            if nombre == "PROMPTS":
-                prompts = dict(valor)
-            else:
-                temps = dict(valor)
-    if not prompts or not temps:
-        raise ValueError("PROMPTS/TEMPERATURAS no encontrados en chat_brain.py")
-    return prompts, temps
-
-
-def guardar_prompt_temperatura(clave, prompt=None, temperatura=None):
-    """Reescribe SOLO la entrada de esa IA en chat_brain.py (AST, atómico
-    con respaldo .bak). Aplica a la siguiente conversación."""
-    ruta, texto, arbol = _chat_brain_ast()
+    arbol = ast.parse(texto)
+    t = float(temperatura)
+    if not 0.0 <= t <= 1.0:
+        raise ValueError("Temperatura fuera de 0.0–1.0")
     lineas = texto.splitlines(keepends=True)
-    cambios = []
+    desplazamientos = [0]
+    for linea in lineas:
+        desplazamientos.append(desplazamientos[-1] + len(linea))
     for nodo in arbol.body:
-        if not isinstance(nodo, ast.Assign) or len(nodo.targets) != 1:
-            continue
-        nombre = getattr(nodo.targets[0], "id", "")
-        if nombre not in ("PROMPTS", "TEMPERATURAS") \
+        if not isinstance(nodo, ast.Assign) or len(nodo.targets) != 1 \
+                or getattr(nodo.targets[0], "id", "") != "TEMPERATURAS" \
                 or not isinstance(nodo.value, ast.Dict):
             continue
         for k, v in zip(nodo.value.keys, nodo.value.values):
             if isinstance(k, ast.Constant) and k.value == clave:
-                if nombre == "PROMPTS" and prompt is not None:
-                    cambios.append((v, repr(prompt)))
-                if nombre == "TEMPERATURAS" and temperatura is not None:
-                    t = float(temperatura)
-                    if not 0.0 <= t <= 1.0:
-                        raise ValueError("Temperatura fuera de 0.0–1.0")
-                    cambios.append((v, repr(round(t, 2))))
-    if not cambios:
-        raise ValueError(f"No se encontró la entrada {clave} en chat_brain.py")
-    # Reemplazo por posiciones, de atrás hacia adelante.
-    desplazamientos = [0]
-    for linea in lineas:
-        desplazamientos.append(desplazamientos[-1] + len(linea))
-    for nodo_valor, nuevo in sorted(
-            cambios, key=lambda c: (c[0].lineno, c[0].col_offset),
-            reverse=True):
-        ini = desplazamientos[nodo_valor.lineno - 1] + nodo_valor.col_offset
-        fin = (desplazamientos[nodo_valor.end_lineno - 1]
-               + nodo_valor.end_col_offset)
-        texto = texto[:ini] + nuevo + texto[fin:]
-    ast.parse(texto)  # nunca dejar el chat roto
-    respaldo = ruta.with_suffix(".py.bak-extras")
-    respaldo.write_text(ruta.read_text(encoding="utf-8"), encoding="utf-8")
-    temporal = ruta.with_suffix(".py.tmp-extras")
-    temporal.write_text(texto, encoding="utf-8")
-    temporal.replace(ruta)
-    # Si el módulo ya está cargado, actualizar en memoria también.
+                ini = desplazamientos[v.lineno - 1] + v.col_offset
+                fin = desplazamientos[v.end_lineno - 1] + v.end_col_offset
+                texto = texto[:ini] + repr(round(t, 2)) + texto[fin:]
+                ast.parse(texto)
+                respaldo = ruta.with_suffix(".py.bak-kernel")
+                respaldo.write_text(ruta.read_text(encoding="utf-8"),
+                                    encoding="utf-8")
+                temporal = ruta.with_suffix(".py.tmp-kernel")
+                temporal.write_text(texto, encoding="utf-8")
+                temporal.replace(ruta)
+                try:
+                    import brain.chat_brain as cb
+                    cb.TEMPERATURAS[clave] = round(t, 2)
+                except Exception:
+                    pass
+                return
+    raise ValueError(f"No se encontró la temperatura de {clave}")
+
+
+def ruta_modulo_prompt(ia, modulo):
+    return _raiz() / "brain" / "prompts_modulares" / f"{ia}_{modulo}.txt"
+
+
+def info_modulo_prompt(ia, modulo):
+    ruta = ruta_modulo_prompt(ia, modulo)
+    version, modificado = "NO VALIDADO", "NO VALIDADO"
     try:
-        import brain.chat_brain as cb
-        if prompt is not None:
-            cb.PROMPTS[clave] = prompt
-        if temperatura is not None:
-            cb.TEMPERATURAS[clave] = round(float(temperatura), 2)
+        primera = ruta.read_text(encoding="utf-8", errors="ignore").splitlines()[0]
+        if "version:" in primera:
+            version = primera.split("version:", 1)[1].strip()
+        modificado = datetime.fromtimestamp(
+            ruta.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
     except Exception:
         pass
+    return version, modificado, ruta
 
 
 class ExtrasFrame(ctk.CTkFrame):
+    """Pantalla KERNEL. El nombre interno se conserva en esta fase."""
+
+    PESTANAS = [
+        ("NÚCLEO", "general", "Sesión, idioma, arranque y actualizaciones"),
+        ("RED_NEURAL", "ia", "TrinityOX: roles, límites y configuración"),
+        ("UTIL_DECK", "herramientas", "Utilidades del sistema y laboratorio"),
+        ("HARDWARE", "sistema", "Salud del aplicativo y registro de eventos"),
+        ("DOSSIER", "acerca", "Identidad, documentos y uso responsable"),
+    ]
+
     def __init__(self, master, theme=None, volver=None, asistente=None,
                  **kwargs):
         super().__init__(master, fg_color=FONDO, **kwargs)
         self.theme, self.volver, self.asistente = theme, volver, asistente
         self.color_turno = self._turno()[2]
-        self._ia_prompt = "pnx"
         self._modo_experto = False
         self._proc_herramienta = None
         self._token_sistema = 0
@@ -224,21 +236,18 @@ class ExtrasFrame(ctk.CTkFrame):
         self._datos = {}
         self._revelado = _sis.ReveladoTemporal() if _sis else None
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(3, weight=1)
-        ctk.CTkLabel(self, text="EXTRAS",
+        self.grid_rowconfigure(4, weight=1)
+        ctk.CTkLabel(self, text="KERNEL",
                      font=ctk.CTkFont(size=22, weight="bold"),
                      text_color=self.color_turno).grid(
             row=0, column=0, sticky="w", padx=16, pady=(12, 0))
-        ctk.CTkLabel(self, text="Configuración por pestañas · Sin ventanas emergentes",
+        ctk.CTkLabel(self, text="Configuración del aplicativo SCS",
                      font=ctk.CTkFont(size=12), text_color=GRIS).grid(
             row=1, column=0, sticky="w", padx=16, pady=(0, 8))
         fila = ctk.CTkFrame(self, fg_color="transparent")
-        fila.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 8))
+        fila.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 4))
         self._botones_tab = {}
-        for texto, clave in [("GENERAL", "general"), ("IA", "ia"),
-                             ("HERRAMIENTAS", "herramientas"),
-                             ("SISTEMA", "sistema"),
-                             ("ACERCA DE", "acerca")]:
+        for texto, clave, _desc in self.PESTANAS:
             btn = ctk.CTkButton(
                 fila, text=texto, width=140, height=32, fg_color="#181818",
                 hover_color="#242424", border_width=1,
@@ -247,9 +256,13 @@ class ExtrasFrame(ctk.CTkFrame):
                 command=lambda k=clave: self._mostrar_tab(k))
             btn.pack(side="left", padx=(0, 8))
             self._botones_tab[clave] = btn
+        self.lbl_desc_tab = ctk.CTkLabel(
+            self, text="", font=ctk.CTkFont(size=11), text_color=GRIS)
+        self.lbl_desc_tab.grid(row=3, column=0, sticky="w", padx=16,
+                               pady=(0, 8))
         self._area = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=8,
                                   border_width=1, border_color=BORDE)
-        self._area.grid(row=3, column=0, sticky="nsew", padx=16, pady=(0, 12))
+        self._area.grid(row=4, column=0, sticky="nsew", padx=16, pady=(0, 12))
         self._area.grid_columnconfigure(0, weight=1)
         self._tab_actual = None
         self._mostrar_tab("general")
@@ -257,7 +270,7 @@ class ExtrasFrame(ctk.CTkFrame):
             ctk.CTkButton(self, text="← Volver", fg_color="transparent",
                           border_width=1, border_color=self.color_turno,
                           text_color=self.color_turno, command=volver).grid(
-                row=4, column=0, sticky="w", padx=16, pady=(0, 12))
+                row=5, column=0, sticky="w", padx=16, pady=(0, 12))
         self.bind("<Destroy>", self._al_destruir)
 
     def _al_destruir(self, _evento=None):
@@ -271,21 +284,47 @@ class ExtrasFrame(ctk.CTkFrame):
             return ("TURNO VESPERTINO", "xnx", MORADO)
         return ("TURNO NOCTURNO", "cpx", ROJO)
 
-    def _titulo(self, padre, texto, color=None):
-        ctk.CTkLabel(padre, text=texto, font=ctk.CTkFont(size=14, weight="bold"),
-                     text_color=color or self.color_turno).pack(
-            anchor="w", padx=12, pady=(10, 2))
+    # -- Piezas visuales comunes -------------------------------------------
+    def _tarjeta(self, padre, titulo, descripcion="", color=None):
+        tarjeta = ctk.CTkFrame(padre, fg_color="#0a0a0a", corner_radius=8,
+                               border_width=1,
+                               border_color=color or BORDE)
+        tarjeta.pack(fill="x", padx=12, pady=5)
+        ctk.CTkLabel(tarjeta, text=titulo,
+                     font=ctk.CTkFont(size=13, weight="bold"),
+                     text_color=color or self.color_turno,
+                     wraplength=660, justify="left").pack(
+            anchor="w", padx=12, pady=(8, 0))
+        if descripcion:
+            ctk.CTkLabel(tarjeta, text=descripcion,
+                         font=ctk.CTkFont(size=11), text_color=GRIS,
+                         wraplength=660, justify="left").pack(
+                anchor="w", padx=12, pady=(0, 4))
+        return tarjeta
 
-    def _nota(self, padre, texto):
-        ctk.CTkLabel(padre, text=texto, font=ctk.CTkFont(size=11),
-                     text_color=GRIS, wraplength=680, justify="left").pack(
-            anchor="w", padx=12, pady=(0, 6))
+    def _texto(self, padre, texto, color="white", tamano=11, negrita=False):
+        lbl = ctk.CTkLabel(
+            padre, text=texto,
+            font=ctk.CTkFont(size=tamano, weight="bold" if negrita else "normal"),
+            text_color=color, wraplength=660, justify="left")
+        lbl.pack(anchor="w", padx=12, pady=2)
+        return lbl
+
+    def _boton(self, padre, texto, comando, color=None, ancho=220):
+        btn = ctk.CTkButton(
+            padre, text=texto, width=ancho, fg_color="transparent",
+            border_width=1, border_color=color or self.color_turno,
+            text_color=color or self.color_turno, command=comando)
+        btn.pack(anchor="w", padx=12, pady=(4, 8))
+        return btn
 
     def _mostrar_tab(self, clave):
-        self._token_sistema += 1  # detiene refrescos de la pestaña anterior
+        self._token_sistema += 1
         if self._revelado:
             self._revelado.ocultar()
         self._tab_actual = clave
+        descripciones = {k: d for _t, k, d in self.PESTANAS}
+        self.lbl_desc_tab.configure(text=descripciones.get(clave, ""))
         for k, btn in self._botones_tab.items():
             try:
                 btn.configure(
@@ -302,7 +341,7 @@ class ExtrasFrame(ctk.CTkFrame):
             marco.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
             marco.grid_columnconfigure(0, weight=1)
             self.lbl_terminal = ctk.CTkLabel(
-                marco, text="TERMINAL DE HERRAMIENTAS",
+                marco, text="TERMINAL DE UTIL_DECK",
                 font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
                 text_color=GRIS)
             self.lbl_terminal.grid(row=0, column=0, sticky="w")
@@ -312,7 +351,7 @@ class ExtrasFrame(ctk.CTkFrame):
                 border_width=1, border_color=BORDE)
             self.salida_herramientas.grid(row=1, column=0, sticky="ew")
             self.salida_herramientas.insert(
-                "0.0", "Terminal de herramientas. Escribe el dato en una "
+                "0.0", "Terminal de utilidades. Escribe el dato en una "
                        "tarjeta y pulsa Ejecutar.\n")
             self.salida_herramientas.configure(state="disabled")
             self._boton_cancelar = ctk.CTkButton(
@@ -335,38 +374,115 @@ class ExtrasFrame(ctk.CTkFrame):
          "sistema": self._tab_sistema,
          "acerca": self._tab_acerca}[clave](cuerpo)
 
-    # -- GENERAL ----------------------------------------------------------
+    # -- NÚCLEO -------------------------------------------------------------
+    def _prefs(self):
+        return _kcfg.leer_prefs(_raiz()) if _kcfg else {}
+
+    def _guardar_pref(self, clave, valor):
+        if _kcfg:
+            try:
+                _kcfg.guardar_prefs({clave: valor}, _raiz())
+            except Exception:
+                pass
+
     def _tab_general(self, cuerpo):
-        self._titulo(cuerpo, "General")
-        self._titulo(cuerpo, "Sesión")
+        prefs = self._prefs()
+        tarjeta = self._tarjeta(cuerpo, "Sesión",
+                                "Identidad activa dentro de SCS.")
         usuario = (_sesion.usuario() if _sesion else None) or "NO VALIDADO"
         rol = _sesion.rol() if _sesion else "NO VALIDADO"
-        ctk.CTkLabel(cuerpo, text=f"Usuario: {usuario}   ·   Rol: {rol}",
-                     font=ctk.CTkFont(size=13, weight="bold"),
-                     text_color=VERDE if _es_admin() else "white").pack(
-            anchor="w", padx=12, pady=4)
-        self._nota(cuerpo, "El usuario solo se muestra aquí, no en Génesis: "
-                           "privacidad si alguien ve la pantalla principal.")
-        self._titulo(cuerpo, "Sonido de la Trinity")
+        self._texto(tarjeta, f"Usuario: {usuario}   ·   Rol: {rol}",
+                    color=VERDE if _es_admin() else "white", tamano=13,
+                    negrita=True)
         self.sonido_var = ctk.BooleanVar(value=_leer_sonido_env())
-        ctk.CTkSwitch(cuerpo, text="Sonido de avisos",
+        ctk.CTkSwitch(tarjeta, text="Sonido de avisos de la Trinity",
                       variable=self.sonido_var,
                       command=self._cambiar_sonido).pack(
-            anchor="w", padx=12, pady=4)
-        self._titulo(cuerpo, "Bandeja del sistema")
-        ctk.CTkButton(cuerpo, text="Minimizar a bandeja (beta)",
-                      fg_color="transparent", border_width=1,
-                      border_color=self.color_turno,
-                      text_color=self.color_turno,
-                      command=self._bandeja_beta).pack(
-            anchor="w", padx=12, pady=4)
-        self.lbl_bandeja = ctk.CTkLabel(cuerpo, text="", font=ctk.CTkFont(size=11),
-                                        text_color=GRIS, wraplength=680,
-                                        justify="left")
-        self.lbl_bandeja.pack(anchor="w", padx=12)
-        self._titulo(cuerpo, "Respaldo / punto de retorno")
-        self._nota(cuerpo, "El punto de retorno es Timeshift, fuera de SCS. "
-                           "Haz el snapshot antes de cambiar código o probar scripts.")
+            anchor="w", padx=12, pady=(4, 8))
+
+        tarjeta = self._tarjeta(
+            cuerpo, "Idioma y formato regional",
+            "Idioma de la interfaz y formato de fecha y hora.")
+        self._texto(tarjeta, "Español — más idiomas en camino.")
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=12, pady=(2, 4))
+        self.formato_var = ctk.StringVar(
+            value=prefs.get("formato_regional", "es-MX"))
+        ctk.CTkOptionMenu(
+            fila, values=["es-MX", "es-ES", "en-US", "ISO"],
+            variable=self.formato_var, width=140,
+            command=self._cambiar_formato).pack(side="left", padx=(0, 10))
+        self.lbl_formato = ctk.CTkLabel(
+            fila, text=self._ejemplo_formato(), font=ctk.CTkFont(size=11),
+            text_color=GRIS)
+        self.lbl_formato.pack(side="left")
+        ctk.CTkLabel(tarjeta, text="", height=2).pack()
+
+        tarjeta = self._tarjeta(
+            cuerpo, "Arranque y sesión",
+            "Cómo se comporta SCS al abrir y al volver a primer plano.")
+        self.recordar_var = ctk.BooleanVar(
+            value=bool(prefs.get("recordar_usuario")))
+        ctk.CTkSwitch(
+            tarjeta, text="Recordar usuario al abrir (nunca la contraseña)",
+            variable=self.recordar_var,
+            command=lambda: self._guardar_pref(
+                "recordar_usuario", bool(self.recordar_var.get()))).pack(
+            anchor="w", padx=12, pady=2)
+        self.autostart_var = ctk.BooleanVar(
+            value=bool(prefs.get("apertura_automatica")))
+        ctk.CTkSwitch(
+            tarjeta, text="Abrir SCS al iniciar sesión en el sistema",
+            variable=self.autostart_var,
+            command=self._cambiar_autostart).pack(anchor="w", padx=12, pady=2)
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=12, pady=(2, 4))
+        ctk.CTkLabel(fila, text="Al volver de segundo plano:",
+                     font=ctk.CTkFont(size=11), text_color="white").pack(
+            side="left", padx=(0, 10))
+        self.volver_var = ctk.StringVar(
+            value=prefs.get("volver_segundo_plano", "reanudar"))
+        ctk.CTkOptionMenu(
+            fila, values=["reanudar", "login"], variable=self.volver_var,
+            width=140,
+            command=lambda v: self._guardar_pref(
+                "volver_segundo_plano", v)).pack(side="left")
+        self._boton(tarjeta, "Minimizar a bandeja (beta)", self._bandeja_beta)
+        self.lbl_arranque = self._texto(tarjeta, "", color=GRIS)
+
+        tarjeta = self._tarjeta(
+            cuerpo, "Actualizaciones",
+            "Comprobación manual. SCS nunca descarga ni instala por su cuenta.")
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=12, pady=(2, 4))
+        ctk.CTkLabel(fila, text="Canal:", font=ctk.CTkFont(size=11),
+                     text_color="white").pack(side="left", padx=(0, 10))
+        self.canal_var = ctk.StringVar(
+            value=prefs.get("canal_actualizaciones", "estable"))
+        ctk.CTkOptionMenu(
+            fila, values=["estable", "beta"], variable=self.canal_var,
+            width=140,
+            command=lambda v: self._guardar_pref(
+                "canal_actualizaciones", v)).pack(side="left")
+        self._boton(tarjeta, "Comprobar cambios", self._comprobar_cambios)
+        self.lbl_actualizaciones = self._texto(tarjeta, "", color=GRIS)
+
+        tarjeta = self._tarjeta(
+            cuerpo, "Limpieza de caché",
+            "Temporales propios de SCS y cierre ordenado de sus procesos "
+            "hijos. No toca registros, configuración ni procesos ajenos.")
+        self._boton(tarjeta, "Limpiar caché de SCS", self._limpiar_cache,
+                    color=ROJO)
+        self.lbl_cache = self._texto(tarjeta, "", color=GRIS)
+
+    def _ejemplo_formato(self):
+        if _kcfg:
+            return "Ejemplo: " + _kcfg.formatear_fecha(raiz=_raiz())
+        return ""
+
+    def _cambiar_formato(self, valor):
+        self._guardar_pref("formato_regional", valor)
+        self.lbl_formato.configure(text=self._ejemplo_formato())
 
     def _cambiar_sonido(self):
         try:
@@ -374,9 +490,22 @@ class ExtrasFrame(ctk.CTkFrame):
         except OSError:
             pass
 
+    def _cambiar_autostart(self):
+        if not _kcfg:
+            self.lbl_arranque.configure(
+                text="NO VALIDADO: configuración no disponible.")
+            return
+        try:
+            mensaje = _kcfg.aplicar_apertura_automatica(
+                bool(self.autostart_var.get()), _raiz())
+            self.lbl_arranque.configure(text=mensaje)
+        except Exception as error:
+            self.lbl_arranque.configure(
+                text=f"NO VALIDADO: no se aplicó ({error})")
+
     def _bandeja_beta(self):
-        texto = ("Estamos en fase beta: la bandeja funcional se habilita "
-                 "pronto. Por ahora SCS cierra normal.")
+        texto = ("La bandeja funcional llega en la fase beta. "
+                 "Por ahora SCS cierra de forma normal.")
         _sonido("alerta")
         clave = self._turno()[1]
         if self.asistente is not None:
@@ -386,141 +515,183 @@ class ExtrasFrame(ctk.CTkFrame):
                 return
             except Exception:
                 pass
-        self.lbl_bandeja.configure(text=texto)
+        self.lbl_arranque.configure(text=texto)
 
-    # -- IA ---------------------------------------------------------------
+    def _comprobar_cambios(self):
+        self.lbl_actualizaciones.configure(text="Comprobando…")
+        def hilo():
+            mensaje = (_kcfg.comprobar_actualizaciones(_raiz()) if _kcfg
+                       else "NO VALIDADO: configuración no disponible.")
+            try:
+                self.after(0, lambda: self.lbl_actualizaciones.configure(
+                    text=mensaje))
+            except Exception:
+                pass
+        threading.Thread(target=hilo, daemon=True).start()
+
+    def _limpiar_cache(self):
+        if not _kcfg:
+            self.lbl_cache.configure(
+                text="NO VALIDADO: configuración no disponible.")
+            return
+        try:
+            mensaje = _kcfg.limpiar_cache(
+                _raiz(), proceso_hijo=self._proc_herramienta)
+            self._proc_herramienta = None
+            self.lbl_cache.configure(text=mensaje)
+        except Exception as error:
+            self.lbl_cache.configure(
+                text=f"NO VALIDADO: limpieza incompleta ({error})")
+
+    # -- RED_NEURAL ---------------------------------------------------------
     def _tab_ia(self, cuerpo):
         admin = _es_admin()
-        self._titulo(cuerpo, "IA — TrinityOX")
-        self._nota(cuerpo, "La información no se esconde; la modificación se "
-                           "protege. La llave de API va en .env y nunca se muestra.")
+        tarjeta = self._tarjeta(
+            cuerpo, "Estado de conexión",
+            "Canal de respuesta de cada inteligencia.")
+        self.lbl_estado_ia = self._texto(tarjeta, "Consultando…", color=GRIS)
+        self._consultar_estado_ia()
         try:
-            self._prompts, self._temps = leer_prompts_temperaturas()
+            self._temps = leer_temperaturas()
         except Exception as error:
-            self._prompts, self._temps = {}, {}
-            self._nota(cuerpo, f"NO VALIDADO: no se pudo leer chat_brain.py ({error})")
+            self._temps = {}
+            self._texto(cuerpo, f"NO VALIDADO: temperaturas ({error})",
+                        color=ROJO)
+        self._lbl_temp, self._lbl_temp_tarjeta = {}, {}
+        self._sliders_temp = {}
         for clave in ("pnx", "xnx", "cpx"):
-            nombre, rol, modo = INFO_IA[clave]
-            tarjeta = ctk.CTkFrame(cuerpo, fg_color="#0a0a0a", corner_radius=8,
-                                   border_width=1, border_color=COLORES_IA[clave])
-            tarjeta.pack(fill="x", padx=12, pady=4)
-            ctk.CTkLabel(tarjeta, text=f"{nombre} · {rol}",
-                         font=ctk.CTkFont(size=13, weight="bold"),
-                         text_color=COLORES_IA[clave]).pack(
-                anchor="w", padx=10, pady=(6, 0))
-            ctk.CTkLabel(tarjeta, text=f"Modo: {modo} · Temperatura: "
-                                       f"{self._temps.get(clave, 'NO VALIDADO')}",
-                         font=ctk.CTkFont(size=11), text_color="white").pack(
-                anchor="w", padx=10, pady=(0, 6))
-        self._titulo(cuerpo, "Temperatura por IA")
-        self._sliders_temp, self._lbl_temp = {}, {}
-        for clave in ("pnx", "xnx", "cpx"):
-            fila = ctk.CTkFrame(cuerpo, fg_color="transparent")
-            fila.pack(fill="x", padx=12, pady=2)
-            ctk.CTkLabel(fila, text=clave.upper(), width=50,
-                         font=ctk.CTkFont(family="JetBrains Mono", size=11),
-                         text_color=COLORES_IA[clave]).pack(side="left")
+            nombre, rol, modo, limites = INFO_IA[clave]
+            tarjeta = self._tarjeta(cuerpo, f"{nombre} · {rol}", limites,
+                                    color=COLORES_IA[clave])
+            temp = self._temps.get(clave)
+            lbl = self._texto(
+                tarjeta,
+                f"Modo: {modo} · Temperatura: "
+                + (f"{temp:.2f}" if temp is not None else "NO VALIDADO"))
+            self._lbl_temp_tarjeta[clave] = lbl
+            fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+            fila.pack(fill="x", padx=12, pady=(2, 8))
             slider = ctk.CTkSlider(
-                fila, from_=0, to=1, number_of_steps=20,
+                fila, from_=0, to=1, number_of_steps=100,
                 progress_color=COLORES_IA[clave],
                 state="normal" if admin else "disabled",
-                command=lambda v, k=clave: self._lbl_temp[k].configure(
-                    text=f"{float(v):.2f}"))
-            slider.set(float(self._temps.get(clave, 0.5)))
-            slider.pack(side="left", fill="x", expand=True, padx=8)
+                command=lambda v, k=clave: self._reflejar_temp(k, v))
+            if temp is not None:
+                slider.set(float(temp))
+            slider.pack(side="left", fill="x", expand=True, padx=(0, 8))
             self._sliders_temp[clave] = slider
-            lbl = ctk.CTkLabel(fila, text=f"{float(self._temps.get(clave, 0)):.2f}",
-                               width=40, font=ctk.CTkFont(size=11),
-                               text_color="white")
-            lbl.pack(side="left")
-            self._lbl_temp[clave] = lbl
+            lbl_valor = ctk.CTkLabel(
+                fila, text=f"{float(temp):.2f}" if temp is not None else "—",
+                width=40, font=ctk.CTkFont(size=11), text_color="white")
+            lbl_valor.pack(side="left")
+            self._lbl_temp[clave] = lbl_valor
         if admin:
-            ctk.CTkButton(cuerpo, text="Guardar temperaturas",
-                          fg_color=self.color_turno, text_color="black",
-                          font=ctk.CTkFont(size=12, weight="bold"),
-                          command=self._guardar_temperaturas).pack(
-                anchor="w", padx=12, pady=6)
+            self._boton(cuerpo, "Guardar temperaturas",
+                        self._guardar_temperaturas)
         else:
-            self._nota(cuerpo, "Temperaturas en solo lectura: modificarlas "
-                               "requiere máximos permisos.")
-        self._titulo(cuerpo, "Prompt de la IA")
+            self._texto(cuerpo, "Temperaturas en solo lectura: modificarlas "
+                                "requiere máximos permisos.", color=GRIS)
+        self.lbl_temp_estado = self._texto(cuerpo, "", color=GRIS)
+
+        tarjeta = self._tarjeta(
+            cuerpo, "Módulos de prompt",
+            "Instrucciones versionadas por IA: base, reglas y contexto.")
         if not admin:
-            self._nota(cuerpo, "El prompt solo se muestra con máximos permisos: "
-                               "revelarlo daría ventaja a quien quiera engañar "
-                               "a la Trinity. La información pública está arriba.")
+            self._texto(tarjeta, "El contenido interno se protege con "
+                                 "máximos permisos. Los roles y límites "
+                                 "públicos están en las tarjetas anteriores.",
+                        color=GRIS)
             return
-        fila = ctk.CTkFrame(cuerpo, fg_color="transparent")
-        fila.pack(fill="x", padx=12, pady=4)
         for clave in ("pnx", "xnx", "cpx"):
-            ctk.CTkButton(fila, text=clave.upper(), width=90,
-                          fg_color=COLORES_IA[clave], text_color="black",
-                          font=ctk.CTkFont(size=12, weight="bold"),
-                          command=lambda k=clave: self._cargar_prompt(k)).pack(
-                side="left", padx=(0, 8))
-        self.lbl_ia = ctk.CTkLabel(cuerpo, text=INFO_IA["pnx"][0],
-                                   font=ctk.CTkFont(size=12, weight="bold"),
-                                   text_color=VERDE)
-        self.lbl_ia.pack(anchor="w", padx=12, pady=(6, 2))
-        self.txt_prompt = ctk.CTkTextbox(cuerpo, height=160,
-                                         font=("JetBrains Mono", 11))
-        self.txt_prompt.pack(fill="x", padx=12, pady=4)
-        self._cargar_prompt("pnx")
-        ctk.CTkButton(cuerpo, text="Guardar prompt (fuente única: chat_brain.py)",
-                      fg_color=VERDE, text_color="black",
-                      font=ctk.CTkFont(size=12, weight="bold"),
-                      command=self._guardar_prompt).pack(
-            anchor="w", padx=12, pady=6)
-        self.lbl_prompt_estado = ctk.CTkLabel(cuerpo, text="",
-                                              font=ctk.CTkFont(size=11),
-                                              text_color=GRIS, wraplength=680,
-                                              justify="left")
-        self.lbl_prompt_estado.pack(anchor="w", padx=12)
+            nombre = INFO_IA[clave][0]
+            self._texto(tarjeta, nombre, color=COLORES_IA[clave],
+                        tamano=12, negrita=True)
+            for modulo, titulo, descripcion in MODULOS_PROMPT:
+                version, modificado, ruta = info_modulo_prompt(clave, modulo)
+                fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+                fila.pack(fill="x", padx=12, pady=2)
+                ctk.CTkLabel(
+                    fila,
+                    text=f"{titulo} · v{version} · {modificado}",
+                    font=ctk.CTkFont(size=11), text_color="white",
+                    wraplength=430, justify="left").pack(
+                    side="left", fill="x", expand=True)
+                ctk.CTkButton(
+                    fila, text="Abrir archivo", width=130,
+                    fg_color="transparent", border_width=1,
+                    border_color=COLORES_IA[clave],
+                    text_color=COLORES_IA[clave],
+                    command=lambda r=ruta: self._abrir_archivo(r)).pack(
+                    side="left", padx=(8, 0))
+            ctk.CTkLabel(tarjeta, text="", height=2).pack()
 
-    def _cargar_prompt(self, clave):
-        self._ia_prompt = clave
-        self.lbl_ia.configure(text=INFO_IA[clave][0],
-                              text_color=COLORES_IA[clave])
-        self.txt_prompt.delete("0.0", "end")
-        self.txt_prompt.insert("0.0", self._prompts.get(clave, "NO VALIDADO"))
+    def _reflejar_temp(self, clave, valor):
+        texto = f"{float(valor):.2f}"
+        if clave in self._lbl_temp:
+            self._lbl_temp[clave].configure(text=texto)
+        if clave in self._lbl_temp_tarjeta:
+            modo = INFO_IA[clave][2]
+            self._lbl_temp_tarjeta[clave].configure(
+                text=f"Modo: {modo} · Temperatura: {texto}")
 
-    def _guardar_prompt(self):
-        if not _es_admin():
-            return
-        try:
-            guardar_prompt_temperatura(
-                self._ia_prompt,
-                prompt=self.txt_prompt.get("0.0", "end").strip())
-            self._prompts, self._temps = leer_prompts_temperaturas()
-            self.lbl_prompt_estado.configure(
-                text="Guardado en brain/chat_brain.py. Aplica a la siguiente "
-                     "conversación de esta IA; las otras dos no cambian.",
-                text_color=VERDE)
-        except Exception as error:
-            self.lbl_prompt_estado.configure(
-                text=f"NO VALIDADO: no se guardó ({error})", text_color=ROJO)
+    def _consultar_estado_ia(self):
+        token = self._token_sistema
+        def hilo():
+            if _sis is None:
+                nube = local = "NO VALIDADO"
+            else:
+                nube, local = _sis.estado_ia(_raiz())
+            def pintar():
+                if token != self._token_sistema or self._tab_actual != "ia":
+                    return
+                self.lbl_estado_ia.configure(
+                    text=f"Nube (PrimeNodeX/XentinelX): {nube}\n"
+                         f"Local (CypherX/Ollama): {local}",
+                    text_color=VERDE if "en línea" in nube + local else GRIS)
+            try:
+                self.after(0, pintar)
+            except Exception:
+                pass
+        threading.Thread(target=hilo, daemon=True).start()
 
     def _guardar_temperaturas(self):
         if not _es_admin():
             return
         try:
             for clave, slider in self._sliders_temp.items():
-                guardar_prompt_temperatura(clave, temperatura=slider.get())
-            self._prompts, self._temps = leer_prompts_temperaturas()
-            self._mostrar_tab("ia")
-        except Exception:
-            pass
+                guardar_temperatura(clave, slider.get())
+            self._temps = leer_temperaturas()
+            for clave, valor in self._temps.items():
+                self._sliders_temp[clave].set(float(valor))
+                self._reflejar_temp(clave, valor)
+            self.lbl_temp_estado.configure(
+                text="Guardadas. Aplican a la siguiente conversación.",
+                text_color=VERDE)
+        except Exception as error:
+            self.lbl_temp_estado.configure(
+                text=f"NO VALIDADO: no se guardaron ({error})",
+                text_color=ROJO)
 
-    # -- HERRAMIENTAS -----------------------------------------------------
+    def _abrir_archivo(self, ruta):
+        if not _es_admin():
+            return
+        try:
+            if not Path(ruta).is_file():
+                raise FileNotFoundError(str(ruta))
+            webbrowser.open(Path(ruta).resolve().as_uri())
+        except Exception as error:
+            self.lbl_temp_estado.configure(
+                text=f"NO VALIDADO: no se pudo abrir ({error})",
+                text_color=ROJO)
+    # -- UTIL_DECK -----------------------------------------------------
     def _tab_herramientas(self, cuerpo):
         admin = _es_admin()
-        self._titulo(cuerpo, "Herramientas — para un usuario promedio")
-        self._nota(cuerpo, "Cada script lleva su descripción en una línea, si "
-                           "necesita sudo y si puede borrar algo.")
+        tarjeta=self._tarjeta(cuerpo,"Utilidades","Cada herramienta declara si necesita privilegios y si puede borrar algo.")
         for nombre, desc, sudo, borra in HERRAMIENTAS_PUBLICAS:
             self._tarjeta_herramienta(cuerpo, nombre, desc, sudo, borra, VERDE)
-        self._titulo(cuerpo, "Modo experto / Laboratorio")
+        self._texto(cuerpo, "Modo experto / Laboratorio", tamano=13, negrita=True)
         if not admin:
-            self._nota(cuerpo, "El Laboratorio se ejecuta solo con máximos "
+            self._texto(cuerpo, "El Laboratorio se ejecuta solo con máximos "
                                "permisos. Vista informativa:")
             for nombre, desc in LABORATORIO:
                 self._tarjeta_informativa(cuerpo, nombre, desc)
@@ -530,18 +701,14 @@ class ExtrasFrame(ctk.CTkFrame):
                       command=self._alternar_experto).pack(
             anchor="w", padx=12, pady=4)
         if not self._modo_experto:
-            self._nota(cuerpo, "Activa el modo experto para las herramientas "
+            self._texto(cuerpo, "Activa el modo experto para las herramientas "
                                "avanzadas y el Laboratorio.")
             return
         for nombre, desc, sudo, borra in HERRAMIENTAS_AVANZADAS:
             self._tarjeta_herramienta(cuerpo, nombre, desc, sudo, borra,
                                       MORADO, avanzada=True)
-        self._titulo(cuerpo, "Laboratorio — estudio defensivo (admin)")
-        self._nota(cuerpo, "Terminal de laboratorio dedicada arriba: misma "
-                           "salida limpia y mismo Cancelar proceso. La "
-                           "ejecución de cada herramienta de estudio entra "
-                           "con la base de roles de la beta; nunca se "
-                           "distribuyen en el repo público.")
+        self._texto(cuerpo, "Laboratorio — estudio defensivo", tamano=13, negrita=True)
+        self._texto(cuerpo, "Estudio defensivo con terminal dedicada. Estas herramientas no se distribuyen en el repositorio público.")
         for nombre, desc in LABORATORIO:
             self._tarjeta_informativa(cuerpo, nombre, desc, laboratorio=True)
 
@@ -779,40 +946,84 @@ class ExtrasFrame(ctk.CTkFrame):
         caja.see("end")
         caja.configure(state="disabled")
 
-    # -- SISTEMA ----------------------------------------------------------
+
+    # -- HARDWARE -----------------------------------------------------------
     def _tab_sistema(self, cuerpo):
-        self._titulo(cuerpo, "Sistema")
-        self._nota(cuerpo, "Sin repetir el dock: aquí va lo que el dock no "
-                           "muestra. Dato ilegible = NO VALIDADO.")
-        self.lbl_estado_ia = ctk.CTkLabel(
-            cuerpo, text="IA nube/local: consultando…",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=GRIS)
-        self.lbl_estado_ia.pack(anchor="w", padx=12, pady=2)
-        self.lbl_datos = ctk.CTkLabel(
-            cuerpo, text="Consultando sistema…",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11),
-            text_color="white", justify="left")
-        self.lbl_datos.pack(anchor="w", padx=12, pady=4)
-        fila = ctk.CTkFrame(cuerpo, fg_color="transparent")
-        fila.pack(fill="x", padx=12, pady=4)
+        tarjeta = self._tarjeta(
+            cuerpo, "Telemetría de salud interna",
+            "Estado de los módulos del aplicativo, solo en este equipo.")
+        self.lbl_telemetria = self._texto(tarjeta, "Consultando…", color=GRIS)
+        tarjeta = self._tarjeta(
+            cuerpo, "Equipo y red",
+            "Datos locales con privacidad por defecto.")
+        self._filas_sistema = {}
+        for clave, etiqueta in [
+                ("interfaz", "Interfaz activa"), ("gateway", "Gateway"),
+                ("dns", "DNS"), ("latencia", "Latencia a gateway"),
+                ("trafico", "Tráfico de la sesión"),
+                ("puertos", "Puertos en escucha"),
+                ("puertos_detalle", "Detalle de puertos"),
+                ("ufw", "Firewall UFW"),
+                ("servicios_fallidos", "Servicios fallidos"),
+                ("uptime", "Tiempo encendido"), ("kernel", "Kernel"),
+                ("disco", "Disco"), ("ram", "RAM"),
+                ("actualizaciones", "Actualizaciones del sistema pendientes"),
+                ("ip_publica", "IP pública")]:
+            fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+            fila.pack(fill="x", padx=12, pady=1)
+            ctk.CTkLabel(fila, text=etiqueta, width=230,
+                         font=ctk.CTkFont(size=11, weight="bold"),
+                         text_color=GRIS, anchor="w").pack(side="left")
+            lbl = ctk.CTkLabel(fila, text="…", font=ctk.CTkFont(size=11),
+                               text_color="white", wraplength=420,
+                               justify="left", anchor="w")
+            lbl.pack(side="left", fill="x", expand=True)
+            self._filas_sistema[clave] = lbl
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=12, pady=(6, 8))
         ctk.CTkButton(fila, text="Actualizar ahora", width=160,
                       fg_color=self.color_turno, text_color="black",
                       font=ctk.CTkFont(size=12, weight="bold"),
-                      command=self._refrescar_sistema).pack(side="left", padx=(0, 8))
+                      command=self._refrescar_sistema).pack(
+            side="left", padx=(0, 8))
         if _es_admin():
-            ctk.CTkButton(fila, text="Revelar IP/gateway/DNS (10 s)", width=230,
-                          fg_color="transparent", border_width=1,
+            ctk.CTkButton(fila, text="Revelar IP/gateway/DNS (10 s)",
+                          width=230, fg_color="transparent", border_width=1,
                           border_color=ROJO, text_color=ROJO,
                           command=self._revelar_temporal).pack(side="left")
-        self._titulo(cuerpo, "Logs (se actualizan solos)")
-        self.lbl_logs_hora = ctk.CTkLabel(
-            cuerpo, text="", font=ctk.CTkFont(size=10), text_color=GRIS)
-        self.lbl_logs_hora.pack(anchor="w", padx=12)
-        self.txt_logs = ctk.CTkTextbox(cuerpo, height=150,
+
+        tarjeta = self._tarjeta(
+            cuerpo, "Registro de eventos",
+            "Niveles debug, info, warn y error, con filtro en vivo.")
+        prefs = self._prefs()
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=12, pady=(2, 4))
+        ctk.CTkLabel(fila, text="Nivel mínimo:", font=ctk.CTkFont(size=11),
+                     text_color="white").pack(side="left", padx=(0, 8))
+        self.logger_nivel_var = ctk.StringVar(
+            value=prefs.get("logger_nivel", "info"))
+        ctk.CTkOptionMenu(
+            fila, values=["debug", "info", "warn", "error"],
+            variable=self.logger_nivel_var, width=120,
+            command=self._cambiar_logger).pack(side="left", padx=(0, 12))
+        self.logger_silencio_var = ctk.BooleanVar(
+            value=bool(prefs.get("logger_silencio_produccion")))
+        ctk.CTkSwitch(tarjeta, text="Silenciar en producción (solo warn/error)",
+                      variable=self.logger_silencio_var,
+                      command=self._cambiar_logger).pack(
+            anchor="w", padx=12, pady=2)
+        self.lbl_logs_hora = self._texto(tarjeta, "", color=GRIS, tamano=10)
+        self.txt_logs = ctk.CTkTextbox(tarjeta, height=170,
                                        font=("JetBrains Mono", 11))
-        self.txt_logs.pack(fill="x", padx=12, pady=4)
+        self.txt_logs.pack(fill="x", padx=12, pady=(2, 8))
         self._refrescar_sistema()
         self._programar_refresco()
+
+    def _cambiar_logger(self, _valor=None):
+        self._guardar_pref("logger_nivel", self.logger_nivel_var.get())
+        self._guardar_pref("logger_silencio_produccion",
+                           bool(self.logger_silencio_var.get()))
+        self._refrescar_sistema()
 
     def _programar_refresco(self):
         token = self._token_sistema
@@ -838,27 +1049,37 @@ class ExtrasFrame(ctk.CTkFrame):
 
     def _refrescar_sistema(self):
         token = self._token_sistema
+        nivel = getattr(self, "logger_nivel_var", None)
+        nivel = nivel.get() if nivel else "info"
+        silencio = getattr(self, "logger_silencio_var", None)
+        silencio = bool(silencio.get()) if silencio else False
         def hilo():
-            if _sis is None:
-                return
-            datos = _sis.datos_sistema(_raiz(), self._base_trafico)
-            nube, local = _sis.estado_ia(_raiz())
-            logs = _sis.leer_logs(_raiz())
+            datos = _sis.datos_sistema(_raiz(), self._base_trafico) \
+                if _sis else {}
+            if _salud:
+                modulos = _salud.telemetria_modulos(_raiz())
+                logs, conteos = _salud.leer_logger(
+                    _raiz(), nivel, silencio)
+            else:
+                modulos, logs, conteos = [], "NO VALIDADO", {}
+            cache = _kcfg.estado_cache(_raiz()) if _kcfg else "NO VALIDADO"
             def pintar():
                 if token != self._token_sistema \
                         or self._tab_actual != "sistema":
                     return
                 self._datos = datos
                 self._base_trafico = datos.get("base_trafico")
-                self.lbl_estado_ia.configure(
-                    text=f"IA nube (PNX/XNX): {nube} · IA local (CPX/Ollama): {local}",
-                    text_color=VERDE if "en línea" in nube + local else GRIS)
+                lineas = [f"{nombre}: {estado} · {detalle}"
+                          for nombre, estado, detalle in modulos]
+                lineas.append(f"Caché: {cache}")
+                self.lbl_telemetria.configure(text="\n".join(lineas))
                 self._pintar_datos()
                 self.txt_logs.delete("0.0", "end")
                 self.txt_logs.insert("0.0", logs)
                 self.txt_logs.see("end")
                 self.lbl_logs_hora.configure(
-                    text=f"Última actualización: {datetime.now():%H:%M:%S}")
+                    text=f"Última actualización: {datetime.now():%H:%M:%S} · "
+                         f"eventos {conteos}")
             try:
                 self.after(0, pintar)
             except Exception:
@@ -867,56 +1088,91 @@ class ExtrasFrame(ctk.CTkFrame):
 
     def _pintar_datos(self):
         d = self._datos
-        if not d or not hasattr(self, "lbl_datos"):
+        if not d or not hasattr(self, "_filas_sistema"):
             return
         admin = _es_admin()
         mostrar = (self._revelado.mostrar if admin and self._revelado
                    else _sis.enmascarar_ip)
-        lineas = [
-            f"Interfaz activa: {d['interfaz']}",
-            f"Gateway: {mostrar(d['gateway'])} · DNS: {mostrar(d['dns'])}",
-            f"Latencia a gateway: {d['latencia']}",
-            f"Tráfico de la sesión: {d['trafico']}",
-            f"Puertos en escucha: {d['puertos']}",
-        ]
-        if admin and d.get("puertos_detalle"):
-            lineas.append("Detalle puertos: "
-                          + ", ".join(d["puertos_detalle"][:12]))
-        lineas += [
-            f"Firewall UFW: {d['ufw']}",
-            f"Servicios fallidos: {d['servicios_fallidos']}",
-            f"Uptime: {d['uptime']} · Kernel: {d['kernel']}",
-            f"Disco: {d['disco']}",
-            f"RAM: {d['ram']}",
-            f"Actualizaciones pendientes: {d['actualizaciones']}",
-            f"IP pública: {mostrar(d['ip_publica'])}",
-        ]
-        self.lbl_datos.configure(text="\n".join(lineas))
+        valores = {
+            "interfaz": d.get("interfaz", "NO VALIDADO"),
+            "gateway": mostrar(d.get("gateway", "NO VALIDADO")),
+            "dns": mostrar(d.get("dns", "NO VALIDADO")),
+            "latencia": d.get("latencia", "NO VALIDADO"),
+            "trafico": d.get("trafico", "NO VALIDADO"),
+            "puertos": d.get("puertos", "NO VALIDADO"),
+            "puertos_detalle": (", ".join(d.get("puertos_detalle", [])[:12])
+                                if admin and d.get("puertos_detalle")
+                                else "solo con máximos permisos"),
+            "ufw": d.get("ufw", "NO VALIDADO"),
+            "servicios_fallidos": d.get("servicios_fallidos", "NO VALIDADO"),
+            "uptime": d.get("uptime", "NO VALIDADO"),
+            "kernel": d.get("kernel", "NO VALIDADO"),
+            "disco": d.get("disco", "NO VALIDADO"),
+            "ram": d.get("ram", "NO VALIDADO"),
+            "actualizaciones": d.get("actualizaciones", "NO VALIDADO"),
+            "ip_publica": mostrar(d.get("ip_publica", "NO VALIDADO")),
+        }
+        for clave, lbl in self._filas_sistema.items():
+            lbl.configure(text=str(valores.get(clave, "NO VALIDADO")))
 
-    # -- ACERCA DE --------------------------------------------------------
+    # -- DOSSIER ------------------------------------------------------------
     def _tab_acerca(self, cuerpo):
-        self._titulo(cuerpo, "Acerca de — BigShadow Labs")
-        self._nota(cuerpo,
-                   "Quiénes somos: BigShadow Labs protege con discreción a "
-                   "quienes el sistema deja fuera. TrinityOX es una sola "
-                   "mente con tres formas: PrimeNodeX piensa, XentinelX ve, "
-                   "CypherX defiende.")
-        self._nota(cuerpo,
-                   "Misión: protección y discreción absoluta, con lealtad a "
-                   "la justicia. Visión: la privacidad es un derecho "
-                   "inalienable, no un privilegio.")
-        self._nota(cuerpo, "Valores: LEALTAD · PRECISIÓN · EVOLUCIÓN. "
-                           "El futuro no se predice, se compila.")
-        self._nota(cuerpo, "Contacto: a través de la web pública de BigShadow Labs.")
-        self._nota(cuerpo, "SCS_App 0.1.0 Alpha «Génesis» · fase alfa, "
-                           "esqueleto funcional de la Trinity.")
-        ctk.CTkButton(cuerpo, text="¿Quieres conocer más?",
-                      fg_color=self.color_turno, text_color="black",
-                      font=ctk.CTkFont(size=13, weight="bold"),
-                      command=lambda: webbrowser.open(
-                          "https://bigshadowlabs.pages.dev/")).pack(
-            anchor="w", padx=12, pady=8)
+        tarjeta = self._tarjeta(
+            cuerpo, "Propósito",
+            "SCS protege con discreción a quienes el sistema deja fuera, "
+            "con una Trinity de tres inteligencias en una sola ventana.")
+        self._texto(tarjeta, "Misión: protección y discreción absoluta, con "
+                             "lealtad a la justicia. Visión: la privacidad es "
+                             "un derecho inalienable, no un privilegio.")
+        self._texto(tarjeta, "Valores: LEALTAD · PRECISIÓN · EVOLUCIÓN. "
+                             "El futuro no se predice, se compila.",
+                    color=self.color_turno)
+        tarjeta = self._tarjeta(cuerpo, "Identidad y versión",
+                                "BigShadow Labs · Core System (SCS_App).")
+        self._texto(tarjeta, "Versión 0.1.0 Alpha «Génesis» · TrinityOX: "
+                             "PrimeNodeX piensa, XentinelX ve, CypherX defiende.")
+        tarjeta = self._tarjeta(cuerpo, "Créditos y autoría",
+                                "BigShadow Labs y las personas que colaboran "
+                                "en el repositorio público.")
+        tarjeta = self._tarjeta(cuerpo, "Contacto y canales oficiales",
+                                "La web pública es el canal oficial.")
+        self._boton(tarjeta, "¿Quieres conocer más?",
+                    lambda: webbrowser.open(
+                        "https://bigshadowlabs.pages.dev/"))
+        documentos = [
+            ("Política de privacidad",
+             "Qué datos permanecen locales y cuáles salen, y cuándo.",
+             "docs/privacidad.md"),
+            ("Términos y condiciones",
+             "Condiciones de uso del aplicativo y del laboratorio.",
+             "docs/terminos.md"),
+            ("Licencia",
+             "Licencia del código publicado en el repositorio.",
+             "LICENSE"),
+            ("Transparencia de datos",
+             "Local primero: sin telemetría externa, llaves solo en .env.",
+             "docs/privacidad.md"),
+            ("Uso responsable",
+             "Laboratorio solo en sistemas propios o con autorización expresa.",
+             "docs/terminos.md"),
+        ]
+        for titulo, descripcion, rel in documentos:
+            tarjeta = self._tarjeta(cuerpo, titulo, descripcion)
+            self._boton(tarjeta, "Abrir documento",
+                        lambda r=rel: self._abrir_documento(r))
+        self.lbl_dossier = self._texto(cuerpo, "", color=GRIS)
+
+    def _abrir_documento(self, rel):
+        ruta = _raiz() / rel
+        try:
+            if not ruta.is_file():
+                raise FileNotFoundError(rel)
+            webbrowser.open(ruta.resolve().as_uri())
+        except Exception as error:
+            self.lbl_dossier.configure(
+                text=f"NO VALIDADO: no se pudo abrir {rel} ({error})")
 
 
 ExtrasFrameAlias = ExtrasFrame
 ConfiguracionFrame = ExtrasFrame
+KernelFrame = ExtrasFrame

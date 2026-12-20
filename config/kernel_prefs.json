@@ -1,0 +1,12 @@
+{
+  "idioma": "es",
+  "formato_regional": "es-MX",
+  "recordar_usuario": false,
+  "ultimo_usuario": "",
+  "apertura_automatica": false,
+  "volver_segundo_plano": "reanudar",
+  "canal_actualizaciones": "estable",
+  "logger_nivel": "info",
+  "logger_silencio_produccion": false,
+  "ultima_limpieza_cache": ""
+}

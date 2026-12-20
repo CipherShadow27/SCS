@@ -211,6 +211,27 @@ PROMPTS = {
 
 
 # ---------------------------------------------------------------- .env
+
+# -- Prompts modulares versionados (KERNEL v3) ---------------------------
+# Fuente única: brain/prompts_modulares/<ia>_<modulo>.txt con cabecera
+# "# version: X.Y.Z" que no entra al prompt. Base + reglas + contexto
+# se componen en cada respuesta; sin módulos se usa PROMPTS embebido.
+def _prompt_actual(ia):
+    from pathlib import Path
+    carpeta = Path(__file__).resolve().parent / "prompts_modulares"
+    partes = []
+    for modulo in ("base", "reglas", "contexto"):
+        try:
+            lineas = (carpeta / f"{ia}_{modulo}.txt").read_text(
+                encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        cuerpo = "\n".join(
+            l for l in lineas if not l.startswith("# version:")).strip()
+        if cuerpo:
+            partes.append(cuerpo)
+    return "\n\n".join(partes) if partes else PROMPTS[ia]
+
 def _cargar_env():
     """Lee el .env de la raíz de SCS sin pisar variables ya puestas."""
     for base in (Path(__file__).resolve().parents[1], Path.cwd()):

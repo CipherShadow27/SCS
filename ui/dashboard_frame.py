@@ -568,7 +568,7 @@ class DashboardFrame(ctk.CTkFrame):
             ("PNX", "pnx", VERDE),
             ("XNX", "xnx", MORADO),
             ("CPX", "cpx", ROJO),
-            ("EXTRAS", "extras", GRIS),
+            ("KERNEL", "extras", GRIS),
         ]:
             btn = ctk.CTkButton(
                 dock, text=f"■  {texto}", width=128, height=30,
@@ -995,7 +995,7 @@ class DashboardFrame(ctk.CTkFrame):
             "xnx": "XentinelX | System Online",
             "cpx": "CypherX | System Online",
             "trinity": "TrinityOX | System Online",
-            "extras": "Extras | BigShadow Labs",
+            "extras": "KERNEL | BigShadow Labs",
             "settings": "Configuración | BigShadow Labs",
         }
         texto = textos.get(ai_name, "System Ready | BigShadow Labs")

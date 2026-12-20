@@ -1,4 +1,4 @@
-# core/extras_sistema.py — Datos reales y ligeros para Extras > Sistema.
+# core/extras_sistema.py — Datos reales y ligeros para KERNEL > HARDWARE.
 # Solo stdlib, sin privilegios, pensado para correr en un hilo.
 # Reglas: dato ilegible = "NO VALIDADO" (nunca inventar); IP/gateway/DNS
 # nacen enmascarados; puertos a no-admin solo como conteo.

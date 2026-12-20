@@ -1,0 +1,17 @@
+{
+  "pnx": {
+    "base": "1.0.0",
+    "reglas": "1.0.0",
+    "contexto": "1.0.0"
+  },
+  "xnx": {
+    "base": "1.0.0",
+    "reglas": "1.0.0",
+    "contexto": "1.0.0"
+  },
+  "cpx": {
+    "base": "1.0.0",
+    "reglas": "1.0.0",
+    "contexto": "1.0.0"
+  }
+}
