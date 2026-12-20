@@ -1033,6 +1033,8 @@ class DashboardFrame(ctk.CTkFrame):
         self.after(150, self._desplazar_footer)
 
     def _revisar_seguridad(self):
+        if getattr(self, "_salida_confirmada", False):
+            return
         """CPX Fase 1a: revisa TOR / Privoxy / UFW, solo avisa."""
         if not self.winfo_exists():
             return
@@ -1048,6 +1050,8 @@ class DashboardFrame(ctk.CTkFrame):
             pass
 
     def _revisar_onion(self):
+        if getattr(self, "_salida_confirmada", False):
+            return
         """Sensor .onion ligero en hilo; tarjeta CPX si dictamina."""
         if not self.winfo_exists():
             return
@@ -1094,9 +1098,148 @@ class DashboardFrame(ctk.CTkFrame):
                 "script_error",
                 "Eso falló, pero no es el fin del mundo. Te armo el plan.")
 
+    # -- Salida con confirmación (KERNEL v3.5) ---------------------------
+    # SALIR ya no sale automático: confirma dentro de la misma ventana,
+    # avisa si hay análisis/proceso activo y al confirmar limpia solo
+    # los procesos hijos propios registrados antes de cerrar sesión.
+    def _procesos_activos_salida(self):
+        nombres = []
+        try:
+            from core import procesos_scs as _procesos
+            nombres += [d["nombre"] for d in _procesos.activos()]
+        except Exception:
+            _procesos = None
+        # Procesos visibles en frames (p. ej. lanzados antes de v3.5):
+        # se registran para que la limpieza los trate como propios.
+        frames = [getattr(self, "current_frame", None)]
+        frames += list(getattr(self, "ai_frames", {}).values())
+        for frame in frames:
+            if frame is None:
+                continue
+            for atributo in ("_proc_herramienta", "_proc", "proceso",
+                             "_proceso"):
+                proc = getattr(frame, atributo, None)
+                try:
+                    if proc is not None and proc.poll() is None:
+                        nombre = getattr(frame, "_script_actual",
+                                         "proceso de SCS")
+                        if nombre not in nombres:
+                            nombres.append(nombre)
+                        if _procesos:
+                            _procesos.registrar(proc, nombre, "frame")
+                except Exception:
+                    pass
+        return nombres
+
     def _salir(self):
-        # Vuelve al login si la app lo permite, si no cierra la ventana.
+        if getattr(self, "_confirmacion_salida", None) is not None:
+            return
+        activos = self._procesos_activos_salida()
+        if activos:
+            detalle = (
+                "Hay procesos activos de SCS: " + ", ".join(activos[:6])
+                + (f" y {len(activos) - 6} más" if len(activos) > 6 else "")
+                + ".\nSi sales ahora, el análisis o proceso en curso "
+                  "se interrumpirá y SCS cerrará sus procesos hijos.")
+        else:
+            detalle = (
+                "No se detectan procesos activos de SCS. Si hay un "
+                "análisis en curso no registrado, también se "
+                "interrumpirá al cerrar.")
+        fondo = ctk.CTkFrame(self, fg_color="#000000")
+        fondo.place(relx=0, rely=0, relwidth=1, relheight=1)
+        tarjeta = ctk.CTkFrame(fondo, fg_color="#111111", corner_radius=10,
+                               border_width=2, border_color=ROJO)
+        tarjeta.place(relx=0.5, rely=0.5, anchor="center")
+        ctk.CTkLabel(tarjeta, text="¿Salir de SCS?",
+                     font=ctk.CTkFont(size=16, weight="bold"),
+                     text_color=ROJO).pack(padx=28, pady=(20, 6))
+        self._lbl_confirmacion_salida = ctk.CTkLabel(
+            tarjeta, text=detalle, justify="left", wraplength=520,
+            text_color="#dddddd")
+        self._lbl_confirmacion_salida.pack(padx=28, pady=(0, 16))
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(padx=28, pady=(0, 20))
+        self._btn_cancelar_salida = ctk.CTkButton(
+            fila, text="Cancelar", width=180, fg_color="transparent",
+            border_width=1, border_color="gray",
+            command=self._cancelar_salida)
+        self._btn_cancelar_salida.pack(side="left", padx=(0, 12))
+        self._btn_confirmar_salida = ctk.CTkButton(
+            fila, text="Salir y limpiar", width=180,
+            fg_color="#b91c1c", hover_color="#dc2626", text_color="white",
+            font=ctk.CTkFont(weight="bold"),
+            command=self._confirmar_salida)
+        self._btn_confirmar_salida.pack(side="left")
+        self._confirmacion_salida = fondo
+        fondo.lift()
+        try:
+            self._btn_cancelar_salida.focus_set()
+            fondo.bind("<Escape>", lambda _e: self._cancelar_salida())
+        except Exception:
+            pass
+
+    def _cancelar_salida(self):
+        fondo = getattr(self, "_confirmacion_salida", None)
+        self._confirmacion_salida = None
+        try:
+            from core import registro_eventos as _reg
+            _reg.sistema("salida_cancelada", resultado="cancelado",
+                         detalle="confirmación de salida cancelada")
+        except Exception:
+            pass
+        try:
+            if fondo is not None:
+                fondo.destroy()
+        except Exception:
+            pass
+
+    def _confirmar_salida(self):
+        if getattr(self, "_saliendo", False):
+            return
+        self._saliendo = True
+        self._salida_confirmada = True
+        self._vigilante_onion = None
+        try:
+            self._btn_cancelar_salida.configure(state="disabled")
+            self._btn_confirmar_salida.configure(state="disabled")
+            self._lbl_confirmacion_salida.configure(
+                text="Limpiando procesos hijos de SCS…")
+        except Exception:
+            pass
+        def hilo():
+            reporte = {}
+            try:
+                from core import procesos_scs as _procesos
+                reporte = _procesos.limpiar(timeout=3.0)
+            except Exception:
+                reporte = {"error": "limpieza no validada"}
+            try:
+                self.after(0, lambda: self._cerrar_tras_limpieza(reporte))
+            except Exception:
+                pass
+        threading.Thread(target=hilo, daemon=True).start()
+
+    def _cerrar_tras_limpieza(self, reporte):
         _sonido_evento("salir")
+        detalle = "; ".join(
+            f"{clave}={len(valor)}" if isinstance(valor, list)
+            else f"{clave}={valor}"
+            for clave, valor in (reporte or {}).items()) or "sin procesos"
+        try:
+            from core import registro_eventos as _reg
+            _reg.sistema("cierre_scs", detalle=detalle)
+        except Exception:
+            pass
+        try:
+            from core import sesion as _sesion
+            _sesion.cerrar()  # registra accesos/logout con el usuario
+        except Exception:
+            pass
+        self._ejecutar_salida_original()
+
+    def _ejecutar_salida_original(self):
+        # Vuelve al login si la app lo permite, si no cierra la ventana.
         try:
             if getattr(self, "asistente", None) is not None:
                 self.asistente.detener()

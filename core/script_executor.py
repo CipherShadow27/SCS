@@ -32,9 +32,15 @@ class ScriptExecutor:
                     ['bash', str(script_path)],
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT, # Unimos el error a la salida estándar
-                    bufsize=1
+                    bufsize=1, start_new_session=True
                 )
                 
+                try:
+                    from core import procesos_scs as _proc
+                    _proc.registrar(process, script_path,
+                                    'modulo')
+                except Exception:
+                    pass
                 # Leemos byte a byte y decodificamos con 'replace' para evitar fallos
                 for line in iter(process.stdout.readline, b''):
                     try:

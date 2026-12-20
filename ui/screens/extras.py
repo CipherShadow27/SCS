@@ -1,5 +1,5 @@
 # ui/screens/extras.py
-# KERNEL-V3.4-APLICADO — KERNEL v3.4 (una ventana, cinco pestañas).
+# KERNEL-V3.5-APLICADO — KERNEL v3.5 (una ventana, cinco pestañas).
 # NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER.
 # Solo cambian las etiquetas visibles; los módulos internos conservan
 # su nombre. Permisos: un solo punto, core.sesion.es_admin().
@@ -40,6 +40,10 @@ try:
     from core import registro_eventos as _reg
 except Exception:
     _reg = None
+try:
+    from core import procesos_scs as _procesos
+except Exception:
+    _procesos = None
 
 
 def _registrar(categoria, evento, resultado="ok", detalle=""):
@@ -1215,10 +1219,14 @@ class ExtrasFrame(ctk.CTkFrame):
                                     stdin=subprocess.DEVNULL, text=True,
                                     env=env, start_new_session=True)
             self._proc_herramienta = proc
+            if _procesos:
+                _procesos.registrar(proc, nombre_script, "util_deck")
             self.after(0, lambda: self._estado_cancelar(True))
             for linea in proc.stdout:
                 self.after(0, lambda l=linea: self._escribir_salida(l))
             proc.wait()
+            if _procesos:
+                _procesos.olvidar(proc)
             if _reg:
                 _reg.script(nombre_script,
                             "cancelado" if self._script_cancelado else

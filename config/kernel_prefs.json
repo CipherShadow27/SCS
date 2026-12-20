@@ -1,7 +1,7 @@
 {
   "idioma": "es",
   "formato_regional": "es-MX",
-  "recordar_usuario": false,
+  "recordar_usuario": true,
   "ultimo_usuario": "",
   "apertura_automatica": false,
   "volver_segundo_plano": "reanudar",

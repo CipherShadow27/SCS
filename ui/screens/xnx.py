@@ -268,7 +268,12 @@ class XentinelXFrame(ctk.CTkFrame):
                     proc = subprocess.Popen(
                         ["bash", str(ruta)], stdout=subprocess.PIPE,
                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                        text=True, bufsize=1, env=env)
+                        text=True, bufsize=1, env=env, start_new_session=True)
+                    try:
+                        from core import procesos_scs as _proc
+                        _proc.registrar(proc, nombre, 'xnx')
+                    except Exception:
+                        pass
                 except Exception as error:
                     self.cola.put(("error", f"Error al lanzar {nombre}: {error}"))
                     return
