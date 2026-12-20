@@ -11,6 +11,7 @@ Version: 0.1.0 Alpha "Genesis"
 ============================================================
 """
 import subprocess
+from pathlib import Path
 import threading
 
 class ScriptExecutor:
@@ -18,6 +19,14 @@ class ScriptExecutor:
     def run_script(script_path, output_callback):
         def execute():
             try:
+                try:
+                    from core import registro_eventos as _reg
+                    _partes = Path(str(script_path)).parts
+                    _ia = next((x for x in _partes if x in
+                                ('pnx', 'xnx', 'cpx')), None)
+                    _reg.script(script_path, 'inicio', ia=_ia)
+                except Exception:
+                    _reg = None
                 # Usamos bufsize=1 y universal_newlines=False para controlar la salida mejor
                 process = subprocess.Popen(
                     ['bash', str(script_path)],
@@ -35,6 +44,12 @@ class ScriptExecutor:
                         output_callback("... [Data Stream Error] ...")
                 
                 process.wait()
+                if _reg:
+                    _reg.script(
+                        script_path,
+                        'fin' if process.returncode == 0
+                        else 'error',
+                        f'codigo={process.returncode}', ia=_ia)
             except Exception as e:
                 output_callback(f"CRITICAL ERROR: {str(e)}")
 

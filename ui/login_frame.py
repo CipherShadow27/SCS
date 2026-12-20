@@ -332,5 +332,5 @@ class LoginFrame(ctk.CTkFrame):
             _sonido_evento("login_ok")
             self.on_success()
         else:
-            _sonido_evento("login_error")
+            (lambda: [__import__("core.registro_eventos", fromlist=["acceso"]).acceso("login", usuario=username, resultado="fallo"), _sonido_evento("login_error")][-1])()
             self.label.configure(text=f"ACCESO DENEGADO: {message}", text_color="red")

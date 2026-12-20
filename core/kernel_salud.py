@@ -159,7 +159,8 @@ def _lineas_finales(ruta, max_bytes=262144, max_lineas=400):
 
 
 def estado_logger(raiz=None, nivel_minimo="info",
-                  silencio_produccion=False, max_lineas=120, ahora=None):
+                  silencio_produccion=False, max_lineas=120, ahora=None,
+                  categoria="todas"):
     """Eventos recientes reales, mezclados en orden cronológico.
 
     Selecciona los archivos por modificación más reciente (no por
@@ -179,8 +180,18 @@ def estado_logger(raiz=None, nivel_minimo="info",
         base["texto"] = ("Sin carpeta de registros todavía. "
                          "NO VALIDADO: no hay registro vigente.")
         return base
+    # Categorías v3.4: un archivo por categoría. "historial" = legacy
+    # (auth/scs_audit/scs_system/asistente_*), solo lectura, nunca se
+    # escribe en ellos. "todas" mezcla vigentes + historial.
+    _vigentes = {"accesos.log", "errores.log", "scripts.log",
+                 "seguridad.log", "sistema.log"}
     candidatos = []
     for ruta in carpeta.glob("*.log"):
+        if categoria in ("accesos", "errores", "scripts", "seguridad",
+                         "sistema") and ruta.name != categoria + ".log":
+            continue
+        if categoria == "historial" and ruta.name in _vigentes:
+            continue
         try:
             if ruta.is_file():
                 candidatos.append((ruta.stat().st_mtime, ruta))

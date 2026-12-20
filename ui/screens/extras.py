@@ -1,5 +1,5 @@
 # ui/screens/extras.py
-# KERNEL-V3.3-APLICADO — KERNEL v3.3 (una ventana, cinco pestañas).
+# KERNEL-V3.4-APLICADO — KERNEL v3.4 (una ventana, cinco pestañas).
 # NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER.
 # Solo cambian las etiquetas visibles; los módulos internos conservan
 # su nombre. Permisos: un solo punto, core.sesion.es_admin().
@@ -36,6 +36,18 @@ try:
     from core import kernel_salud as _salud
 except Exception:
     _salud = None
+try:
+    from core import registro_eventos as _reg
+except Exception:
+    _reg = None
+
+
+def _registrar(categoria, evento, resultado="ok", detalle=""):
+    if _reg:
+        try:
+            _reg.registrar(categoria, evento, resultado, detalle)
+        except Exception:
+            pass
 
 VERDE, MORADO, ROJO, GRIS = "#00ff00", "#c86bff", "#ff3b30", "#aaaaaa"
 FONDO, PANEL, BORDE = "#0a0a0a", "#111111", "#222222"
@@ -569,8 +581,10 @@ class ExtrasFrame(ctk.CTkFrame):
         if _kcfg:
             try:
                 _kcfg.guardar_prefs({clave: valor}, _raiz())
-            except Exception:
-                pass
+                _registrar("sistema", "kernel_pref", "ok",
+                           f"clave={clave}")
+            except Exception as error:
+                _registrar("errores", "kernel_pref", "error", str(error))
 
     def _tab_general(self, cuerpo):
         prefs = self._prefs()
@@ -674,8 +688,9 @@ class ExtrasFrame(ctk.CTkFrame):
     def _cambiar_sonido(self):
         try:
             _guardar_sonido_env(bool(self.sonido_var.get()))
-        except OSError:
-            pass
+            _registrar("sistema", "kernel_sonido", "ok")
+        except OSError as error:
+            _registrar("errores", "kernel_sonido", "error", str(error))
 
     def _cambiar_autostart(self):
         if not _kcfg:
@@ -709,6 +724,9 @@ class ExtrasFrame(ctk.CTkFrame):
         def hilo():
             mensaje = (_kcfg.comprobar_actualizaciones(_raiz()) if _kcfg
                        else "NO VALIDADO: configuración no disponible.")
+            _registrar("sistema", "actualizaciones_comprobacion",
+                       "ok" if "NO VALIDADO" not in mensaje else "no_validado",
+                       mensaje)
             try:
                 self.after(0, lambda: self.lbl_actualizaciones.configure(
                     text=mensaje))
@@ -726,7 +744,9 @@ class ExtrasFrame(ctk.CTkFrame):
                 _raiz(), proceso_hijo=self._proc_herramienta)
             self._proc_herramienta = None
             self.lbl_cache.configure(text=mensaje)
+            _registrar("sistema", "limpieza_cache", "ok", mensaje)
         except Exception as error:
+            _registrar("errores", "limpieza_cache", "error", str(error))
             self.lbl_cache.configure(
                 text=f"NO VALIDADO: limpieza incompleta ({error})")
 
@@ -855,7 +875,12 @@ class ExtrasFrame(ctk.CTkFrame):
             self.lbl_temp_estado.configure(
                 text="Guardadas. Aplican a la siguiente conversación.",
                 text_color=VERDE)
+            _registrar("sistema", "kernel_temperaturas", "ok",
+                       " ".join(f"{c}={v:.2f}" for c, v in
+                                self._temps.items()))
         except Exception as error:
+            _registrar("errores", "kernel_temperaturas", "error",
+                       str(error))
             self.lbl_temp_estado.configure(
                 text=f"NO VALIDADO: no se guardaron ({error})",
                 text_color=ROJO)
@@ -937,6 +962,9 @@ class ExtrasFrame(ctk.CTkFrame):
                     text="NO VALIDADO: no se pudo guardar el módulo.",
                     text_color=ROJO)
                 return
+            _registrar("sistema", "kernel_prompt", "ok",
+                       f"ia={clave} modulo={modulo} "
+                       f"version={nueva_version}")
             self._cerrar_editor_prompt()
             self._mostrar_tab("ia")
             self.lbl_temp_estado.configure(
@@ -1174,6 +1202,12 @@ class ExtrasFrame(ctk.CTkFrame):
                          daemon=True).start()
 
     def _hilo_proceso(self, args):
+        nombre_script = next((Path(a).name for a in args
+                              if str(a).endswith(".sh")), "proceso")
+        self._script_actual = nombre_script
+        self._script_cancelado = False
+        if _reg:
+            _reg.script(nombre_script, "inicio")
         try:
             env = dict(os.environ); env["SCS_APP"] = "1"
             proc = subprocess.Popen(args, stdout=subprocess.PIPE,
@@ -1185,6 +1219,11 @@ class ExtrasFrame(ctk.CTkFrame):
             for linea in proc.stdout:
                 self.after(0, lambda l=linea: self._escribir_salida(l))
             proc.wait()
+            if _reg:
+                _reg.script(nombre_script,
+                            "cancelado" if self._script_cancelado else
+                            ("fin" if proc.returncode == 0 else "error"),
+                            f"codigo={proc.returncode}")
             self._proc_herramienta = None
             self.after(0, lambda: self._estado_cancelar(False))
             if proc.returncode == 0:
@@ -1193,6 +1232,9 @@ class ExtrasFrame(ctk.CTkFrame):
                 self.after(0, lambda c=proc.returncode: self._escribir_salida(
                     f"> Proceso terminado con código {c}.\n"))
         except Exception as error:
+            if _reg:
+                _reg.script(nombre_script, "error", str(error))
+                _reg.excepcion("util_deck", error)
             self.after(0, lambda: self._escribir_salida(f"[!!] Error: {error}\n"))
 
     def _estado_cancelar(self, activo):
@@ -1204,6 +1246,7 @@ class ExtrasFrame(ctk.CTkFrame):
         proc = self._proc_herramienta
         if proc is None or proc.poll() is not None:
             return
+        self._script_cancelado = True
         self._escribir_salida("> Cancelando proceso...\n")
         try:
             os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
@@ -1273,10 +1316,20 @@ class ExtrasFrame(ctk.CTkFrame):
 
         tarjeta = self._tarjeta(
             cuerpo, "Registro de eventos",
-            "Niveles debug, info, warn y error, con filtro en vivo.")
+            "Accesos, errores, scripts, seguridad y sistema, "
+            "con filtro por categoría y nivel en vivo.")
         prefs = self._prefs()
         fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
         fila.pack(fill="x", padx=12, pady=(2, 4))
+        ctk.CTkLabel(fila, text="Categoría:", font=ctk.CTkFont(size=11),
+                     text_color="white").pack(side="left", padx=(0, 8))
+        self.logger_categoria_var = ctk.StringVar(value="todas")
+        ctk.CTkOptionMenu(
+            fila, values=["todas", "accesos", "errores", "scripts",
+                          "seguridad", "sistema", "historial"],
+            variable=self.logger_categoria_var, width=130,
+            command=lambda _v: self._refrescar_sistema()).pack(
+            side="left", padx=(0, 12))
         ctk.CTkLabel(fila, text="Nivel mínimo:", font=ctk.CTkFont(size=11),
                      text_color="white").pack(side="left", padx=(0, 8))
         self.logger_nivel_var = ctk.StringVar(
@@ -1338,8 +1391,10 @@ class ExtrasFrame(ctk.CTkFrame):
                 if _sis else {}
             if _salud:
                 modulos = _salud.telemetria_modulos(_raiz())
+                categoria = getattr(self, "logger_categoria_var", None)
+                categoria = categoria.get() if categoria else "todas"
                 estado_log = _salud.estado_logger(
-                    _raiz(), nivel, silencio)
+                    _raiz(), nivel, silencio, categoria=categoria)
                 logs, conteos = estado_log["texto"], estado_log["conteos"]
             else:
                 modulos, logs, conteos = [], "NO VALIDADO", {}

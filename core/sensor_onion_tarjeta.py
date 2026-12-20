@@ -140,6 +140,18 @@ class VigilanteOnion:
 
     def registrar_log(self, decision):
         try:
+            from core import registro_eventos as _reg
+            _nivel = decision.get('nivel', 'INFO')
+            _reg.seguridad(
+                'sensor_onion',
+                resultado=str(decision.get('accion', 'log')),
+                detalle=f"nivel={_nivel} "
+                        f"{decision.get('mensaje') or ''}",
+                nivel={'ALTO': 'error', 'MEDIO': 'warn'}
+                .get(_nivel, 'info'))
+        except Exception:
+            pass
+        try:
             carpeta = self.raiz / "logs"
             carpeta.mkdir(exist_ok=True)
             ruta = carpeta / ("asistente_%s.log"

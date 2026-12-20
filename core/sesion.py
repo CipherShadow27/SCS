@@ -25,11 +25,23 @@ def _raiz():
 def iniciar(usuario, rol=None):
     _estado["usuario"] = (usuario or "").strip() or None
     _estado["rol"] = (rol or "").strip().lower() or None
+    try:
+        from core import registro_eventos as _reg
+        _reg.acceso("login", usuario=_estado["usuario"], resultado="ok")
+        _reg.sistema("sesion_iniciada", detalle="login correcto")
+    except Exception:
+        pass
 
 
 def cerrar():
+    anterior = _estado["usuario"]
     _estado["usuario"] = None
     _estado["rol"] = None
+    try:
+        from core import registro_eventos as _reg
+        _reg.acceso("logout", usuario=anterior, resultado="ok")
+    except Exception:
+        pass
 
 
 def usuario():
