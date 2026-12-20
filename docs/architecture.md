@@ -90,3 +90,29 @@ con roles (Fase 2 del roadmap). Génesis queda como está.
   Herramientas.
 - **Sistema:** logs en vivo, estado en tiempo real de IA en nube y
   local, IP pública enmascarada por defecto.
+
+<!-- cierre-docs-2026-12-20 -->
+## Actualización 2026-12-20 — Pantalla KERNEL [VALIDADO]
+
+La antigua pantalla Extras es ahora **KERNEL** en la interfaz, dentro de la
+misma ventana única. Solo cambió la etiqueta visible y la organización; los
+módulos internos conservan su nombre para no romper lo validado.
+
+| Pestaña | Responsabilidad |
+|---|---|
+| NÚCLEO | Sesión, sonido, idioma/formato regional, arranque y sesión, actualizaciones manuales, limpieza propia |
+| RED_NEURAL | Estado nube/local, rol y límites por IA, temperaturas, prompts modulares versionados |
+| UTIL_DECK | Utilidades públicas y Laboratorio solo con máximos permisos |
+| HARDWARE | Telemetría de módulos, equipo/red con privacidad, registro de eventos |
+| DOSSIER | Identidad, créditos, contacto oficial y documentos en visor interno |
+
+Principios que la pantalla cumple: información visible sin ser reveladora
+(usuario solo en NÚCLEO, datos sensibles enmascarados, ticker sin IP
+pública); modificación protegida por permisos sin ocultar información
+(temperaturas y prompts); nada sale de SCS salvo la web oficial; y un solo
+punto de decisión de administración en la sesión, listo para que la beta lo
+sustituya por roles reales sin tocar la pantalla.
+
+Salir también forma parte de la arquitectura de cierre: confirmación en la
+misma ventana, limpieza solo de procesos hijos propios verificados,
+registro de la salida y cierre. Cancelar no altera ningún proceso.

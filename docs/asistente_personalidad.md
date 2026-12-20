@@ -74,3 +74,20 @@ comandos. Las acciones con privilegios siguen fuera del chat.
 Sonidos por evento cerrados y validados: login correcto y erróneo,
 alerta CypherX, VPN, Tor, fin de tarea y salir, con interruptor en
 Extras que persiste entre sesiones.
+
+<!-- cierre-docs-2026-12-20 -->
+## Actualización 2026-12-20 — Prompts modulares en RED_NEURAL [VALIDADO]
+
+Los prompts de la Trinity dejaron de ser un bloque pegado en pantalla y en
+código. Cada IA tiene módulos versionados de **instrucciones base, reglas y
+contexto dinámico**, con manifiesto de versión y fecha. El chat compone los
+tres módulos en cada respuesta, con respaldo al prompt embebido si faltara
+algún módulo: una sola fuente de verdad, la misma que RED_NEURAL muestra.
+
+Solo administración abre el editor interno de cada módulo, dentro de SCS y
+sin rutas visibles. Guardar crea respaldo, sube la versión del módulo y
+aplica a la siguiente conversación; cancelar no toca nada. Las temperaturas
+se leen de la misma fuente que usa el chat, visibles para todos y editables
+solo con máximos permisos: no se oculta información, se protege la
+modificación. Rol y límites de cada IA se declaran en su tarjeta, incluida
+la regla bidireccional de XentinelX: también lee la intención del operador.

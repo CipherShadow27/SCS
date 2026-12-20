@@ -87,3 +87,14 @@ Validación del operador: activaciones de Tor y VPN dentro de SCS en
 silencio, incluido buscador `.onion` con y sin VPN, y simulación de los
 tres niveles correcta. El escaneo completo de archivos sigue siendo
 manual; el periódico es solo el ligero, por respeto al hardware.
+
+<!-- cierre-docs-2026-12-20 -->
+## Actualización 2026-12-20 — Sensor en el registro de seguridad [VALIDADO]
+
+Los eventos del sensor `.onion` y de la tarjeta de CypherX se escriben en el
+registro estructurado, categoría **seguridad**, con nivel y acción tomada,
+consultable desde KERNEL/HARDWARE con filtro por categoría y nivel. La regla
+no cambia: XentinelX detecta, CypherX dictamina por nivel y esta fase solo
+avisa, sin acción automática. El ticker inferior ya no expone IP pública; el
+panel RED de Génesis sigue siendo la vista de red en vivo y HARDWARE no lo
+duplica.

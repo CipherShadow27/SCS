@@ -307,3 +307,29 @@ en bitácora legible son **[DECIDIDO]** en la Fase 4.
 
 *BigShadow Labs — Protegiendo la manada con garras digitales. El futuro no
 se predice, se compila.*
+
+<!-- cierre-docs-2026-12-20 -->
+## Actualización 2026-12-20 — KERNEL, registro y salida [VALIDADO]
+
+```mermaid
+flowchart TD
+    A[Login correcto] --> B[Sesión registrada]
+    B --> C[Génesis limpia: CPU, RAM, red]
+    C --> D[KERNEL]
+    D --> E[NÚCLEO: sesión y preferencias]
+    D --> F[RED_NEURAL: roles, temperaturas, prompts modulares]
+    D --> G[UTIL_DECK: utilidades y Laboratorio admin]
+    D --> H[HARDWARE: telemetría y registro]
+    D --> I[DOSSIER: documentos en visor interno]
+    F -->|guardar módulo| J[Versión y manifiesto actualizados]
+    H --> K[Registro: accesos, errores, scripts, seguridad, sistema]
+    C --> L{Salir}
+    L -->|cancelar| C
+    L -->|confirmar| M[Limpiar solo procesos hijos propios]
+    M --> N[Registrar logout y cierre]
+    N --> O[Cerrar SCS]
+```
+
+Lo marcado en este diagrama está validado en máquina real el 2026-12-20. La
+Fase 1 (salud de la manada y SMART) sigue [DECIDIDO] en el roadmap, aún no
+validada.

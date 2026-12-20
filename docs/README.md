@@ -12,6 +12,8 @@ estado **validado** del sistema, no planes sin probar.
 | `seguridad_secretos.md` | Secretos, privilegios, laboratorio y reglas Tor |
 | `changelog.md` | Qué cambió, cuándo y en qué commit |
 | `devlog.md` | Diario de trabajo: decisiones y validaciones por fecha |
+| `privacidad.md` | Política de privacidad, leída desde DOSSIER |
+| `terminos.md` | Términos y condiciones, leídos desde DOSSIER |
 | `roadmap.md` | Lo que falta hacia la beta, en orden de trabajo |
 | `diagramas_flujo.md` | Diagramas de flujo y casos de uso de SCS_App. |
 
@@ -31,3 +33,12 @@ documento se corrige ese mismo día.
 > validado ese día (prompts, sonidos y sensor a tarjeta) ya está
 > reflejado en `changelog.md`, `devlog.md` y los documentos de cada
 > pieza. Lo que entra a la beta y lo que espera está en `roadmap.md`.
+
+<!-- cierre-docs-2026-12-20 -->
+> Actualización 2026-12-20: alfa cerrado con **KERNEL** (NÚCLEO,
+> RED_NEURAL, UTIL_DECK, HARDWARE, DOSSIER), prompts modulares con editor
+> interno, visor interno de documentos, registro estructurado por
+> categoría, ticker sin IP pública y Salir con confirmación y limpieza de
+> procesos hijos propios, todo validado por el operador. Siguiente paso:
+> Fase 1 del roadmap, salud de la manada y SMART. Documentos legales en
+> `privacidad.md` y `terminos.md`, leídos desde DOSSIER.

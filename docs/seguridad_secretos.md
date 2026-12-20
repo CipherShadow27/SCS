@@ -63,3 +63,28 @@ Las herramientas de estudio defensivo viven separadas del uso general:
   visión de privacidad del proyecto.
 - **Respaldo de configuración:** por lista blanca de claves; jamás
   `.env`, llaves ni hashes.
+
+<!-- cierre-docs-2026-12-20 -->
+## Actualización 2026-12-20 — Privacidad de pantalla y registro [VALIDADO]
+
+- **Sesión:** en alfa, quien inicia sesión es administración de su
+  instalación; sin sesión no hay máximos permisos. Usuario y rol se muestran
+  solo en KERNEL/NÚCLEO, nunca en Génesis ni en el dock.
+- **Datos sensibles:** IP pública, gateway y DNS enmascarados por defecto;
+  revelado solo para administración y re-enmascarado automático a los 10
+  segundos. El ticker inferior ya no muestra IP pública ni la consulta
+  fuera.
+- **Documentos:** privacidad, términos y licencia se leen en el visor
+  interno de DOSSIER, solo lectura y sin rutas locales visibles. La fuente
+  única sigue en `docs/`; este cierre no sobrescribe `privacidad.md` ni
+  `terminos.md`.
+- **Registro estructurado:** un único escritor por categoría (accesos,
+  errores, scripts, seguridad, sistema), una línea por evento con fecha,
+  nivel, usuario y resultado, y redacción automática de contraseñas, tokens,
+  llaves, direcciones y rutas personales. Los registros históricos son solo
+  de lectura.
+- **Salida segura:** Salir pide confirmación, nombra el proceso activo si lo
+  hay y al confirmar limpia solo procesos hijos propios verificados. Lo
+  ajeno o no verificable se omite y se declara, nunca se finge cerrado.
+- **Secretos:** sin cambios de regla: solo en `.env` local, nunca en
+  repositorio, pantalla ni registro.

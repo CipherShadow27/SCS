@@ -49,6 +49,28 @@ Cerrado y validado el 2026-12-18, ya no es pendiente:
 
 ---
 
+<!-- cierre-docs-2026-12-20 -->
+### Actualización 2026-12-20 — Alfa cerrado: KERNEL [VALIDADO]
+
+La pantalla Extras se cerró en alfa antes de abrir scripts beta, porque el
+alfa es armar el esqueleto funcional de SCS. Resultado validado por el
+operador: **KERNEL** con NÚCLEO, RED_NEURAL, UTIL_DECK, HARDWARE y DOSSIER;
+administración alfa desde el inicio de sesión; prompts modulares
+versionados con editor interno; visor interno de documentos en DOSSIER;
+registro estructurado por categoría; ticker sin IP pública; y Salir con
+confirmación y limpieza de procesos hijos propios.
+
+Esto **adelanta parte de la Fase 3** (pantalla de configuración por rol) en
+su forma alfa monousuario. La Fase 3 se cierra de verdad cuando la Fase 2
+traiga la base de datos de roles: ahí el punto de decisión de sesión pasa
+de «quien inicia sesión» a rol real, sin rehacer KERNEL.
+
+**Siguiente paso inmediato: Fase 1, salud de la manada y SMART.**
+Decisiones aún abiertas antes de código: umbrales de aviso, tarjeta solo
+cuando hay atención o resumen siempre, y modo de lectura SMART (salud sin
+privilegios al entrar más detalle con confirmación, u otro). Diseño antes
+que código, como siempre.
+
 ## 2. Alcance de la beta, por fases
 
 Cada fase se cierra solo cuando su criterio de aceptación se cumple en la

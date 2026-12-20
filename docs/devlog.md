@@ -43,6 +43,46 @@ corresponde a una fase posterior y no bloquea la beta.
 Con esta prueba queda validado que BigShadow Labs puede ejecutar pruebas
 locales reales en su hardware actual, sin enviar datos fuera del equipo.
 
+<!-- cierre-docs-2026-12-20 -->
+## 2026-12-20 — KERNEL: de pantalla de extras a núcleo del aplicativo [VALIDADO]
+
+La pantalla antes llamada Extras funcionaba, pero se leía como notas de
+desarrollo: comentarios de diseño visibles, prompt completo pegado en
+pantalla, texto cortado y datos repetidos del dock. Decisión del operador:
+pensarla para cualquier usuario que clone el repositorio, no solo para él,
+y mantener la inmersión del aplicativo. De ahí **KERNEL** con NÚCLEO,
+RED_NEURAL, UTIL_DECK, HARDWARE y DOSSIER, descripciones cortas de producto
+y cero comentarios meta.
+
+Decisiones cerradas este día:
+
+- Usuario y rol **solo en NÚCLEO**: Génesis y el dock quedan limpios y no
+  exponen quién inició sesión a quien vea la pantalla.
+- En alfa, **quien inicia sesión es administración** de su instalación; sin
+  sesión, nadie. Nada que configurar a mano. La beta con roles cambiará
+  solo ese punto de decisión.
+- Prompts **modulares y versionados** (base, reglas, contexto) editables en
+  un editor interno solo para administración. Filosofía PrimeNodeX: leer y
+  entender dentro de SCS, no copiar y pegar a ciegas fuera. Guardar sube
+  versión; cancelar no toca nada.
+- Documentos legales y de identidad en **DOSSIER**, con visor interno de
+  solo lectura y sin rutas visibles. Privacidad y términos viven en
+  `docs/` como fuente única.
+- El registro de eventos dejó de leer archivos que nadie escribía: ahora hay
+  un **único escritor estructurado** por categoría (accesos, errores,
+  scripts con quién los activó, seguridad, sistema), con redacción de
+  secretos y datos sensibles. Lo histórico queda de lectura.
+- Fuera la **IP pública del ticker**: informativa, no reveladora.
+- **Salir pide confirmación** y limpia solo procesos hijos propios: un clic
+  por error ya no mata un análisis en curso.
+
+Validación: fotos por pestaña del operador, visores internos de DOSSIER y
+RED_NEURAL confirmados, registro con datos reales (acceso y script con
+usuario) y confirmación de salida probada. Cierre del operador: alfa
+cerrado, todo respondiendo como debe. Lo siguiente es la Fase 1 del
+roadmap beta, salud de la manada y SMART, con sus decisiones aún abiertas
+(umbrales, tarjeta solo con atención o siempre, modo de lectura SMART).
+
 ## Changelog
 
 ### 2026-12-18

@@ -89,3 +89,18 @@ validarse en Debian real; se documenta aquí el alcance decidido.
 
 Regla común: por tiempos, nunca residentes; pausa si el equipo está en
 uso; salida limpia con `FIN: OK`/`FIN: ERROR` como el resto del catálogo.
+
+<!-- cierre-docs-2026-12-20 -->
+## Actualización 2026-12-20 — Registro de scripts y UTIL_DECK [VALIDADO]
+
+Las utilidades viven en **UTIL_DECK** dentro de KERNEL, con la terminal fija,
+una salida limpia a la vez y cancelación segura ya validadas. El Laboratorio
+solo aparece y se ejecuta con máximos permisos; sin ellos, vista informativa
+de qué hace cada herramienta, nunca ejecución.
+
+Cada script activado —desde UTIL_DECK, módulos o Génesis— queda en el
+registro estructurado, categoría **scripts**: inicio, fin, error o
+cancelación, con el usuario que lo activó y la vía (PNX/XNX/CPX o
+utilidades), sin argumentos sensibles. Al confirmar Salir, los procesos
+hijos propios en curso se cierran de forma verificada y el cierre queda
+registrado; ningún proceso ajeno se toca.

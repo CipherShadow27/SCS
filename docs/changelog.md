@@ -3,6 +3,47 @@
 Cambios validados en Debian real, del más reciente al más antiguo. Cada
 entrada corresponde a trabajo probado por el usuario, no a planes.
 
+<!-- cierre-docs-2026-12-20 -->
+## 2026-12-20 — KERNEL y cierre alfa [VALIDADO]
+
+- **Extras pasa a llamarse KERNEL** en la interfaz, con pestañas
+  **NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER**, cada una con
+  descripción corta de producto y sin comentarios de desarrollo visibles.
+  Solo cambia la etiqueta visible; los módulos internos conservan su nombre.
+- **Administrador alfa = usuario que inicia sesión.** Sin sesión no hay
+  máximos permisos. Una variable de entorno opcional puede restringir la
+  administración a un nombre; la base de datos de roles de la beta cambiará
+  solo el punto de decisión de sesión.
+- **NÚCLEO:** sesión visible solo ahí (nunca en Génesis, por privacidad si
+  alguien ve la pantalla), sonido persistente, idioma y formato regional
+  honestos en alfa, arranque y sesión, actualizaciones con comprobación
+  manual (nunca automática) y limpieza de caché y procesos hijos propios.
+- **RED_NEURAL:** estado nube/local, rol y límites explícitos por IA,
+  temperaturas desde la misma fuente que el chat (corregida la
+  inconsistencia tarjeta/slider de CypherX) y **prompts modulares
+  versionados** (base, reglas, contexto) con editor interno solo para
+  administración: guardar sube versión y actualiza el manifiesto, cancelar
+  no toca nada, sin rutas locales visibles y sin salir de SCS.
+- **UTIL_DECK:** utilidades y Laboratorio solo con máximos permisos, con la
+  terminal fija y cancelación ya validadas.
+- **HARDWARE:** telemetría de salud de módulos, equipo y red sin repetir el
+  dock, datos sensibles enmascarados con revelado temporal de 10 segundos y
+  **registro de eventos estructurado** por categoría: accesos, errores,
+  scripts (con quién los activó), seguridad y sistema, con filtro por
+  categoría y nivel. Los registros históricos quedan solo de lectura.
+- **DOSSIER:** propósito, identidad y versión, créditos, contacto oficial,
+  política de privacidad, términos, licencia, transparencia de datos y uso
+  responsable en tarjetas, con **visor interno de solo lectura** dentro de
+  SCS, sin rutas visibles. Solo la web oficial abre el navegador.
+- **Ticker inferior sin IP pública** en ninguna pantalla y sin consulta
+  externa para obtenerla.
+- **Salir con confirmación** dentro de la misma ventana: nombra el proceso
+  activo si lo hay, cancelar no toca nada y confirmar limpia solo procesos
+  hijos propios de SCS, registra la salida y recién entonces cierra.
+- **Alfa cerrado y validado por el operador** el 2026-12-20: KERNEL
+  integrado y respondiendo como debe. Siguiente paso del roadmap: Fase 1,
+  salud de la manada y SMART (ver `roadmap.md`).
+
 ## 2026-12-18 — Personalidad, sonidos y sensor a tarjeta
 
 - **Prompts detallados anti-bot** conforme al lore y a la web pública,
