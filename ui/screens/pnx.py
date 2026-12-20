@@ -1,6 +1,6 @@
 """
 BIGSHADOW LABS | Shadow Core Security
-PrimeNodeX Engine 0.1.0 Alpha "Genesis"
+PrimeNodeX Engine 0.1.0-beta "Genesis"
 Author: CypherWolf
 
 @Module: pnx.py

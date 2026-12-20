@@ -3,7 +3,7 @@
 BIGSHADOW LABS | Shadow Core Security
 ------------------------------------------------------------
 Module:  CypherX Engine
-Version: 0.1.0 Alpha "Genesis"
+Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
 @Author:     CypherWolf
 @Module:     login_frame.py
@@ -177,7 +177,7 @@ class LoginFrame(ctk.CTkFrame):
         self.after(800, self._escribir_siguiente_linea)
 
         ctk.CTkLabel(
-            centro, text="GENESIS  //  2025",
+            centro, text="GÉNESIS  //  BETA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#666666",
         ).pack(pady=(12, 0))
 
@@ -279,7 +279,7 @@ class LoginFrame(ctk.CTkFrame):
         ).pack(pady=(0, 20))
 
         ctk.CTkLabel(
-            centro, text="v0.1.0 Alpha Genesis  ·  BigShadow Labs © 2025",
+            centro, text="v0.1.0 Beta Genesis  ·  BigShadow Labs © 2025-2026",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#666666",
         ).pack(pady=(10, 0))
 

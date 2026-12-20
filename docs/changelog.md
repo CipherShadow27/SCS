@@ -3,6 +3,20 @@
 Cambios validados en Debian real, del más reciente al más antiguo. Cada
 entrada corresponde a trabajo probado por el usuario, no a planes.
 
+<!-- beta-interfaz-completa-2026-12-20 -->
+## 2026-12-20 — Beta: interfaz completa [VALIDADO]
+
+- **SCS pasa de alfa a beta (0.1.0-beta).** Login, Cerberus, Génesis,
+  módulos Trinity, KERNEL (NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE /
+  DOSSIER), tarjeta y chat de la IA en guardia y Salir con confirmación
+  quedan como interfaz completa y validada en máquina real.
+- **Scripts existentes unificados:** nomenclatura `scs_<accion>` y
+  `scs_<ia>_<accion>` en minúsculas e inglés, rutas por tipo y codenames
+  internos documentados.
+- **Siguiente paso:** base de datos de roles (FIXER / RUNNER / VIGÍA /
+  GHOST en pantalla, nombres tradicionales por dentro), antes de agregar
+  scripts nuevos.
+
 <!-- cierre-docs-2026-12-20 -->
 ## 2026-12-20 — KERNEL y cierre alfa [VALIDADO]
 

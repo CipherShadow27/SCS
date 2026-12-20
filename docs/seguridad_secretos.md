@@ -67,7 +67,7 @@ Las herramientas de estudio defensivo viven separadas del uso general:
 <!-- cierre-docs-2026-12-20 -->
 ## Actualización 2026-12-20 — Privacidad de pantalla y registro [VALIDADO]
 
-- **Sesión:** en alfa, quien inicia sesión es administración de su
+- **Sesión:** en la beta actual, quien inicia sesión es administración de su
   instalación; sin sesión no hay máximos permisos. Usuario y rol se muestran
   solo en KERNEL/NÚCLEO, nunca en Génesis ni en el dock.
 - **Datos sensibles:** IP pública, gateway y DNS enmascarados por defecto;

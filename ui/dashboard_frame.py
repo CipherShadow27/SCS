@@ -1,6 +1,6 @@
 """
 BIGSHADOW LABS | Shadow Core Security
-CypherX Engine 0.1.0 Alpha "Genesis"
+CypherX Engine 0.1.0-beta "Genesis"
 Author: CypherWolf
 
 @Module: dashboard_frame.py

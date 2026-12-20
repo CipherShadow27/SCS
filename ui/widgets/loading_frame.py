@@ -3,7 +3,7 @@
 BIGSHADOW LABS | Shadow Core Security
 ------------------------------------------------------------
 Module:  CypherX Engine
-Version: 0.1.0 Alpha "Genesis"
+Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
 @Author:     CypherWolf
 @Module:     loading_frame.py
@@ -173,7 +173,7 @@ class Cerberus(ctk.CTkFrame):
         self.console.configure(state="disabled")  # Solo lectura para el usuario
 
         ctk.CTkLabel(
-            self, text="BigShadow Labs  ·  v0.1.0 Alpha Genesis",
+            self, text="BigShadow Labs  ·  v0.1.0 Beta Genesis",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#666666",
         ).pack()
 

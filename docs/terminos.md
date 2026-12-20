@@ -46,7 +46,7 @@ momento.
 
 ## 4. Cuentas, roles y secretos
 
-- Cada instalación es administrada por su persona usuaria. En alfa,
+- Cada instalación es administrada por su persona usuaria. En la beta actual,
   quien inicia sesión es administrador de su instalación; en versiones
   con roles, los máximos permisos deben reservarse a personas de
   confianza.

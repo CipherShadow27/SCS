@@ -13,7 +13,7 @@ monitoreo de seguridad en vivo.
 > quedan reservadas al administrador.
 
 - Sitio del proyecto: https://bigshadowlabs.pages.dev/
-- Estado: **beta en desarrollo activo** (ver `docs/roadmap.md`)
+- Estado: **beta 0.1.0-beta en desarrollo activo** (ver `docs/roadmap.md`)
 - Plataforma de referencia: Debian 13, Python 3.13, XFCE
 
 ## TrinityOX
@@ -34,7 +34,7 @@ el dock y ella misma ofrece ejecutar su análisis con una tarjeta.
 ## Qué incluye hoy
 
 - **Una sola ventana, sin popups.** Login, carga Cerberus, Génesis, módulos,
-  Extras/Herramientas y Salir cambian dentro de la misma ventana. El único
+  KERNEL y Salir cambian dentro de la misma ventana. El único
   diálogo externo es el del sistema (Polkit/pkexec) cuando una acción
   requiere privilegios.
 - **Génesis en vivo.** Tarjetas de las tres IAs, dock de control, diálogo de

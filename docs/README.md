@@ -42,3 +42,8 @@ documento se corrige ese mismo día.
 > procesos hijos propios, todo validado por el operador. Siguiente paso:
 > Fase 1 del roadmap, salud de la manada y SMART. Documentos legales en
 > `privacidad.md` y `terminos.md`, leídos desde DOSSIER.
+
+<!-- beta-interfaz-completa-2026-12-20 -->
+> Actualización 2026-12-20: **beta 0.1.0-beta**, interfaz completa y
+> validada. Siguiente paso: base de datos de roles; scripts nuevos
+> después, con permisos por rol desde su nacimiento.

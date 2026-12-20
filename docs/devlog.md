@@ -2,6 +2,20 @@
 
 Diario de trabajo de BigShadow Labs: decisiones, validaciones y correcciones.
 El changelog dice qué cambió; este diario dice por qué.
+<!-- beta-interfaz-completa-2026-12-20 -->
+## 2026-12-20 — De alfa a beta: la interfaz está completa [VALIDADO]
+
+Decisión del operador: con KERNEL integrado, registro estructurado real,
+visores internos, tarjeta y chat sin encimar el banner y scripts
+unificados en nomenclatura y estructura, la interfaz deja de ser alfa.
+SCS se nombra **beta 0.1.0-beta** en login, carga Cerberus y DOSSIER; el
+histórico alfa de este diario y del changelog no se reescribe.
+
+El orden que sigue no cambia: primero la base de datos de roles, para que
+cada script nuevo nazca con permisos por rol y no haya que tocarlo dos
+veces. Las ideas de scripts quedan registradas en la lluvia hasta cerrar
+roles.
+
 <!-- cierre-docs-2026-12-20 -->
 ## 2026-12-20 — KERNEL: de pantalla de extras a núcleo del aplicativo [VALIDADO]
 

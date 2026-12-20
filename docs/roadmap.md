@@ -25,7 +25,7 @@ información visible informativa, no reveladora.
 
 ## 1. Estado actual
 
-La interfaz se estima en 80 % por el propio operador. Núcleo validado en
+La interfaz está completa y validada por el propio operador; SCS entra en fase beta. Núcleo validado en
 Debian real: login, Cerberus, Génesis, módulos Trinity con terminal
 embebida, Herramientas completa, asistente con chat en ventana (nube para
 PrimeNodeX y XentinelX, local para CypherX), panel de red en vivo y sensor
@@ -70,6 +70,20 @@ Decisiones aún abiertas antes de código: umbrales de aviso, tarjeta solo
 cuando hay atención o resumen siempre, y modo de lectura SMART (salud sin
 privilegios al entrar más detalle con confirmación, u otro). Diseño antes
 que código, como siempre.
+
+<!-- beta-interfaz-completa-2026-12-20 -->
+### Actualización 2026-12-20 — Beta: interfaz completa [VALIDADO]
+
+La interfaz quedó completa y validada (KERNEL, registro estructurado,
+visores internos, tarjeta/chat elevados, nomenclatura de scripts
+unificada y correcciones de diseño en git). SCS se nombra **beta
+0.1.0-beta** en pantalla y documentos vigentes; la etiqueta de la Fase 8
+sigue siendo el cierre presentable, no se crea tag en este paso.
+
+Orden inmediato revisado por el operador: **base de datos de roles
+(Fase 2) antes de agregar scripts nuevos**, para que cada script nazca
+con permisos por rol. Salud de la manada y SMART (Fase 1) y las ideas de
+scripts registradas continúan después de roles.
 
 ## 2. Alcance de la beta, por fases
 
