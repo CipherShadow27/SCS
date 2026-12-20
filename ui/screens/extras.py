@@ -1,5 +1,5 @@
 # ui/screens/extras.py
-# KERNEL-V3.2-APLICADO — KERNEL v3.2 (una ventana, cinco pestañas).
+# KERNEL-V3.3-APLICADO — KERNEL v3.3 (una ventana, cinco pestañas).
 # NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER.
 # Solo cambian las etiquetas visibles; los módulos internos conservan
 # su nombre. Permisos: un solo punto, core.sesion.es_admin().
@@ -211,7 +211,89 @@ def info_modulo_prompt(ia, modulo):
             ruta.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
     except Exception:
         pass
-    return version, modificado, ruta
+    return version, modificado
+
+
+def _validar_modulo_prompt(ia, modulo):
+    if ia not in INFO_IA or modulo not in {m for m, _t, _d in MODULOS_PROMPT}:
+        raise ValueError("Módulo de prompt no reconocido")
+
+
+def leer_modulo_prompt(ia, modulo):
+    """Lee un módulo para el editor interno, sin exponer rutas.
+
+    Devuelve (version, cuerpo). La cabecera de versión no se edita como
+    texto: al guardar se regenera con la versión siguiente."""
+    _validar_modulo_prompt(ia, modulo)
+    ruta = ruta_modulo_prompt(ia, modulo)
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+    version = "1.0.0"
+    cuerpo = []
+    for linea in lineas:
+        if linea.startswith("# version:"):
+            version = linea.split(":", 1)[1].strip() or version
+            continue
+        cuerpo.append(linea)
+    return version, "\n".join(cuerpo).strip("\n")
+
+
+def _siguiente_version(version):
+    partes = str(version).strip().split(".")
+    try:
+        numeros = [int(x) for x in partes]
+    except ValueError:
+        return "1.0.1"
+    while len(numeros) < 3:
+        numeros.append(0)
+    numeros[-1] += 1
+    return ".".join(str(x) for x in numeros)
+
+
+def guardar_modulo_prompt(ia, modulo, cuerpo):
+    """Guarda un módulo con respaldo .bak y manifiesto actualizado.
+
+    Escritura atómica del módulo y del manifiesto. Devuelve
+    (nueva_version, fecha_iso). No devuelve ni muestra rutas."""
+    _validar_modulo_prompt(ia, modulo)
+    ruta = ruta_modulo_prompt(ia, modulo)
+    version_actual, _cuerpo_actual = leer_modulo_prompt(ia, modulo)
+    nueva_version = _siguiente_version(version_actual)
+    fecha = datetime.now().astimezone().isoformat(timespec="seconds")
+    texto = f"# version: {nueva_version}\n{(cuerpo or '').strip()}\n" \
+        if (cuerpo or "").strip() else f"# version: {nueva_version}\n"
+
+    carpeta = ruta.parent
+    carpeta.mkdir(parents=True, exist_ok=True)
+    respaldo = ruta.with_suffix(ruta.suffix + ".bak")
+    if ruta.is_file():
+        respaldo.write_text(ruta.read_text(encoding="utf-8"),
+                            encoding="utf-8")
+    temporal = ruta.with_suffix(ruta.suffix + ".tmp-kernel")
+    temporal.write_text(texto, encoding="utf-8")
+    temporal.replace(ruta)
+
+    ruta_manifiesto = carpeta / "manifiesto.json"
+    manifiesto = {}
+    if ruta_manifiesto.is_file():
+        try:
+            cargado = json.loads(ruta_manifiesto.read_text(encoding="utf-8"))
+            if isinstance(cargado, dict):
+                manifiesto = cargado
+        except Exception:
+            manifiesto = {}
+        respaldo_manifiesto = ruta_manifiesto.with_suffix(".json.bak")
+        respaldo_manifiesto.write_text(
+            ruta_manifiesto.read_text(encoding="utf-8"), encoding="utf-8")
+    manifiesto.setdefault(ia, {})[modulo] = {
+        "version": nueva_version,
+        "actualizado": fecha,
+    }
+    temporal_manifiesto = ruta_manifiesto.with_suffix(".json.tmp-kernel")
+    temporal_manifiesto.write_text(
+        json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    temporal_manifiesto.replace(ruta_manifiesto)
+    return nueva_version, fecha
 
 
 
@@ -367,6 +449,7 @@ class ExtrasFrame(ctk.CTkFrame):
         self._area.grid_columnconfigure(0, weight=1)
         self._tab_actual = None
         self._visor_documento = None
+        self._editor_prompt = None
         self._mostrar_tab("general")
         if volver is not None:
             ctk.CTkButton(self, text="← Volver", fg_color="transparent",
@@ -422,6 +505,7 @@ class ExtrasFrame(ctk.CTkFrame):
 
     def _mostrar_tab(self, clave):
         self._cerrar_documento()
+        self._cerrar_editor_prompt()
         self._token_sistema += 1
         if self._revelado:
             self._revelado.ocultar()
@@ -710,7 +794,7 @@ class ExtrasFrame(ctk.CTkFrame):
             self._texto(tarjeta, nombre, color=COLORES_IA[clave],
                         tamano=12, negrita=True)
             for modulo, titulo, descripcion in MODULOS_PROMPT:
-                version, modificado, ruta = info_modulo_prompt(clave, modulo)
+                version, modificado = info_modulo_prompt(clave, modulo)
                 fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
                 fila.pack(fill="x", padx=12, pady=2)
                 ctk.CTkLabel(
@@ -720,11 +804,12 @@ class ExtrasFrame(ctk.CTkFrame):
                     wraplength=430, justify="left").pack(
                     side="left", fill="x", expand=True)
                 ctk.CTkButton(
-                    fila, text="Abrir archivo", width=130,
+                    fila, text="Abrir en SCS", width=130,
                     fg_color="transparent", border_width=1,
                     border_color=COLORES_IA[clave],
                     text_color=COLORES_IA[clave],
-                    command=lambda r=ruta: self._abrir_archivo(r)).pack(
+                    command=lambda k=clave, m=modulo:
+                        self._abrir_editor_prompt(k, m)).pack(
                     side="left", padx=(8, 0))
             ctk.CTkLabel(tarjeta, text="", height=2).pack()
 
@@ -775,17 +860,108 @@ class ExtrasFrame(ctk.CTkFrame):
                 text=f"NO VALIDADO: no se guardaron ({error})",
                 text_color=ROJO)
 
-    def _abrir_archivo(self, ruta):
+    def _cerrar_editor_prompt(self):
+        editor = getattr(self, "_editor_prompt", None)
+        self._editor_prompt = None
+        if editor is not None:
+            try:
+                editor.destroy()
+            except Exception:
+                pass
+
+    def _abrir_editor_prompt(self, clave, modulo):
+        """Editor interno RED_NEURAL, solo admin y en la misma ventana.
+
+        Filosofía PrimeNodeX: leer y editar dentro de SCS, sin navegador
+        ni editor externo y sin mostrar rutas locales. Guardar crea
+        respaldo .bak, sube versión, actualiza manifiesto con fecha y
+        aplica a la siguiente conversación. Cancelar no toca nada."""
         if not _es_admin():
             return
-        try:
-            if not Path(ruta).is_file():
-                raise FileNotFoundError(str(ruta))
-            webbrowser.open(Path(ruta).resolve().as_uri())
-        except Exception as error:
+        titulos = {m: t for m, t, _d in MODULOS_PROMPT}
+        if clave not in INFO_IA or modulo not in titulos:
             self.lbl_temp_estado.configure(
-                text=f"NO VALIDADO: no se pudo abrir ({error})",
+                text="NO VALIDADO: módulo no reconocido.", text_color=ROJO)
+            return
+        try:
+            version, cuerpo = leer_modulo_prompt(clave, modulo)
+        except Exception:
+            self.lbl_temp_estado.configure(
+                text="NO VALIDADO: no se pudo leer el módulo.",
                 text_color=ROJO)
+            return
+        self._cerrar_editor_prompt()
+        self._cerrar_documento()
+        color = COLORES_IA[clave]
+        editor = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=10,
+                              border_width=1, border_color=color)
+        editor.place(relx=0.5, rely=0.5, relwidth=0.94, relheight=0.90,
+                     anchor="center")
+        editor.grid_columnconfigure(0, weight=1)
+        editor.grid_rowconfigure(2, weight=1)
+        ctk.CTkLabel(
+            editor,
+            text=f"{INFO_IA[clave][0]} · {titulos[modulo]} · v{version}",
+            font=ctk.CTkFont(size=16, weight="bold"),
+            text_color=color).grid(
+            row=0, column=0, sticky="w", padx=16, pady=(12, 0))
+        ctk.CTkLabel(
+            editor,
+            text="Editor interno · RED_NEURAL · se lee y se edita dentro "
+                 "de SCS; al guardar aplica a la siguiente conversación",
+            font=ctk.CTkFont(size=11), text_color=GRIS).grid(
+            row=1, column=0, sticky="w", padx=16, pady=(0, 8))
+        caja = ctk.CTkTextbox(editor, font=ctk.CTkFont(size=12),
+                              fg_color="#050505", text_color="white",
+                              border_width=1, border_color=BORDE,
+                              wrap="word")
+        caja.grid(row=2, column=0, sticky="nsew", padx=16, pady=(0, 8))
+        caja.insert("1.0", cuerpo)
+        estado = ctk.CTkLabel(editor, text="", font=ctk.CTkFont(size=11),
+                              text_color=GRIS)
+        estado.grid(row=3, column=0, sticky="w", padx=16, pady=(0, 4))
+        fila = ctk.CTkFrame(editor, fg_color="transparent")
+        fila.grid(row=4, column=0, sticky="w", padx=16, pady=(0, 12))
+
+        def guardar():
+            if not _es_admin():
+                estado.configure(
+                    text="NO VALIDADO: guardar requiere máximos permisos.",
+                    text_color=ROJO)
+                return
+            try:
+                nueva_version, _fecha = guardar_modulo_prompt(
+                    clave, modulo, caja.get("1.0", "end"))
+            except Exception:
+                estado.configure(
+                    text="NO VALIDADO: no se pudo guardar el módulo.",
+                    text_color=ROJO)
+                return
+            self._cerrar_editor_prompt()
+            self._mostrar_tab("ia")
+            self.lbl_temp_estado.configure(
+                text=f"Guardado {INFO_IA[clave][0]} · {titulos[modulo]} "
+                     f"v{nueva_version}. Aplica a la siguiente conversación.",
+                text_color=VERDE)
+
+        def cancelar():
+            # Cancelar no escribe módulo, respaldo ni manifiesto.
+            self._cerrar_editor_prompt()
+
+        ctk.CTkButton(
+            fila, text="Guardar", width=150, fg_color="transparent",
+            border_width=1, border_color=color, text_color=color,
+            command=guardar).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(
+            fila, text="Cancelar y volver a RED_NEURAL", width=260,
+            fg_color="transparent", border_width=1,
+            border_color=color, text_color=color,
+            command=cancelar).pack(side="left")
+        editor.bind("<Escape>", lambda _e: cancelar())
+        caja.bind("<Escape>", lambda _e: cancelar())
+        self._editor_prompt = editor
+        editor.lift()
+        caja.focus_set()
     # -- UTIL_DECK -----------------------------------------------------
     def _tab_herramientas(self, cuerpo):
         admin = _es_admin()
