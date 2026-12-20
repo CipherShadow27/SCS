@@ -74,3 +74,28 @@ wheels/
 #*#
 .*.swp
 .*.swo
+
+# --- Local SCS: nunca subir (correcciones de diseño) ---
+# Base de datos local de roles/usuarios (el código db/*.py sí se sube)
+db/*.db
+db/*.sqlite
+db/*.sqlite3
+db/*.db-journal
+# Registro de eventos vivo y cachés propias
+logs/
+*.log
+*.log.1
+.cache/
+data/cache/
+# Secretos y sesión local
+.env
+.env.*
+data/users.json
+config/kernel_prefs.json
+# Laboratorio: herramientas solo locales; el README sí se publica
+TrinityOX/lab/*
+!TrinityOX/lab/README.md
+# Cuarentena: scripts retirados, solo locales
+TrinityOX/quarantine/
+# Respaldos de prompts editados en RED_NEURAL
+brain/prompts_modulares/*.bak

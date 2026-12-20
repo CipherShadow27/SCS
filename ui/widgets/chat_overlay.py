@@ -65,7 +65,8 @@ class ChatOverlay:
         panel = ctk.CTkFrame(self.master, width=340, height=440,
                              fg_color="#0d0d0d", corner_radius=10,
                              border_width=1, border_color=color)
-        panel.place(relx=1.0, rely=1.0, x=-12, y=-12, anchor="se")
+        # Elevado sobre el banner inferior y el LED PWR.
+        panel.place(relx=1.0, rely=1.0, x=-12, y=-48, anchor="se")
         panel.pack_propagate(False)
         self._panel = panel
 

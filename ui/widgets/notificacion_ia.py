@@ -181,7 +181,8 @@ class AsistenteTrinity:
             corner_radius=8, border_width=1, border_color=info["color"],
         )
         # Abajo a la derecha, sobre el área principal.
-        tarjeta.place(relx=1.0, rely=1.0, x=-12, y=-12, anchor="se")
+        # Elevada sobre el banner inferior y el LED PWR.
+        tarjeta.place(relx=1.0, rely=1.0, x=-12, y=-48, anchor="se")
         try:
             tarjeta.lift()
         except Exception:

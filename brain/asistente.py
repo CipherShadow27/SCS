@@ -21,7 +21,7 @@ except Exception:
     IAS = {}
     MENSAJES = {}
 
-# Umbrales de Fase 1, los mismos de Extras > IA.
+# Umbrales de Fase 1, los mismos de KERNEL > RED_NEURAL.
 UMBRAL_CPU = 80   # % sostenido 10 s (5 lecturas de 2 s)
 UMBRAL_RAM = 85   # % de RAM usada
 COOLDOWN_MIN = 5

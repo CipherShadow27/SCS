@@ -3,7 +3,7 @@
 # Copiar a core/sonido_ia.py en SCS y los .wav a assets/sonidos/.
 # Tu regla sigue intacta: tarjeta no invasiva, sin robar foco. El sonido
 # solo suena si tú lo activas con SCS_SONIDO_IA=1 en el .env de SCS
-# (o, más adelante, con el toggle en Extras > IA).
+# (o, más adelante, con el toggle en KERNEL > RED_NEURAL).
 #
 # Usa paplay (PulseAudio, ya lo tienes): cero instalación, cero carga.
 # Nunca bloquea la UI y nunca lanza excepción: si falta paplay o el

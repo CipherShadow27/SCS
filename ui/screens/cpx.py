@@ -158,8 +158,14 @@ class CypherXFrame(ctk.CTkFrame):
         # Barra de la terminal, como en Cerberus, con reloj en vivo.
         barra_term = ctk.CTkFrame(self, fg_color="transparent")
         barra_term.grid(row=1, column=0, sticky="ew", padx=16, pady=(4, 4))
+        for _color_punto in ("#00ff00", "#c86bff", "#ff3b30"):
+            ctk.CTkLabel(
+                barra_term, text="●",
+                font=ctk.CTkFont(family="JetBrains Mono", size=11),
+                text_color=_color_punto,
+            ).pack(side="left", padx=(0, 4))
         ctk.CTkLabel(
-            barra_term, text="● ● ●  CYPHERX_CORE // TERMINAL",
+            barra_term, text="  CYPHERX_CORE // TERMINAL",
             font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color="gray",
         ).pack(side="left")
         self.lbl_reloj = ctk.CTkLabel(

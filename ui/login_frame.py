@@ -303,7 +303,7 @@ class LoginFrame(ctk.CTkFrame):
 
         for ruta, nombre, rol, color in [
             ("assets/images/trinityox/pnx/pnx.png", "PrimeNodeX", "Lógica / decisiones", VERDE),
-            ("assets/images/trinityox/xnx/xnx.png", "Xentinel-PrimeX", "Visión / análisis", MORADO),
+            ("assets/images/trinityox/xnx/xnx.png", "XentinelX", "Visión / análisis", MORADO),
             ("assets/images/trinityox/cpx/cpx.png", "CypherX", "Defensa / seguridad", ROJO),
         ]:
             # 96 en vez de 104, para que CypherX no quede pegado al borde inferior.

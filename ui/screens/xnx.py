@@ -99,7 +99,7 @@ class XentinelXFrame(ctk.CTkFrame):
                     except Exception:
                         pass
         ctk.CTkLabel(
-            encabezado, text="Xentinel-PrimeX  [XEN]",
+            encabezado, text="XentinelX  [XEN]",
             font=ctk.CTkFont(size=22, weight="bold"), text_color="#c86bff",
         ).pack()
         ctk.CTkLabel(
@@ -125,8 +125,14 @@ class XentinelXFrame(ctk.CTkFrame):
         # Barra de la terminal, como en Cerberus, con reloj en vivo.
         barra_term = ctk.CTkFrame(self, fg_color="transparent")
         barra_term.grid(row=1, column=0, sticky="ew", padx=16, pady=(4, 4))
+        for _color_punto in ("#00ff00", "#c86bff", "#ff3b30"):
+            ctk.CTkLabel(
+                barra_term, text="●",
+                font=ctk.CTkFont(family="JetBrains Mono", size=11),
+                text_color=_color_punto,
+            ).pack(side="left", padx=(0, 4))
         ctk.CTkLabel(
-            barra_term, text="● ● ●  XENTINEL-PRIMEX_CORE // TERMINAL",
+            barra_term, text="  XENTINELX_CORE // TERMINAL",
             font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color="gray",
         ).pack(side="left")
         self.lbl_reloj = ctk.CTkLabel(
@@ -144,7 +150,7 @@ class XentinelXFrame(ctk.CTkFrame):
         self.terminal.grid(row=3, column=0, sticky="nsew", padx=16)
         # Banner inicial centrado, no a la izquierda.
         self.terminal.tag_config("centro", justify="center")
-        self.terminal.insert("0.0", "════════  Xentinel-PrimeX // TERMINAL  ════════\nXentinel-PrimeX listo. Pulsa Inicializar.\nroot@shadowcore:~$ _\n")
+        self.terminal.insert("0.0", "════════  XentinelX // TERMINAL  ════════\nXentinelX listo. Pulsa Inicializar.\nroot@shadowcore:~$ _\n")
         self.terminal.tag_add("centro", "1.0", "4.0")
         self.terminal.configure(state="disabled")
 
@@ -235,7 +241,7 @@ class XentinelXFrame(ctk.CTkFrame):
             b.configure(state="disabled")
         self.estado.configure(text="Ejecutando...", text_color="orange")
         self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
-        self._escribir("\n> Inicializando Xentinel-PrimeX...\n")
+        self._escribir("\n> Inicializando XentinelX...\n")
         threading.Thread(target=self._hilo, args=(solo,), daemon=True).start()
 
     def _hilo(self, solo=None):
@@ -250,7 +256,7 @@ class XentinelXFrame(ctk.CTkFrame):
             if solo:
                 scripts = [s for s in scripts if s["nombre"] == solo]
             if not scripts:
-                self.cola.put(("error", "Fase 1 sin scripts para Xentinel-PrimeX"))
+                self.cola.put(("error", "Fase 1 sin scripts para XentinelX"))
                 return
             for script in scripts:
                 nombre = script["nombre"]
@@ -288,7 +294,7 @@ class XentinelXFrame(ctk.CTkFrame):
                 if codigo != 0:
                     self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
                     return
-            self.cola.put(("fin", "Xentinel-PrimeX listo ✓"))
+            self.cola.put(("fin", "XentinelX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
 
