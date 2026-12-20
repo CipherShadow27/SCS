@@ -2,47 +2,6 @@
 
 Diario de trabajo de BigShadow Labs: decisiones, validaciones y correcciones.
 El changelog dice qué cambió; este diario dice por qué.
-
-### 2026-12-18 — Prueba de modelo local (Ollama)
-
-Se validó la ejecución de modelos de lenguaje locales en el equipo de
-desarrollo de BigShadow Labs (Intel Core 2 Quad Q9400, 4.81 GiB de RAM,
-Debian 13), con el objetivo de determinar si CypherX puede contar con un
-analizador local bajo demanda sin depender de la nube.
-
-**Diagnóstico inicial.** La instalación de Ollama en Debian estaba
-incompleta: el servidor respondía y descargaba modelos, pero faltaba el
-binario `llama-server`, que es el motor que ejecuta el modelo. La
-configuración completa se había realizado antes en Kali. Se corrigió con
-la reinstalación oficial completa de Ollama, conservando los modelos ya
-descargados. Tras reiniciar el equipo se validó que el servicio arranca
-solo, los modelos son visibles y el uso de swap parte de cero, sin
-dependencias rotas.
-
-**Prueba de humo.** El modelo `smollm2:135m` generó texto localmente,
-confirmando que el motor funciona en esta CPU sin conexión a la nube.
-
-**Mistral 7B.** `mistral:7b-instruct` (4.07 GiB en disco) no respondió
-dentro del límite de 300 segundos en dos corridas, contra
-aproximadamente 3.8 GiB de RAM disponible. Queda descartado en este
-hardware: un modelo que no despierta en cinco minutos no sirve como
-analizador bajo demanda.
-
-**Qwen 1.5B.** `qwen2.5:1.5b` (0.92 GiB en disco) completó la prueba con
-FIN OK en dos corridas: carga entre 4.4 y 14.4 segundos, generación entre
-2.62 y 2.67 tokens por segundo, descarga del modelo verificada al
-terminar (`keep_alive=0`) y sin crecimiento de swap durante la prueba.
-
-**Decisión.** `qwen2.5:1.5b` queda como candidato a CypherX-Analyzer
-local bajo demanda, limitado a análisis corto. Las reglas de CypherX
-siguen siendo la autoridad: el modelo actúa como segunda opinión, nunca
-decide solo. No será un modelo residente ni un chat fluido; despierta
-cuando se le pide, opina en pocas líneas y se descarga. Su integración
-corresponde a una fase posterior y no bloquea la beta.
-
-Con esta prueba queda validado que BigShadow Labs puede ejecutar pruebas
-locales reales en su hardware actual, sin enviar datos fuera del equipo.
-
 <!-- cierre-docs-2026-12-20 -->
 ## 2026-12-20 — KERNEL: de pantalla de extras a núcleo del aplicativo [VALIDADO]
 
@@ -82,6 +41,46 @@ usuario) y confirmación de salida probada. Cierre del operador: alfa
 cerrado, todo respondiendo como debe. Lo siguiente es la Fase 1 del
 roadmap beta, salud de la manada y SMART, con sus decisiones aún abiertas
 (umbrales, tarjeta solo con atención o siempre, modo de lectura SMART).
+
+### 2026-12-18 — Prueba de modelo local (Ollama) [VALIDADO]
+
+Se validó la ejecución de modelos de lenguaje locales en el equipo de
+desarrollo de BigShadow Labs (Intel Core 2 Quad Q9400, 4.81 GiB de RAM,
+Debian 13), con el objetivo de determinar si CypherX puede contar con un
+analizador local bajo demanda sin depender de la nube.
+
+**Diagnóstico inicial.** La instalación de Ollama en Debian estaba
+incompleta: el servidor respondía y descargaba modelos, pero faltaba el
+binario `llama-server`, que es el motor que ejecuta el modelo. La
+configuración completa se había realizado antes en Kali. Se corrigió con
+la reinstalación oficial completa de Ollama, conservando los modelos ya
+descargados. Tras reiniciar el equipo se validó que el servicio arranca
+solo, los modelos son visibles y el uso de swap parte de cero, sin
+dependencias rotas.
+
+**Prueba de humo.** El modelo `smollm2:135m` generó texto localmente,
+confirmando que el motor funciona en esta CPU sin conexión a la nube.
+
+**Mistral 7B.** `mistral:7b-instruct` (4.07 GiB en disco) no respondió
+dentro del límite de 300 segundos en dos corridas, contra
+aproximadamente 3.8 GiB de RAM disponible. Queda descartado en este
+hardware: un modelo que no despierta en cinco minutos no sirve como
+analizador bajo demanda.
+
+**Qwen 1.5B.** `qwen2.5:1.5b` (0.92 GiB en disco) completó la prueba con
+FIN OK en dos corridas: carga entre 4.4 y 14.4 segundos, generación entre
+2.62 y 2.67 tokens por segundo, descarga del modelo verificada al
+terminar (`keep_alive=0`) y sin crecimiento de swap durante la prueba.
+
+**Decisión.** `qwen2.5:1.5b` queda como candidato a CypherX-Analyzer
+local bajo demanda, limitado a análisis corto. Las reglas de CypherX
+siguen siendo la autoridad: el modelo actúa como segunda opinión, nunca
+decide solo. No será un modelo residente ni un chat fluido; despierta
+cuando se le pide, opina en pocas líneas y se descarga. Su integración
+corresponde a una fase posterior y no bloquea la beta.
+
+Con esta prueba queda validado que BigShadow Labs puede ejecutar pruebas
+locales reales en su hardware actual, sin enviar datos fuera del equipo.
 
 ## Changelog
 
