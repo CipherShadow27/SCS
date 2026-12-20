@@ -11,7 +11,8 @@
 # tiempo de cada línea, nunca por orden alfabético del nombre.
 import ast
 import re
-from datetime import datetime, timedelta
+import sqlite3  # LOGS-ROLES-V1
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 NIVELES = ("debug", "info", "warn", "error")
@@ -160,7 +161,9 @@ def _lineas_finales(ruta, max_bytes=262144, max_lineas=400):
 
 def estado_logger(raiz=None, nivel_minimo="info",
                   silencio_produccion=False, max_lineas=120, ahora=None,
-                  categoria="todas"):
+                  categoria="todas", usuario=None, alcance="total"):
+    # LOGS-ROLES-V1: FIXER alcance total; RUNNER/GHOST propio;
+    # sin alcance (VIGÍA) no se lee ningún registro.
     """Eventos recientes reales, mezclados en orden cronológico.
 
     Selecciona los archivos por modificación más reciente (no por
@@ -173,13 +176,14 @@ def estado_logger(raiz=None, nivel_minimo="info",
     if silencio_produccion:
         minimo = max(minimo, _PESO["warn"])
     conteos = {nivel: 0 for nivel in NIVELES}
+    if alcance is None:
+        return {"texto": "Registro de eventos · Requiere RUNNER.",
+                "conteos": conteos, "fuente": None, "modificado": None,
+                "vigente": False, "archivos": []}
     carpeta = raiz / "logs"
     base = {"texto": "", "conteos": conteos, "fuente": None,
             "modificado": None, "vigente": False, "archivos": []}
-    if not carpeta.is_dir():
-        base["texto"] = ("Sin carpeta de registros todavía. "
-                         "NO VALIDADO: no hay registro vigente.")
-        return base
+    # Sin carpeta logs/ aún puede haber audit_events en la BD.
     # Categorías v3.4: un archivo por categoría. "historial" = legacy
     # (auth/scs_audit/scs_system/asistente_*), solo lectura, nunca se
     # escribe en ellos. "todas" mezcla vigentes + historial.
@@ -197,13 +201,16 @@ def estado_logger(raiz=None, nivel_minimo="info",
                 candidatos.append((ruta.stat().st_mtime, ruta))
         except OSError:
             continue
-    if not candidatos:
-        base["texto"] = ("Sin archivos de registro todavía. "
-                         "NO VALIDADO: no hay registro vigente.")
-        return base
-    # Más recientes primero; se leen hasta 12 para no cargar de más.
+    # LOGS-ROLES-V1: las categorías vigentes SIEMPRE entran primero.
+    # Antes el corte de 12 por mtime dejaba fuera accesos/roles/etc.
+    # cuando había muchos diarios legacy tocados recientemente.
     candidatos.sort(key=lambda par: par[0], reverse=True)
-    seleccionados = candidatos[:12]
+    vigentes = [p for p in candidatos if p[1].name in _vigentes]
+    legacy = [p for p in candidatos if p[1].name not in _vigentes]
+    seleccionados = (vigentes + legacy)[:12] if categoria == "todas" \
+        else candidatos[:12]
+    if not seleccionados and categoria not in ("historial",):
+        seleccionados = []  # puede haber solo audit_events en BD
     eventos = []
     errores = []
     for orden_archivo, (mtime, ruta) in enumerate(seleccionados):
@@ -219,6 +226,71 @@ def estado_logger(raiz=None, nivel_minimo="info",
             fecha = _fecha_linea(linea, ruta, modificado)
             eventos.append((fecha, mtime, -orden_archivo, indice,
                             ruta.name, linea.strip()))
+    # LOGS-ROLES-V1: audit_events (BD roles) como fuente real,
+    # sin duplicar la línea ya escrita en logs/<categoria>.log.
+    if categoria in ("todas", "roles", "accesos"):
+        bd = raiz / "db" / "scs.db"
+        if bd.is_file():
+            try:
+                con = sqlite3.connect(f"file:{bd}?mode=ro", uri=True)
+                try:
+                    filas = con.execute(
+                        "SELECT ts, username, category, event, result,"
+                        " detail FROM audit_events ORDER BY id DESC"
+                        " LIMIT 200").fetchall()
+                finally:
+                    con.close()
+                for ts, user, cat, ev, res, det in filas:
+                    if categoria != "todas" and cat != categoria:
+                        continue
+                    try:
+                        fecha = datetime.fromisoformat(
+                            str(ts).replace("Z", "+00:00"))
+                        if fecha.tzinfo is not None:
+                            fecha = fecha.astimezone().replace(tzinfo=None)
+                    except ValueError:
+                        continue
+                    def _es_dup(f, l):
+                        if not (cat in l and f"usuario={user}" in l
+                                and ev in l):
+                            return False
+                        m = re.search(r"([+-])(\d{2}):(\d{2})", l)
+                        f_utc = f
+                        if m:
+                            delta = timedelta(hours=int(m.group(2)),
+                                              minutes=int(m.group(3)))
+                            f_utc = f - delta if m.group(1) == "+"                                 else f + delta
+                        fecha_utc = fecha
+                        try:
+                            fecha_utc = datetime.fromisoformat(
+                                str(ts).replace("Z", "+00:00"))
+                            if fecha_utc.tzinfo is not None:
+                                fecha_utc = fecha_utc.astimezone(
+                                    timezone.utc).replace(tzinfo=None)
+                        except ValueError:
+                            pass
+                        return abs((fecha_utc - f_utc).total_seconds()) <= 180
+                    duplicado = any(_es_dup(f, l)
+                                    for f, _m, _o, _i, _n, l in eventos)
+                    if duplicado:
+                        continue
+                    linea = (f"{fecha:%Y-%m-%dT%H:%M:%S} | INFO | {cat} | "
+                             f"{ev} | usuario={user or '-'} | "
+                             f"resultado={res or '-'} | "
+                             f"detalle={det or '-'}")
+                    eventos.append((fecha, fecha.timestamp(), 1, 0,
+                                    "audit_events", linea))
+            except Exception:
+                errores.append("audit_events")
+    if alcance == "propio" and usuario:
+        eventos = [e for e in eventos
+                   if f"usuario={usuario}" in e[5]
+                   or f"usuario={usuario} " in e[5]
+                   or f"usuario={usuario} via" in e[5]]
+    if not eventos and not seleccionados:
+        base["texto"] = ("Sin archivos de registro todavía. "
+                         "NO VALIDADO: no hay registro vigente.")
+        return base
     eventos.sort(key=lambda e: (e[0], e[1], e[2], e[3]))
     recientes = eventos[-400:]
     visibles = []
@@ -227,8 +299,12 @@ def estado_logger(raiz=None, nivel_minimo="info",
         conteos[nivel] += 1
         if _PESO[nivel] >= minimo:
             visibles.append(f"[{nivel}] {linea}")
-    mtime_reciente, ruta_reciente = seleccionados[0]
-    modificado_reciente = datetime.fromtimestamp(mtime_reciente)
+    if seleccionados:
+        mtime_reciente, ruta_reciente = seleccionados[0]
+        modificado_reciente = datetime.fromtimestamp(mtime_reciente)
+    else:
+        modificado_reciente = eventos[-1][0] if eventos else ahora
+        ruta_reciente = Path("audit_events")
     vigente = (ahora - modificado_reciente) <= VENTANA_VIGENTE
     base.update({
         "fuente": ruta_reciente.name,
@@ -246,6 +322,12 @@ def estado_logger(raiz=None, nivel_minimo="info",
         encabezado += (" NO VALIDADO al leer: " + ", ".join(errores) + ".")
     if visibles:
         cuerpo = "\n".join(visibles[-max_lineas:])
+    elif any(conteos.values()):
+        cuerpo = ("Hay eventos reales, pero el filtro de nivel"
+                  + (" y el silencio en producción" if silencio_produccion
+                     else "")
+                  + f" los oculta. Conteos: {conteos}. "
+                    "Baja el nivel mínimo o desactiva el silencio.")
     else:
         cuerpo = f"Sin eventos en el nivel elegido. Conteos: {conteos}."
     base["texto"] = encabezado + "\n" + cuerpo

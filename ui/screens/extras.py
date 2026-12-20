@@ -725,8 +725,10 @@ class ExtrasFrame(ctk.CTkFrame):
     def _tarjeta_usuarios(self, cuerpo):
         tarjeta = self._tarjeta(
             cuerpo, "Manada / Usuarios",
-            "FIXER administra · RUNNER opera · VIGÍA observa y chatea · "
-            "GHOST laboratorio. Cada cambio queda auditado.")
+            "Administra la identidad, los roles y los permisos de la "
+            "manada. FIXER administra · RUNNER opera · VIGÍA observa "
+            "y chatea · GHOST accede al laboratorio. Cada cambio "
+            "queda auditado.")  # LOGS-ROLES-V1
         if not _permiso("users.manage"):
             self._texto(tarjeta, "Administrar usuarios · Requiere FIXER",
                         color=GRIS)
@@ -760,14 +762,15 @@ class ExtrasFrame(ctk.CTkFrame):
             command=lambda: self._accion_usuario("crear")).pack(
             side="left", padx=(0, 8))
         ctk.CTkButton(
-            fila2, text="Crear usuarios de prueba", width=220,
+            fila2, text="Crear cuentas de la Trinity", width=220,
             fg_color="transparent", border_width=1, border_color=MORADO,
             text_color=MORADO,
             command=lambda: self._accion_usuario("prueba")).pack(side="left")
         self._texto(
             tarjeta,
-            "Prueba: primex=RUNNER · xentix=VIGÍA · cypherx=GHOST, "
-            "contraseñas temporales de un solo uso, cambio forzado.",
+            "Cuentas de la Trinity: primex (RUNNER), xentix (VIGÍA) "
+            "y cypherx (GHOST), con contraseña temporal de un solo "
+            "uso y cambio obligatorio al primer acceso.",
             color=GRIS, tamano=10)
         try:
             usuarios = _auth().listar_usuarios(_sesion.usuario())
@@ -1692,22 +1695,31 @@ class ExtrasFrame(ctk.CTkFrame):
 
     def _refrescar_sistema(self):
         token = self._token_sistema
+        # LOGS-ROLES-V1: variables Tk solo en hilo principal.
         nivel = getattr(self, "logger_nivel_var", None)
         nivel = nivel.get() if nivel else "info"
         silencio = getattr(self, "logger_silencio_var", None)
         silencio = bool(silencio.get()) if silencio else False
+        _cat_var = getattr(self, "logger_categoria_var", None)
+        categoria = _cat_var.get() if _cat_var else "todas"
+        _alc = _alcance("audit.view")
+        _yo = (_sesion.usuario() if _sesion else None)
         def hilo():
             datos = _sis.datos_sistema(_raiz(), self._base_trafico) \
                 if _sis else {}
-            if _salud:
-                modulos = _salud.telemetria_modulos(_raiz())
-                categoria = getattr(self, "logger_categoria_var", None)
-                categoria = categoria.get() if categoria else "todas"
-                estado_log = _salud.estado_logger(
-                    _raiz(), nivel, silencio, categoria=categoria)
-                logs, conteos = estado_log["texto"], estado_log["conteos"]
-            else:
-                modulos, logs, conteos = [], "NO VALIDADO", {}
+            try:
+                if _salud:
+                    modulos = _salud.telemetria_modulos(_raiz())
+                    estado_log = _salud.estado_logger(
+                        _raiz(), nivel, silencio, categoria=categoria,
+                        usuario=_yo, alcance=_alc)
+                    logs, conteos = (estado_log["texto"],
+                                     estado_log["conteos"])
+                else:
+                    modulos, logs, conteos = [], "NO VALIDADO", {}
+            except Exception as error:
+                modulos, conteos = [], {}
+                logs = f"NO VALIDADO: no se pudo leer el registro ({error})."
             cache = _kcfg.estado_cache(_raiz()) if _kcfg else "NO VALIDADO"
             def pintar():
                 if token != self._token_sistema \
@@ -1720,17 +1732,9 @@ class ExtrasFrame(ctk.CTkFrame):
                 lineas.append(f"Caché: {cache}")
                 self.lbl_telemetria.configure(text="\n".join(lineas))
                 self._pintar_datos()
-                if not hasattr(self, "txt_logs"):
+                if not hasattr(self, "txt_logs") \
+                        or not self.txt_logs.winfo_exists():
                     return
-                if _alcance("audit.view") == "propio":
-                    _yo = (_sesion.usuario() if _sesion else "") or ""
-                    _lineas = logs.splitlines()
-                    logs = "\n".join(
-                        [_lineas[0]] + [
-                            l for l in _lineas[1:]
-                            if f"usuario={_yo}" in l
-                            or f"usuario={_yo} " in l]) \
-                        if _lineas else logs
                 self.txt_logs.configure(state="normal")
                 self.txt_logs.delete("0.0", "end")
                 self.txt_logs.insert("0.0", logs)
