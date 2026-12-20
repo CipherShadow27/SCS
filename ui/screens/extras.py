@@ -800,25 +800,43 @@ class ExtrasFrame(ctk.CTkFrame):
                     ("Restablecer", "restablecer"),
                     ("Recuperación", "recuperacion"),
                     ("Eliminar", "eliminar")]:
-                ctk.CTkButton(
+                boton_u = ctk.CTkButton(
                     fila_u, text=etiqueta, width=92,
                     fg_color="transparent", border_width=1,
                     border_color=ROJO if accion == "eliminar" else GRIS,
-                    text_color=ROJO if accion == "eliminar" else "white",
-                    command=lambda a=accion, n=nombre, m=menu:
-                        self._accion_usuario(a, n, m.get())).pack(
-                    side="left", padx=(0, 4))
+                    text_color=ROJO if accion == "eliminar" else "white")
+                boton_u.configure(
+                    command=lambda a=accion, n=nombre, m=menu, b=boton_u:
+                        self._accion_usuario(a, n, m.get(), boton=b))
+                boton_u.pack(side="left", padx=(0, 4))
         ctk.CTkLabel(tarjeta, text="", height=2).pack()
 
-    def _accion_usuario(self, accion, nombre=None, rol_ui=None):
-        """Dos clics para confirmar; auditoría la hace auth_manager."""
+    def _accion_usuario(self, accion, nombre=None, rol_ui=None,
+                        boton=None):
+        """Dos clics para confirmar; auditoría la hace auth_manager.
+
+        ELIMINAR-USUARIO-V1: en Eliminar el propio botón pasa a
+        «Confirmar» para que la confirmación se vea en la fila.
+        """
         actor = _sesion.usuario() if _sesion else None
         clave = (accion, nombre)
         if self._confirmacion_usuario != clave:
             self._confirmacion_usuario = clave
-            self.lbl_usuarios.configure(
-                text="Pulsa otra vez el mismo botón para confirmar: "
-                     f"{accion} {nombre or ''}".strip(), text_color=ROJO)
+            if accion == "eliminar" and boton is not None:
+                try:
+                    boton.configure(text="Confirmar", fg_color=ROJO,
+                                    text_color="black")
+                except Exception:
+                    pass
+                self.lbl_usuarios.configure(
+                    text=f"Pulsa «Confirmar» en la fila de {nombre} "
+                         "para eliminarlo definitivamente.",
+                    text_color=ROJO)
+            else:
+                self.lbl_usuarios.configure(
+                    text="Pulsa otra vez el mismo botón para confirmar: "
+                         f"{accion} {nombre or ''}".strip(),
+                    text_color=ROJO)
             return
         self._confirmacion_usuario = None
         mapa = {"FIXER": "admin", "RUNNER": "operator",
@@ -884,8 +902,17 @@ class ExtrasFrame(ctk.CTkFrame):
                          f"(una sola vez): {codigo}", text_color=VERDE)
                 return
             elif accion == "eliminar":
+                if nombre == actor:
+                    raise ValueError(
+                        "No puedes eliminar tu propia cuenta "
+                        "(sesión activa).")
                 auth.eliminar_usuario(actor, nombre)
-                mensaje = f"{nombre} eliminado."
+                restantes = {u.get("username") for u in
+                             auth.listar_usuarios(actor)}
+                if nombre in restantes:
+                    raise ValueError(
+                        f"{nombre} sigue en la base; no se eliminó.")
+                mensaje = f"{nombre} eliminado definitivamente."
             else:
                 return
         except Exception as error:
