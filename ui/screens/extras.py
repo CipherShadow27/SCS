@@ -698,6 +698,15 @@ class ExtrasFrame(ctk.CTkFrame):
             state="normal" if _permiso("kernel.prefs") else "disabled",
             command=lambda v: self._guardar_pref(
                 "volver_segundo_plano", v)).pack(side="left")
+        self.fondo_var = ctk.BooleanVar(
+            value=bool(prefs.get("revision_diaria_opt_in")))
+        ctk.CTkSwitch(
+            tarjeta, text="Revision diaria ligera en segundo plano (opt-in, silencio si sano)",
+            variable=self.fondo_var,
+            state="normal" if _permiso("kernel.prefs") else "disabled",
+            command=lambda: self._guardar_pref(
+                "revision_diaria_opt_in", bool(self.fondo_var.get()))).pack(
+            anchor="w", padx=12, pady=2)  # IA-COLECTIVA-V2
         self._boton(tarjeta, "Minimizar a bandeja (beta)",
                     self._bandeja_beta, permiso="kernel.prefs",
                     requiere="RUNNER")

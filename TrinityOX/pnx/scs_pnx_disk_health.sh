@@ -76,15 +76,18 @@ auditar_discos_smart() {
         return 0
     fi
 
-    if ! command -v smartctl >/dev/null 2>&1; then
-        log_info "SMART: NO VALIDADO (smartmontools no instalado)."
-        PLAN+=("Instalar smartmontools para habilitar lectura de atributos SMART.")
+    # IA-COLECTIVA-V2: smartctl vive en /usr/sbin, fuera del PATH de usuario.
+    SMARTCTL=""; for _c in "$(command -v smartctl 2>/dev/null)" /usr/sbin/smartctl /sbin/smartctl /usr/bin/smartctl /bin/smartctl; do [ -n "$_c" ] && [ -x "$_c" ] && SMARTCTL="$_c" && break; done
+    if [[ -z "$SMARTCTL" ]]; then
+        log_info "SMART: NO VALIDADO (smartctl no encontrado en PATH ni /usr/sbin; verifica smartmontools)."
+        PLAN+=("Instalar smartmontools desde el repositorio oficial y repetir.")
         return 0
     fi
+    log_info "SMART: herramienta detectada en $SMARTCTL."
 
     for dev in $discos; do
         local salida_smart
-        salida_smart=$(smartctl -H -A "$dev" 2>&1 || true)
+        salida_smart=$("$SMARTCTL" -H -A "$dev" 2>&1 || true)
 
         # Caso 1: Sin privilegios de root para abrir /dev/sdX
         if echo "$salida_smart" | grep -qiE "Permission denied|Operation not permitted"; then

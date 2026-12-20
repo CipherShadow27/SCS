@@ -53,6 +53,7 @@ def redact(text):
         except Exception: return ip
         p=ip.split('.'); return f"{p[0]}.•••.•••.{p[-1]}"
     text=re.sub(r'\b(?:\d{1,3}\.){3}\d{1,3}\b',repl,str(text))
+    text=re.sub(r'\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b',lambda m: m.group(0).split(':')[0]+':•••:•••',text)  # IA-COLECTIVA-V2 IPv6
     text=re.sub(r'(?i)(token|password|passwd|secret|api[_-]?key)\s*[:=]\s*\S+',r'\1=[redactado]',text)
     return ''.join(c for c in text if ord(c)<=0xFFFF and ord(c)!=0xFE0F)
 

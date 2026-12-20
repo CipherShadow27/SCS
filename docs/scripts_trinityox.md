@@ -140,3 +140,10 @@ PNX presencia discreta y tarjeta dinamica; SMART sin smartmontools = NO VALIDADO
 XNX SURFACE/DNSWATCH/USBWARD; CPX KEYHOLDER/BEACONWATCH/AEGIS/ROOTWATCH/PURGEWATCH/SCOPEWARD.
 Laboratorio GHOST: COMMANDWARD/MINDWARD/LINKWARD/PAYLOADWARD/SURFACE LAB.
 Root solo FIXER; laboratorio GHOST/FIXER; VIGIA no ejecuta. Resumen PNX local, sin prompt crudo.
+
+## IA-COLECTIVA-V2
+Sensores XNX/CPX -> bus core/pnx_bridge.py evidencia redactada -> PNX plan/checklist.
+Catalogo visible por IA con descripcion corta; Pedir Plan a PrimeNodeX tras hallazgo.
+Briefing Genesis 3 lineas, chat defecto PNX, sidebar contigo, guardia intacta.
+Comandos /engaño /salud /plan /estado /malware /ayuda delegando; root nunca por chat.
+/engaño guarda contenido redactado local 600. Fondo diario opt-in un trabajo a la vez.

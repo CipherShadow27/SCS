@@ -93,8 +93,26 @@ def smart_devices(runner=subprocess.run):
         return []
 
 
+def resolver_herramienta(nombre):
+    """IA-COLECTIVA-V2: PATH + /usr/sbin etc. smartctl/chkrootkit no
+    estan en el PATH de usuario en Debian; no declarar no instalado."""
+    import os, shutil
+    ruta = shutil.which(nombre)
+    if ruta:
+        return ruta
+    for base in ("/usr/sbin", "/sbin", "/usr/bin", "/bin"):
+        candidata = os.path.join(base, nombre)
+        if os.path.isfile(candidata) and os.access(candidata, os.X_OK):
+            return candidata
+    return None
+
+
 def smart_full_command(device):
-    """Comando fijo pkexec+smartctl; device validado, sin shell."""
+    """Comando fijo pkexec+smartctl absoluto; device validado, sin shell."""
     if not device.startswith("/dev/") or not device[5:].replace("_", "").isalnum():
         return None
-    return ["pkexec", "smartctl", "-H", "-A", device]
+    pkexec = resolver_herramienta("pkexec")
+    smartctl = resolver_herramienta("smartctl")
+    if not pkexec or not smartctl:
+        return None
+    return [pkexec, smartctl, "-H", "-A", device]

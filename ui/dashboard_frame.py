@@ -868,7 +868,7 @@ class DashboardFrame(ctk.CTkFrame):
         """Chat por defecto con PNX, sin cambiar la guardia."""
         chat=getattr(self,"chat",None)
         if chat is not None:
-            chat.abrir("pnx", "")
+            chat.abrir("pnx", getattr(self,"_briefing_pnx",""))  # IA-COLECTIVA-V2 briefing Genesis
         else:
             self.show_ai_frame("pnx")
 
@@ -948,6 +948,20 @@ class DashboardFrame(ctk.CTkFrame):
             from core import pnx_health as _salud
             self._actualizar_presencia_pnx(data)
             mensaje = _salud.card_message(data)
+            # IA-COLECTIVA-V2 briefing PNX 3 lineas, sin tarjeta si limpio.
+            try:
+                from core import pnx_bridge as _bus
+                self._briefing_pnx="\n".join(_bus.briefing())
+                def _fondo():
+                    try:
+                        r=_bus.fondo_diario_si_toca()
+                        if r.get("estado")=="atencion" and getattr(self,"asistente",None) is not None:
+                            self.after(0,lambda: self.asistente.avisar(
+                                "fondo_diario","\n".join(r.get("briefing",[])),ia="pnx",
+                                accion=("Pedir Plan a PrimeNodeX",self._abrir_plan_pnx)))
+                    except Exception: pass
+                threading.Thread(target=_fondo,daemon=True).start()
+            except Exception: pass
         except Exception:
             mensaje = None
         if mensaje and getattr(self, "asistente", None) is not None:

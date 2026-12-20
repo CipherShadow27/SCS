@@ -229,6 +229,35 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.boton_smart.pack(side="left", padx=4)
         self.botones_salud.append(self.boton_smart)
 
+
+        # IA-COLECTIVA-V2 catalogo visible: botones claros, descripcion corta.
+        self.botones_catalogo=[]; self._ultimo_evento_colectivo=None
+        _fila_cat=ctk.CTkFrame(self,fg_color="transparent")
+        _fila_cat.grid(row=7,column=0,sticky="ew",padx=16,pady=(0,10))
+        ctk.CTkLabel(_fila_cat,text="Catalogo PNX · pulsa una revision:",
+            font=ctk.CTkFont(size=11,weight="bold"),text_color=self.color).pack(anchor="w")
+        try:
+            from core.pnx_bridge import catalogo as _catalogo_colectivo
+            _entradas=_catalogo_colectivo("pnx")
+        except Exception:
+            _entradas=[]
+        _sub=None
+        for _i,_e in enumerate(_entradas):
+            if _i%4==0:
+                _sub=ctk.CTkFrame(_fila_cat,fg_color="transparent"); _sub.pack(fill="x",pady=2)
+            _perm=_e[6]; _ok=_permiso(_perm)
+            _req="GHOST" if _perm=="lab.execute" else "RUNNER"
+            _b=ctk.CTkButton(_sub,text=(_e[2]+"\n"+_e[3]) if _ok else (_e[2]+"\nRequiere "+_req),
+                width=178,height=42,fg_color="transparent",border_width=1,
+                border_color=self.color,font=ctk.CTkFont(size=10),
+                state="normal" if _ok else "disabled",
+                command=lambda k=_e[0]: self.ejecutar_catalogo(k))
+            _b.pack(side="left",padx=3); self.botones_catalogo.append(_b)
+        self.boton_plan_pnx=ctk.CTkButton(_fila_cat,
+            text="Pedir Plan a PrimeNodeX",fg_color="#4dff88",text_color="black",
+            font=ctk.CTkFont(size=12,weight="bold"),state="disabled",
+            command=self.pedir_plan_pnx)
+        self.boton_plan_pnx.pack(anchor="w",pady=(6,0))
         self.after(100, self._revisar_cola)
 
     def _actualizar_reloj(self):
@@ -361,15 +390,15 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         comandos = []
         if clave == "smart_full":
             import shutil as _shutil
-            if not _shutil.which("smartctl"):
-                self.cola.put(("log", "[..] SMART completo: NO VALIDADO (smartmontools no instalado)."))
+            if not _salud.resolver_herramienta("smartctl"):  # IA-COLECTIVA-V2 /usr/sbin
+                self.cola.put(("log", "[..] SMART completo: NO VALIDADO (smartctl no encontrado en PATH ni /usr/sbin; verifica smartmontools)."))
                 self.cola.put(("log", "--- PLAN PRIMENODEX ---"))
                 self.cola.put(("log", "PASO 1: Instalar smartmontools desde el repositorio oficial de Debian."))
                 self.cola.put(("log", "PASO 2: Repetir SMART completo como FIXER para leer atributos."))
                 self.cola.put(("log", "FIN: OK"))
                 self.cola.put(("salud_fin", "SMART NO VALIDADO: plan listo, sin alerta"))
                 return
-            if not _shutil.which("pkexec"):
+            if not _salud.resolver_herramienta("pkexec"):
                 self.cola.put(("log", "[..] SMART completo: NO VALIDADO (pkexec no disponible)."))
                 self.cola.put(("salud_fin", "SMART NO VALIDADO: falta pkexec"))
                 return
@@ -427,13 +456,65 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                        "PrimeNodeX dejó un plan de atención" if atencion
                        else "Salud de la manada en orden ✓"))
 
+
+    def ejecutar_catalogo(self, clave):
+        # IA-COLECTIVA-V2 un trabajo a la vez; hallazgo abre puente a PNX.
+        if self.ejecutando:
+            return
+        try:
+            from core.pnx_bridge import POR_CLAVE
+            _perm=POR_CLAVE[clave][6]
+        except Exception:
+            return
+        if not _permiso(_perm):
+            self._escribir("\n> Requiere "+("GHOST" if _perm=="lab.execute" else "RUNNER")+".\n")
+            return
+        if _perm=="lab.execute":
+            self._escribir("\n> Laboratorio GHOST: esta herramienta pide entrada y vive en KERNEL > UTIL_DECK modo experto. No se ejecuta sin dato autorizado.\n")
+            return
+        self.ejecutando=True
+        for b in getattr(self,"botones_catalogo",[]):
+            try: b.configure(state="disabled")
+            except Exception: pass
+        self.estado.configure(text="Analizando...",text_color="orange")
+        threading.Thread(target=self._hilo_catalogo,args=(clave,),daemon=True).start()
+
+    def _hilo_catalogo(self, clave):
+        try:
+            from core import pnx_bridge as _bus
+            ev=_bus.run_one(clave,emit=lambda linea: self.cola.put(("log",linea)))
+            self._ultimo_evento_colectivo=ev
+            if ev["estado"] in ("atencion","error","no_validado"):
+                self.cola.put(("plan_pnx","Atencion: Pedir Plan a PrimeNodeX"))
+            elif ev["estado"]=="ok":
+                self.cola.put(("fin","En orden: PrimeNodeX contigo"))
+            else:
+                self.cola.put(("fin","Revision terminada"))
+        except Exception as error:
+            self.cola.put(("error","NO VALIDADO: "+type(error).__name__))
+
+    def pedir_plan_pnx(self):
+        # Puente siempre tras hallazgo XNX/CPX; PNX checklist visible.
+        try:
+            from core import pnx_bridge as _bus
+            lineas=_bus.plan_pnx()
+        except Exception:
+            lineas=["PrimeNodeX contigo. Repite la revision para armar el plan."]
+        self._escribir("\n" + "\n".join(lineas) + "\n")
+        self.estado.configure(text="Plan PNX listo",text_color="green")
+
     def _revisar_cola(self):
         try:
             while True:
                 tipo, texto = self.cola.get_nowait()
-                if tipo in ("fin", "error", "salud_fin",
+                if tipo in ("fin", "error", "plan_pnx", "salud_fin",
                             "salud_atencion", "salud_error"):
                     self.ejecutando = False
+                    for _b in getattr(self,"botones_catalogo",[]):
+                        try: _b.configure(state="normal")
+                        except Exception: pass
+                    if tipo=="plan_pnx" and getattr(self,"boton_plan_pnx",None) is not None:
+                        self.boton_plan_pnx.configure(state="normal")
                     self.boton.configure(
                         state="normal" if _permiso("modules.run")
                         else "disabled",
