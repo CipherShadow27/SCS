@@ -818,7 +818,7 @@ class ExtrasFrame(ctk.CTkFrame):
             self._confirmacion_usuario = clave
             self.lbl_usuarios.configure(
                 text="Pulsa otra vez el mismo botón para confirmar: "
-                     f"{accion} {nombre or ''}".strip(), color=ROJO)
+                     f"{accion} {nombre or ''}".strip(), text_color=ROJO)
             return
         self._confirmacion_usuario = None
         mapa = {"FIXER": "admin", "RUNNER": "operator",
@@ -846,7 +846,7 @@ class ExtrasFrame(ctk.CTkFrame):
                 if existentes:
                     mensaje += " Ya existían sin tocar: " + ", ".join(
                         existentes)
-                self.lbl_usuarios.configure(text=mensaje, color=VERDE)
+                self.lbl_usuarios.configure(text=mensaje, text_color=VERDE)
                 return
             elif accion == "rol":
                 auth.establecer_roles(actor, nombre, [mapa[rol_ui]])
@@ -881,7 +881,7 @@ class ExtrasFrame(ctk.CTkFrame):
                     codigo = codigo.get("codigo_recuperacion", "")
                 self.lbl_usuarios.configure(
                     text=f"Código de recuperación de {nombre} "
-                         f"(una sola vez): {codigo}", color=VERDE)
+                         f"(una sola vez): {codigo}", text_color=VERDE)
                 return
             elif accion == "eliminar":
                 auth.eliminar_usuario(actor, nombre)
@@ -890,10 +890,10 @@ class ExtrasFrame(ctk.CTkFrame):
                 return
         except Exception as error:
             self.lbl_usuarios.configure(
-                text=f"NO VALIDADO: {error}", color=ROJO)
+                text=f"NO VALIDADO: {error}", text_color=ROJO)
             return
         self._mostrar_tab("general")
-        self.lbl_usuarios.configure(text=mensaje, color=VERDE)
+        self.lbl_usuarios.configure(text=mensaje, text_color=VERDE)
 
     def _ejemplo_formato(self):
         if _kcfg:
