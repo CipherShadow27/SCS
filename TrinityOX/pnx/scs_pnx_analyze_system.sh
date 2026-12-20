@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Name: scs_analizar_tostadora_primenodex.sh
+# Codename: TOASTER (función documentada en docs/scripts_trinityox.md)
+# Name: scs_pnx_analyze_system.sh
 # Description: PrimeNodeX analiza el sistema y deja un plan. Solo lectura.
 # Autor: CypherWolf / BigShadow Labs
-# Ruta: /bsl-sctx/SCS/TrinityOX/pnx/scs_analizar_tostadora_primenodex.sh
+# Ruta: TrinityOX/pnx/scs_pnx_analyze_system.sh
 #
 # PNX no vigila como XentinelX ni defiende como CypherX:
 # PNX es lógica, arquitectura y contacto con el usuario.
@@ -11,13 +12,15 @@
 # sin plan.
 #
 # Uso:
-#   scs_analizar_tostadora_primenodex.sh                análisis completo
-#   scs_analizar_tostadora_primenodex.sh discos         solo discos
-#   scs_analizar_tostadora_primenodex.sh actualizaciones
-#   scs_analizar_tostadora_primenodex.sh servicios
+#   scs_pnx_analyze_system.sh                análisis completo
+#   scs_pnx_analyze_system.sh discos         solo discos
+#   scs_pnx_analyze_system.sh actualizaciones
+#   scs_pnx_analyze_system.sh servicios
 # Todo es lectura: sin root, sin borrar, sin actualizar nada.
 
-LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -f "$LIB" ]]; then
     echo "[!!] No se encontró la librería: $LIB" >&2
     echo "FIN: ERROR"
@@ -26,10 +29,10 @@ fi
 # shellcheck disable=SC1090
 source "$LIB"
 
-MODO="${1:-estado}"
+MODO="${1:-status}"
 PLAN=()
 
-scs_header "PrimeNodeX" "scs_analizar_tostadora_primenodex.sh"
+scs_header "PrimeNodeX" "scs_pnx_analyze_system.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
 echo -e "        ║                               PrimeNodeX – Analizando la tostadora.             ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
@@ -118,13 +121,13 @@ estado() {
 }
 
 case "$MODO" in
-    estado)          estado ;;
-    discos)          analizar_discos; scs_fin_ok ;;
-    actualizaciones) analizar_actualizaciones; scs_fin_ok ;;
-    servicios)       analizar_servicios; scs_fin_ok ;;
+    status|estado)          estado ;;
+    disks|discos)          analizar_discos; scs_fin_ok ;;
+    updates|actualizaciones) analizar_actualizaciones; scs_fin_ok ;;
+    services|servicios)       analizar_servicios; scs_fin_ok ;;
     *)
         scs_warn "Modo no permitido: $MODO"
-        echo "      Modos: estado, discos, actualizaciones, servicios"
+        echo "      Modos: status, disks, updates, services"
         echo "FIN: ERROR"
         exit 2
         ;;

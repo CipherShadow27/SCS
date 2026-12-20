@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Archivo: scs_check_cpu_xentinelx.sh
+#  Archivo: scs_xnx_check_cpu.sh
 #  Descripción: parte modular de XentinelX para monitorear el CPU
 #  Autor: CypherWolf
 #  BigShadow Labs — proyecto SCS
-#  Ruta: SCS/TrinityOX/xnx/scs_check_cpu_xentinelx.sh
+#  Ruta: SCS/TrinityOX/xnx/scs_xnx_check_cpu.sh
 #
 #  Regla SCS: este script solo escribe en la terminal embebida.
 #  Nada de notify-send, GUI, clear ni read. El mensaje emergente
@@ -13,7 +13,9 @@
 # ============================================================
 
 # --- Librería del proyecto ---
-SCS_LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -r "$SCS_LIB" ]]; then
   echo "[!!] No se encontró la librería: $SCS_LIB" >&2
   echo "FIN: ERROR falta scs_lib.sh" >&2
@@ -24,7 +26,7 @@ fi
 source "$SCS_LIB"
 
 check_cpu_xentinelx() {
-  scs_header "XentinelX" "scs_check_cpu_xentinelx.sh"
+  scs_header "XentinelX" "scs_xnx_check_cpu.sh"
   echo -e "$MORA2        ╔══════════════════════════════════════════════════╗$NC"
   echo -e "$MORA2        ║                        💜 XentinelX, Analizando tus circuitos sweet 💜               ║$NC"
   echo -e "$MORA2        ╚══════════════════════════════════════════════════╝$NC"

@@ -56,7 +56,7 @@ SCS/
     ├── pnx/           Scripts de PrimeNodeX
     ├── xnx/           Scripts de XentinelX
     ├── cpx/           Scripts de CypherX
-    └── ext/           Herramientas
+    └── util_deck/           Herramientas
 ```
 
 ## Principios

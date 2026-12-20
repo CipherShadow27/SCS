@@ -10,8 +10,8 @@
 # @Description: Funciones generales (logs, colores, validación)
 # ============================================================
 
-source /bsl-sctx/SCS/TrinityOX/lib/common.sh
-source /bsl-sctx/SCS/TrinityOX/lib/security.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../TrinityOX/quarantine/lib/common.sh"
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../TrinityOX/quarantine/lib/security.sh"
 
 # --- FUNCIONES DE VALIDACIÓN ---
 # Aquí combinamos ambas validaciones para tener un control total

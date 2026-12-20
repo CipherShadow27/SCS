@@ -15,7 +15,8 @@
 # --- CONFIGURACIÓN DE RUTAS ---
 readonly BLACKLIST="/etc/cipherx_blacklist.txt"
 readonly ALLOWLIST="/etc/cipherx_allowlist.txt"
-readonly LOGFILE="/bsl-sctx/SCS/logs/scs_audit.log"
+SCS_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
+readonly LOGFILE="$SCS_ROOT/logs/scs_audit.log"
 readonly TOR_PORT=9050
 readonly PRIVOXY_PORT=8118
 readonly DNS_PORT=53

@@ -86,17 +86,17 @@ class CypherXFrame(ctk.CTkFrame):
     # Lectura: bash directo, sin root.
     # Acción: confirmación en esta pantalla + pkexec (ventana
     # gráfica de contraseña) + script + modo + --confirmar.
-    SCRIPTS = ["scs_phd_cypherx.sh"]
-    MODOS_LECTURA = ("estado", "analisis")
+    SCRIPTS = ["scs_cpx_guard.sh"]
+    MODOS_LECTURA = ("status", "analyze")
     MODOS_ACCION = {
-        "contencion": ("Contención", "Cierra todo el tráfico salvo loopback, Tor y DNS. Te quedas sin navegación normal."),
-        "actualizacion": ("Actualización", "Solo permite DNS, HTTP y HTTPS para actualizar el sistema."),
-        "antiscan": ("Antiscan", "Activa reglas contra escaneo de puertos y ping repetido."),
+        "lockdown": ("Contención", "Cierra todo el tráfico salvo loopback, Tor y DNS. Te quedas sin navegación normal."),
+        "patch": ("Actualización", "Solo permite DNS, HTTP y HTTPS para actualizar el sistema."),
+        "blackout": ("Antiscan", "Activa reglas contra escaneo de puertos y ping repetido."),
         "maltego": ("Maltego", "Permite DNS, HTTP, HTTPS y Tor para operar Maltego."),
         "ghost": ("Ghost", "Permite DNS, Tor, Privoxy, HTTP y HTTPS para navegación Ghost."),
-        "intrusos": ("Intrusos", "Busca IPs de tu blacklist conectadas y las banea en INPUT."),
-        "mac": ("Cambiar MAC", "Baja tu interfaz, cambia la MAC al azar y la vuelve a subir. La red se corta un momento."),
-        "desactivar": ("Desactivar", "Borra todas las reglas y deja el firewall abierto. Sin protección."),
+        "hunt": ("Intrusos", "Busca IPs de tu blacklist conectadas y las banea en INPUT."),
+        "mask": ("Cambiar MAC", "Baja tu interfaz, cambia la MAC al azar y la vuelve a subir. La red se corta un momento."),
+        "stand_down": ("Desactivar", "Borra todas las reglas y deja el firewall abierto. Sin protección."),
     }
 
     def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
@@ -142,7 +142,7 @@ class CypherXFrame(ctk.CTkFrame):
         fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
         fila_chips.pack(pady=(6, 2))
         ctk.CTkLabel(
-            fila_chips, text="SCRIPT: scs_phd_cypherx.sh · lectura + root",
+            fila_chips, text="SCRIPT: scs_cpx_guard.sh · lectura + root",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#ff6b60",
         ).pack(side="left", padx=8)
         ctk.CTkLabel(
@@ -211,7 +211,7 @@ class CypherXFrame(ctk.CTkFrame):
         # Modos de lectura del único script de CypherX.
         # Inicializar corre estado, como "Activar Protocolo BSL".
         self.botones_modo = []
-        for etiqueta, modo in [("Estado", "estado"), ("Análisis", "analisis")]:
+        for etiqueta, modo in [("Estado", "status"), ("Análisis", "analyze")]:
             b = ctk.CTkButton(
                 fila, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
@@ -293,12 +293,12 @@ class CypherXFrame(ctk.CTkFrame):
             pass
         self.after(70, self._animar_pulso)
 
-    def ejecutar(self, modo="estado"):
+    def ejecutar(self, modo="status"):
         if self.ejecutando:
             return
         self.ejecutando = True
         if modo not in self.MODOS_LECTURA:
-            modo = "estado"
+            modo = "status"
         self.boton.configure(state="disabled", text="Ejecutando...")
         for b in getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []):
             b.configure(state="disabled")
@@ -344,7 +344,7 @@ class CypherXFrame(ctk.CTkFrame):
         self._escribir("> Confirmado. Esperando ventana de contraseña de pkexec...\n")
         threading.Thread(target=self._hilo, args=(modo, True), daemon=True).start()
 
-    def _hilo(self, modo="estado", con_root=False):
+    def _hilo(self, modo="status", con_root=False):
         """Corre los scripts reales de Fase 1, en orden, en la terminal.
         Si un script no existe en la ruta de la tabla, no finge éxito:
         marca ERROR y sale la tarjeta de PrimeNodeX."""

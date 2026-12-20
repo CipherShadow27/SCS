@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Codename: DEEPWATCH (función documentada en docs/scripts_trinityox.md)
 """Sensor .onion XentinelX v3.1: solo lectura, con progreso y limites para no colgarse en SCS.
 
 Senales: Tor Browser residual tras cerrar, puerto Tor expuesto, proceso
@@ -21,7 +22,7 @@ NOTAS = {'.txt', '.md'}
 # Procesos conocidos que pueden hablar con Tor sin ser alerta.
 # Ojo: python3 a secas NO esta permitido; un script desconocido en Python
 # hablando al SOCKS es justo lo que hay que ver.
-CONOCIDOS = re.compile(r'\b(tor|firefox|privoxy|apt|apt-get|http|torbrowser)\b|scs_sensor|scs_analizar', re.I)
+CONOCIDOS = re.compile(r'\b(tor|firefox|privoxy|apt|apt-get|http|torbrowser)\b|scs_xnx_onion_sensor|scs_pnx_analyze_system', re.I)
 LIMITE_S = 60
 
 

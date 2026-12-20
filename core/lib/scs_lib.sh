@@ -3,8 +3,8 @@
 #  BIGSHADOW LABS — scs_lib.sh
 #  Librería general de bash del proyecto SCS, homologada
 #  para SCS_App. Todo lo del proyecto lleva prefijo scs_:
-#  scs_lib.sh, scs_ui_engine.sh, scs_visual.sh y los scripts
-#  scs_<nombre>_<ia>.sh en SCS/TrinityOX/<pnx|xnx|cpx>/.
+#  scs_lib.sh y los scripts scs_<action>.sh /
+#  scs_<ia>_<action>.sh en TrinityOX/.
 #
 #  Uso:  source /ruta/a/scs_lib.sh
 #
@@ -160,3 +160,79 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   echo "Uso: source ${0}" >&2
   exit 2
 fi
+
+# ============================================================
+#  BLOQUE ESTÁNDAR DE ADAPTACIÓN SCS_APP=1 (Copiar en scs_lib.sh)
+# ============================================================
+
+MODO_APP="${SCS_APP:-0}"
+
+# 1. Neutralizar colores ANSI si corre embebido en CustomTkinter
+if [[ "$MODO_APP" == "1" ]]; then
+    NC=""
+    VERDE=""
+    GREEN=""
+    ROJO=""
+    ROJO2=""
+    RED=""
+    AMARILLO=""
+    YELLOW=""
+    MORA=""
+    MORA2=""
+    MAGENTA=""
+    AZUL=""
+    CIAN=""
+    PNX=""
+    XNX=""
+    CPX=""
+fi
+
+# 2. Encabezado dual (Banner visual en terminal vs. Cabecera plana en App)
+scs_banner() {
+    local agente="$1"
+    local script_name="$2"
+    local titulo="$3"
+
+    if [[ "$MODO_APP" == "1" ]]; then
+        echo "=== $agente | $titulo ($script_name) ==="
+    else
+        scs_header "$agente" "$script_name"
+        echo "        ╔══════════════════════════════════════════════════╗"
+        echo "        ║  $titulo"
+        echo "        ╚══════════════════════════════════════════════════╝"
+        echo
+    fi
+}
+
+# 3. Funciones de impresión sin emojis en modo App
+scs_msg_info() {
+    if [[ "$MODO_APP" == "1" ]]; then
+        echo "[..] $1"
+    else
+        echo -e "      $1"
+    fi
+}
+
+scs_msg_ok() {
+    if [[ "$MODO_APP" == "1" ]]; then
+        echo "[OK] $1"
+    else
+        scs_ok "$1"
+    fi
+}
+
+scs_msg_warn() {
+    if [[ "$MODO_APP" == "1" ]]; then
+        echo "[!!] $1"
+    else
+        scs_warn "$1"
+    fi
+}
+
+scs_msg_err() {
+    if [[ "$MODO_APP" == "1" ]]; then
+        echo "[ERR] $1" >&2
+    else
+        scs_error "$1"
+    fi
+}

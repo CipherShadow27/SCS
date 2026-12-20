@@ -22,8 +22,8 @@ Regla para todo SCS, de aquí en adelante:
 
 Uso desde cualquier pantalla:
     from core.ejecutar_root import comando_pkexec, pkexec_disponible
-    comando = comando_pkexec(ruta_script, "contencion", "--confirmar")
-    # comando = ["pkexec", "bash", "/ruta/script.sh", "contencion", "--confirmar"]
+    comando = comando_pkexec(ruta_script, "lockdown", "--confirmar")
+    # comando = ["pkexec", "bash", "/ruta/script.sh", "lockdown", "--confirmar"]
 
 Códigos de salida de pkexec:
     126 = cancelaste la ventana de contraseña

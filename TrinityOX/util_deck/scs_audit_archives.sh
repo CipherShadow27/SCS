@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# BigShadow Labs | scs_auditar_comprimidos.sh
+# BigShadow Labs | scs_audit_archives.sh
 # Revisa los comprimidos viejos SIN abrirlos en el escritorio y SIN
 # llenar /tmp.
 #
@@ -13,12 +13,12 @@
 # nunca a /tmp.
 #
 # Uso:
-#   chmod +x scs_auditar_comprimidos.sh
-#   ./scs_auditar_comprimidos.sh
+#   chmod +x scs_audit_archives.sh
+#   ./scs_audit_archives.sh
 #       Solo audita. NO borra ni mueve nada.
-#   ./scs_auditar_comprimidos.sh /home /bsl-bkp
+#   ./scs_audit_archives.sh /home /bsl-bkp
 #       Audita solo esos directorios (si existen).
-#   ./scs_auditar_comprimidos.sh --mover-corruptos
+#   ./scs_audit_archives.sh --mover-corruptos
 #       Después de auditar, mueve SOLO los marcados CORRUPTO a
 #       ~/para-borrar/ (cuarentena, una semana antes de borrar).
 #       Nunca mueve los OK, ni los SIN-HERRAMIENTA, ni los que no
@@ -32,9 +32,11 @@
 # ============================================================================
 set -u
 set -o pipefail
-LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ -f "$LIB" ]]; then source "$LIB"; else echo "[!!] Sin librería SCS: $LIB" >&2; fi
-command -v scs_header >/dev/null && scs_header "Herramientas" "scs_auditar_comprimidos.sh"
+command -v scs_header >/dev/null && scs_header "Herramientas" "scs_audit_archives.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
 echo -e "        ║                    Auditoría de comprimidos, solo lectura.             ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
@@ -212,7 +214,7 @@ else
     {
     echo ""
     echo "No se movió nada. Para mover solo los CORRUPTO a ~/para-borrar, corre:"
-    echo "  ./scs_auditar_comprimidos.sh --mover-corruptos"
+    echo "  ./scs_audit_archives.sh --mover-corruptos"
     echo "Y en una semana, si nada te hizo falta, borras ~/para-borrar."
     } | tee -a "$SALIDA"
 fi

@@ -68,8 +68,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
     # Todo lectura, sin root: estado, discos, actualizaciones,
     # servicios. Inicializar corre estado, como "Analizar la
     # tostadora" de Génesis.
-    SCRIPTS = ["scs_analizar_tostadora_primenodex.sh"]
-    MODOS_LECTURA = ("estado", "discos", "actualizaciones", "servicios")
+    SCRIPTS = ["scs_pnx_analyze_system.sh"]
+    MODOS_LECTURA = ("status", "disks", "updates", "services")
 
     def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
@@ -114,7 +114,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
         fila_chips.pack(pady=(6, 2))
         ctk.CTkLabel(
-            fila_chips, text="SCRIPT: scs_analizar_tostadora_primenodex.sh · lectura",
+            fila_chips, text="SCRIPT: scs_pnx_analyze_system.sh · lectura",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#4dff88",
         ).pack(side="left", padx=8)
         ctk.CTkLabel(
@@ -183,7 +183,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         # Modos de lectura de PrimeNodeX. Inicializar corre
         # estado, como "Analizar la tostadora" de Génesis.
         self.botones_modo = []
-        for etiqueta, modo in [("Discos", "discos"), ("Actualizaciones", "actualizaciones"), ("Servicios", "servicios")]:
+        for etiqueta, modo in [("Discos", "disks"), ("Actualizaciones", "updates"), ("Servicios", "services")]:
             b = ctk.CTkButton(
                 fila, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
@@ -227,12 +227,12 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             pass
         self.after(70, self._animar_pulso)
 
-    def ejecutar(self, modo="estado"):
+    def ejecutar(self, modo="status"):
         if self.ejecutando:
             return
         self.ejecutando = True
         if modo not in self.MODOS_LECTURA:
-            modo = "estado"
+            modo = "status"
         self.boton.configure(state="disabled", text="Ejecutando...")
         for b in getattr(self, "botones_modo", []):
             b.configure(state="disabled")
@@ -241,7 +241,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self._escribir("\n> Inicializando PrimeNodeX...\n")
         threading.Thread(target=self._hilo, args=(modo,), daemon=True).start()
 
-    def _hilo(self, modo="estado"):
+    def _hilo(self, modo="status"):
         """Corre los scripts reales de Fase 1, en orden, en la terminal.
         Si un script no existe en la ruta de la tabla, no finge éxito:
         marca ERROR y sale la tarjeta de PrimeNodeX."""

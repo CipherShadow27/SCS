@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Verifica si una ISO o USB arranca en BIOS Legacy.
 # Autor: CypherWolf / BigShadow Labs
-# Ruta: /bsl-sctx/SCS/TrinityOX/ext/scs_legacy_check.sh
+# Ruta: TrinityOX/util_deck/scs_legacy_check.sh
 # Homologado para SCS: argumento, sin read, sin clear, sin GUI.
-LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -f "$LIB" ]]; then echo "[!!] No se encontró la librería: $LIB" >&2; echo "FIN: ERROR"; exit 3; fi
 source "$LIB"
 

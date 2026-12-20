@@ -9,9 +9,9 @@
 # @File:       cpx_shield.sh
 # @Description: Ejecuta reglas de hardening y firewall.
 # ============================================================
-source /bsl-sctx/SCS/TrinityOX/lib/common.sh
-source /bsl-sctx/SCS/TrinityOX/lib/network.sh
-source /bsl-sctx/SCS/TrinityOX/lib/security.sh
+source TrinityOX/quarantine/lib/common.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../lib/network.sh"  # inexistente: stub en cuarentena
+source TrinityOX/quarantine/lib/security.sh
 
 # Usamos las funciones
 check_root

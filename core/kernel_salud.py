@@ -3,7 +3,7 @@
 #
 # Fuentes reales de registro en SCS:
 # - logs/asistente_YYYY-MM-DD.log: sensor .onion (core/sensor_onion_tarjeta.py)
-# - logs/scs_audit.log: scripts TrinityOX (TrinityOX/lib/common.sh)
+# - logs/scs_audit.log: scripts TrinityOX (TrinityOX/quarantine/lib/common.sh)
 # - logs/auth.log y logs/scs_system.log: rutas declaradas en
 #   core/resource_manager.py; en el repo actual no hay un escritor activo
 #   para ellas, por lo que pueden contener solo historial antiguo.

@@ -11,8 +11,8 @@
 # ============================================================
 
 #Librerias
-source /bsl-sctx/SCS/TrinityOX/lib/common.sh
-source /bsl-sctx/SCS/TrinityOX/lib/security.sh
+source TrinityOX/quarantine/lib/common.sh
+source TrinityOX/quarantine/lib/security.sh
 
 #!/bin/bash
 # check.sh - Validación de Seguridad Inicial

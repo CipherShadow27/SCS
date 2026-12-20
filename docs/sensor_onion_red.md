@@ -21,7 +21,7 @@ Integrado en Génesis, bajo `SISTEMA // EN VIVO`, sin reiniciar la app:
 
 ## Sensor .onion
 
-`TrinityOX/xnx/scs_sensor_onion_xentinelx.py`, de solo lectura y sin root.
+`TrinityOX/xnx/scs_xnx_onion_sensor.py`, de solo lectura y sin root.
 Nació de mediciones reales en laboratorio (Tor con y sin VPN, puertos,
 captura de tráfico), no de teoría, y se validó en cinco estados sin falsas
 alarmas: sin Tor, Tor sin VPN, Tor con VPN, VPN sin Tor y tras cerrar Tor.

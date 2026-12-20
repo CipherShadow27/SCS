@@ -527,14 +527,12 @@ class Cerberus(ctk.CTkFrame):
         self.after(6000, self.start_bash_execution)
 
     def start_bash_execution(self):
-        from core.script_executor import ScriptExecutor
-        from core.resource_manager import Scripts
-
-        self._set_progreso(0.95, "EJECUTANDO: Core_Security.sh…")
-        self.update_console("SYSTEM: Executing Core_Security.sh...")
-
-        ScriptExecutor.run_script(Scripts.CORE_SECURITY, self.update_console)
-
+        # Sin stub de seguridad: Cerberus no finge una
+        # verificación que no corre. El sensor y los scripts
+        # reales se activan en Génesis/módulos.
+        self._set_progreso(0.95, "CATÁLOGO DE SCRIPTS LISTO")
+        self.update_console(
+            "SYSTEM: Catálogo TrinityOX listo (sin stub).")
         self.after(6500, self.finish_sequence)
 
     def finish_sequence(self):

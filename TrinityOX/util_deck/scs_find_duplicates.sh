@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# BigShadow Labs | scs_buscar_duplicados.sh
+# BigShadow Labs | scs_find_duplicates.sh
 # Busca archivos repetidos entre tus particiones SIN borrar nada.
 #
 # Por qué existe: tienes los mismos respaldos en casi todas las
@@ -17,12 +17,12 @@
 #      y mismo hash = duplicado real.
 #
 # Uso:
-#   chmod +x scs_buscar_duplicados.sh
-#   ./scs_buscar_duplicados.sh
+#   chmod +x scs_find_duplicates.sh
+#   ./scs_find_duplicates.sh
 #       Audita /home, /bsl-bkp, /bsl-sctx, /bsl-xeroz, /bsl-umbrall
 #       y /media (ahí cae CypherWolf cuando está conectado).
 #       Solo archivos de 1 MB o más: los chicos no liberan nada.
-#   ./scs_buscar_duplicados.sh /bsl-bkp /media
+#   ./scs_find_duplicates.sh /bsl-bkp /media
 #       Audita solo esos directorios (si existen).
 #
 # Reporte: ~/duplicados.txt (en /home, no en /tmp) y también en
@@ -38,9 +38,11 @@
 # ============================================================================
 set -u
 set -o pipefail
-LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ -f "$LIB" ]]; then source "$LIB"; else echo "[!!] Sin librería SCS: $LIB" >&2; fi
-command -v scs_header >/dev/null && scs_header "Herramientas" "scs_buscar_duplicados.sh"
+command -v scs_header >/dev/null && scs_header "Herramientas" "scs_find_duplicates.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
 echo -e "        ║                 Duplicados entre particiones, solo lectura.           ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"

@@ -78,23 +78,22 @@ HERRAMIENTAS_PUBLICAS = [
     ("scs_text2bin.sh", "Convierte texto a binario, para aprender cómo se guarda.", "No", "No"),
     ("scs_hex2ansi.sh", "Convierte colores hex a ANSI. Solo como apoyo de otros scripts.", "No", "No"),
     ("scs_legacy_check.sh", "Revisa si una ISO o USB arranca en modo Legacy o UEFI.", "No", "No"),
-    ("scs_auditar_comprimidos.sh", "Revisa comprimidos viejos y marca los corruptos, sin descomprimir.", "No", "No — solo audita"),
-    ("scs_buscar_duplicados.sh", "Busca archivos repetidos y cuánto espacio se liberaría.", "No", "No — solo audita"),
-    ("scs_shadow_usb_forge.sh", "Crea un USB booteable con una imagen ISO.", "Sí", "Sí — borra el USB, doble confirmación"),
-    ("scs_transfer.sh", "Comparte una carpeta por la red local en el puerto 8000.", "No", "No — en red compartida otros pueden verla"),
+    ("scs_audit_archives.sh", "Revisa comprimidos viejos y marca los corruptos, sin descomprimir.", "No", "No — solo audita"),
+    ("scs_find_duplicates.sh", "Busca archivos repetidos y cuánto espacio se liberaría.", "No", "No — solo audita"),
+    ("scs_usb_forge.sh", "Crea un USB booteable con una imagen ISO.", "Sí", "Sí — borra el USB, doble confirmación"),
+    ("scs_siphon.sh", "Comparte una carpeta por la red local en el puerto 8000.", "No", "No — en red compartida otros pueden verla"),
 ]
-HERRAMIENTAS_LARGAS = {"scs_auditar_comprimidos.sh", "scs_buscar_duplicados.sh"}
+HERRAMIENTAS_LARGAS = {"scs_audit_archives.sh", "scs_find_duplicates.sh"}
 HERRAMIENTAS_CONECTADAS = {
     "scs_text2bin.sh": ("Escribe un texto, ej. Hola", None),
     "scs_hex2ansi.sh": ("Color HEX, ej. #6300FF", None),
     "scs_legacy_check.sh": ("Ruta de la ISO", "iso"),
 }
 HERRAMIENTAS_AVANZADAS = [
-    ("ddns-cloudflare.sh", "Actualiza la IP en Cloudflare si hay dominio propio.", "No", "No"),
-    ("shadowgate.sh", "Abre una puerta de acceso. Revisar qué abre antes de usarlo.", "Sí", "No"),
-    ("scan_cypherx.sh", "Escanea puertos y servicios. Es de CypherX.", "Sí", "No"),
-    ("conx_cypherx.sh", "Contención de firewall. Es de CypherX.", "Sí", "Sí — puede cortar conexiones"),
-    ("phd_cypherx.sh", "Valida Tor, firewall y proxy. Es de CypherX.", "Sí", "No"),
+    ("scs_lab_ddns_update.sh", "Actualiza la IP en Cloudflare si hay dominio propio.", "No", "No"),
+    ("scs_lab_shadowgate.sh", "Abre una puerta de acceso. Revisar qué abre antes de usarlo.", "Sí", "No"),
+    ("scs_cpx_port_scan.sh", "Escanea puertos y servicios. Es de CypherX.", "Sí", "No"),
+    ("scs_cpx_lockdown.sh", "Contención de firewall. Es de CypherX.", "Sí", "Sí — puede cortar conexiones"),
 ]
 LABORATORIO = [
     ("CamHawk / CamPhish", "Estudio defensivo de ingeniería social con cámara: "
@@ -1066,20 +1065,20 @@ class ExtrasFrame(ctk.CTkFrame):
         ctk.CTkLabel(tarjeta, text=f"sudo: {sudo} · puede borrar: {borra}",
                      font=ctk.CTkFont(family="JetBrains Mono", size=10),
                      text_color=GRIS).pack(anchor="w", padx=10, pady=(0, 4))
-        if nombre == "scs_shadow_usb_forge.sh":
+        if nombre == "scs_usb_forge.sh":
             self._tarjeta_usbforge(tarjeta, color)
-        elif nombre == "scs_transfer.sh":
+        elif nombre == "scs_siphon.sh":
             fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
             fila.pack(fill="x", padx=10, pady=(0, 8))
-            for etiqueta, modo in [("Iniciar", "iniciar"),
-                                   ("Detener", "detener"),
-                                   ("Estado", "estado")]:
+            for etiqueta, modo in [("Iniciar", "start"),
+                                   ("Detener", "stop"),
+                                   ("Estado", "status")]:
                 ctk.CTkButton(fila, text=etiqueta, width=110,
                               fg_color="transparent", border_width=1,
-                              border_color=ROJO if modo == "iniciar" else color,
-                              text_color=ROJO if modo == "iniciar" else color,
+                              border_color=ROJO if modo == "start" else color,
+                              text_color=ROJO if modo == "start" else color,
                               command=lambda m=modo: self._ejecutar_simple(
-                                  "scs_transfer.sh", [m])).pack(
+                                  "scs_siphon.sh", [m])).pack(
                     side="left", padx=(0, 8))
         elif nombre in HERRAMIENTAS_LARGAS:
             ctk.CTkButton(tarjeta, text="Ejecutar auditoría (puede tardar)",
@@ -1128,7 +1127,7 @@ class ExtrasFrame(ctk.CTkFrame):
                       fg_color="transparent", border_width=1,
                       border_color=color, text_color=color,
                       command=lambda: self._ejecutar_simple(
-                          "scs_shadow_usb_forge.sh", ["listar"])).pack(
+                          "scs_usb_forge.sh", ["list"])).pack(
             side="left", padx=(0, 8))
         self._boton_grabar = ctk.CTkButton(
             fila, text="Grabar USB", width=130, fg_color="transparent",
@@ -1138,12 +1137,11 @@ class ExtrasFrame(ctk.CTkFrame):
         self._boton_grabar.pack(side="left")
 
     def _ruta_script(self, nombre):
-        for carpeta in ("ext", "cpx", "pnx", "xnx"):
+        for carpeta in ("util_deck", "lab", "cpx", "pnx", "xnx"):
             ruta = _raiz() / "TrinityOX" / carpeta / nombre
             if ruta.is_file():
                 return ruta
-        ruta = Path("/bsl-sctx/SCS/TrinityOX/ext") / nombre
-        return ruta if ruta.is_file() else None
+        return None
 
     def _grabar_usb(self, iso, disp):
         iso, disp = (iso or "").strip(), (disp or "").strip()
@@ -1160,14 +1158,14 @@ class ExtrasFrame(ctk.CTkFrame):
             return
         self._usb_confirmando = False
         self._boton_grabar.configure(text="Grabar USB")
-        ruta = self._ruta_script("scs_shadow_usb_forge.sh")
+        ruta = self._ruta_script("scs_usb_forge.sh")
         if ruta is None:
-            self._escribir_salida("> [!!] No encontrado: scs_shadow_usb_forge.sh\n",
+            self._escribir_salida("> [!!] No encontrado: scs_usb_forge.sh\n",
                                   limpiar=True)
             return
         self._escribir_salida("> Confirmado. Esperando pkexec...\n", limpiar=True)
         threading.Thread(target=self._hilo_proceso, args=(
-            ["pkexec", "bash", str(ruta), "grabar", iso, disp, "--confirmar"],),
+            ["pkexec", "bash", str(ruta), "write", iso, disp, "--confirmar"],),
             daemon=True).start()
 
     def _ejecutar_simple(self, nombre, args_extra):

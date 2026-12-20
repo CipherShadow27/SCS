@@ -17,15 +17,12 @@ Cómo funciona
 - Los scripts deben terminar solos: sin pedir nada por teclado
   y sin pedir contraseña de sudo. La terminal embebida solo
   muestra salida, no acepta entrada (stdin está cerrado).
-- Rutas: las de tus notas (Notes_CypherX, archivo completo recibido
-  2026-12-07), relativas a /bsl-sctx. Corregidas 2026-12-07 según
-  las líneas 238 y 250 de tus notas:
-  check_intrusions_xentinelx.sh (con "sions", no "intrusos") y
-  host_cente_cypherx.sh (sin la "r" final, no "host_centre").
-  Ya no hay rutas dudosas en Fase 1.
+- Rutas relativas a la raíz del repositorio; se resuelven
+  desde la ubicación de este archivo, sin rutas absolutas
+  de una máquina concreta.
 
 Chequeo antes de instalar en SCS (en Debian, en terminal):
-    cd /bsl-sctx/SCS
+    cd <raíz-del-repo-SCS>
     python3 core/scripts_fase1.py
 
 Te imprime EXISTE / FALTA por cada script, con la ruta buscada.
@@ -33,12 +30,12 @@ Si algo sale FALTA, dime la ruta correcta y lo corrijo aquí,
 antes de que la pantalla lo marque como error.
 
 Trinity con scripts reales (2026-12-11):
-  PRI: scs_analizar_tostadora_primenodex.sh (lectura, deja un plan)
-  XEN: scs_check_cpu / ram / intrusions_xentinelx.sh (lectura)
-  CYP: scs_phd_cypherx.sh, un solo script, estado/analisis en
+  PRI: scs_pnx_analyze_system.sh (lectura, deja un plan)
+  XEN: scs_xnx_check_cpu/ram/intrusions.sh (lectura)
+  CYP: scs_cpx_guard.sh, un solo script, status/analyze en
        lectura y acciones con confirmación UI + pkexec
 Fuera de Fase 1, a propósito:
-  - conx_cypherx.sh: ¿necesita sudo? Sin confirmar, no entra.
+  - scs_cpx_lockdown.sh: ¿necesita sudo? Sin confirmar, no entra.
   - send_alert_primenodex.sh: ¿solo imprime o abre ventana?
   - monitor_whats.py y xentinelx-core.py (en tus notas, líneas
     240-242): son `sudo python3`, no .sh de terminal, quedan
@@ -52,31 +49,29 @@ from pathlib import Path
 
 # Bases donde buscar las rutas relativas de la tabla.
 BASES = [
-    Path("/bsl-sctx"),
+    Path(__file__).resolve().parents[1],  # raíz del repo (core/ -> SCS/)
     Path.cwd(),
-    Path(__file__).resolve().parents[1],  # raíz del proyecto (core/ -> SCS/)
-    Path(__file__).resolve().parents[2],
 ]
 
-# (nombre, ruta relativa a /bsl-sctx, qué hace, ruta dudosa)
+# (nombre, ruta relativa a la raíz del repo, qué hace, dudosa)
 _FASE1 = {
     "pnx": [
         # PrimeNodeX no tenía scripts: era el menú de las otras
         # dos. Su script es analizar la tostadora y dejar un plan.
-        ("scs_analizar_tostadora_primenodex.sh",
-         "SCS/TrinityOX/pnx/scs_analizar_tostadora_primenodex.sh",
+        ("scs_pnx_analyze_system.sh",
+         "TrinityOX/pnx/scs_pnx_analyze_system.sh",
          "Analizar la tostadora: sistema, discos, actualizaciones, servicios y plan (lectura)", False),
     ],
     "xnx": [
         # Homologados 2026-12-11, prefijo scs_ del proyecto.
-        ("scs_check_cpu_xentinelx.sh",
-         "SCS/TrinityOX/xnx/scs_check_cpu_xentinelx.sh",
+        ("scs_xnx_check_cpu.sh",
+         "TrinityOX/xnx/scs_xnx_check_cpu.sh",
          "Checar CPU", False),
-        ("scs_check_ram_xentinelx.sh",
-         "SCS/TrinityOX/xnx/scs_check_ram_xentinelx.sh",
+        ("scs_xnx_check_ram.sh",
+         "TrinityOX/xnx/scs_xnx_check_ram.sh",
          "Checar RAM", False),
-        ("scs_check_intrusions_xentinelx.sh",
-         "SCS/TrinityOX/xnx/scs_check_intrusions_xentinelx.sh",
+        ("scs_xnx_check_intrusions.sh",
+         "TrinityOX/xnx/scs_xnx_check_intrusions.sh",
          "Analiza la red, intrusos", False),
     ],
     "cpx": [
@@ -84,8 +79,8 @@ _FASE1 = {
         # solo corren sus modos de lectura estado/analisis. Las
         # acciones piden root + --confirmar y quedan fuera hasta
         # decidir botones con pkexec o solo terminal.
-        ("scs_phd_cypherx.sh",
-         "SCS/TrinityOX/cpx/scs_phd_cypherx.sh",
+        ("scs_cpx_guard.sh",
+         "TrinityOX/cpx/scs_cpx_guard.sh",
          "Protocolo BSL: estado de TOR, Privoxy, firewall y red (lectura)", False),
     ],
 }

@@ -11,7 +11,7 @@
 # ============================================================
 
 #Librerias
-source /bsl-sctx/SCS/TrinityOX/lib/common.sh
+source TrinityOX/quarantine/lib/common.sh
 
 # --- SEGURIDAD Y VALIDACIÓN DE ENTORNO ---
 
@@ -37,7 +37,7 @@ fi
 # A futuro: cambiar el hardcode "ShadowUmbrall" por una lectura de archivo de DB
 # --- NUEVA FUNCIÓN DE VALIDACIÓN DINÁMICA ---
 validar_hostname() {
-    local db_file="/bsl-sctx/SCS/db/authorized_nodes.txt"
+    local db_file="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)/db/authorized_nodes.txt"
     local actual=$(hostname)
 
     notify-send "[💀 CypherX] Validando Nodo..." 2>/dev/null
@@ -80,7 +80,7 @@ validar_entorno() {
 }
 
 validar_usuario() {
-    local db_users="/bsl-sctx/SCS/db/user.db"
+    local db_users="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)/db/user.db"
     
     echo -e "${CYAN}=== AUTENTICACIÓN REQUERIDA ===${NC}"
     read -p "Usuario: " input_user

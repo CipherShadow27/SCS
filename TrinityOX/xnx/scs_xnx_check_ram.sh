@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Archivo:     scs_check_ram_xentinelx.sh
+#  Archivo:     scs_xnx_check_ram.sh
 #  Descripción: parte modular de XentinelX para monitorear la RAM
 #  Autor:       CypherWolf
 #  BigShadow Labs — proyecto SCS
-#  Ruta:        SCS/TrinityOX/xnx/scs_check_ram_xentinelx.sh
+#  Ruta:        SCS/TrinityOX/xnx/scs_xnx_check_ram.sh
 #  Regla SCS: solo terminal embebida, sin notify/GUI/clear/read.
 #  Salida: 0 ok, 1 error, 3 falta la librería.
 # ============================================================
 
-SCS_LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -r "$SCS_LIB" ]]; then
   echo "[!!] No se encontró la librería: $SCS_LIB" >&2
   echo "FIN: ERROR falta scs_lib.sh" >&2
@@ -19,7 +21,7 @@ fi
 source "$SCS_LIB"
 
 check_ram_xentinelx() {
-  scs_header "XentinelX" "scs_check_ram_xentinelx.sh"
+  scs_header "XentinelX" "scs_xnx_check_ram.sh"
   echo -e "$MORA2        ╔═══════════════════════════════════════════════════╗$NC"
   echo -e "$MORA2        ║                  🧠 XentinelX–Explorando tus recuerdos activos 🧠                  ║$NC"
   echo -e "$MORA2        ╚═══════════════════════════════════════════════════╝$NC"

@@ -12,7 +12,7 @@ Version: 0.1.0 Alpha "Genesis"
 """
 from pathlib import Path
 # ... Definición de la raíz del proyecto y activos ...
-# ... ROOT_DIR apunta a /bsl-sctx/SCS/ ...
+# ROOT_DIR es la raíz del repositorio (relativo a este archivo).
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ASSETS = ROOT_DIR / "assets"
 
@@ -61,12 +61,18 @@ class Logs:
       AUDIT = ROOT_DIR / "logs" / "scs_audit.log"
 
 class Scripts:
-# ... scripts de Bash que el motor de Python deba llamar ...
-      CORE_SECURITY = ROOT_DIR / "TrinityOX" / "lib" / "core_security.sh"
-      NET_MONITOR = ROOT_DIR / "TrinityOX" / "lib" / "net_monitor.sh"
-      PNX = ROOT_DIR / "TrinityOX" / "pnx" / ".sh"
-      XNX = ROOT_DIR / "TrinityOX" / "xnx" / ".sh"
-      CPX = ROOT_DIR / "TrinityOX" / "cpx" / ".sh"
+# Scripts activos (nomenclatura 2026-12-20). Los stubs
+# core_security/net_monitor viven en TrinityOX/quarantine/.
+      PNX_ANALYZE_SYSTEM = ROOT_DIR / "TrinityOX" / "pnx" / "scs_pnx_analyze_system.sh"
+      XNX_CHECK_CPU = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_check_cpu.sh"
+      XNX_CHECK_RAM = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_check_ram.sh"
+      XNX_CHECK_INTRUSIONS = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_check_intrusions.sh"
+      XNX_ONION_SENSOR = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_onion_sensor.py"
+      CPX_GUARD = ROOT_DIR / "TrinityOX" / "cpx" / "scs_cpx_guard.sh"
+      UTIL_DECK = ROOT_DIR / "TrinityOX" / "util_deck"
+      LAB = ROOT_DIR / "TrinityOX" / "lab"
+      USB_FORGE = UTIL_DECK / "scs_usb_forge.sh"
+      SIPHON = UTIL_DECK / "scs_siphon.sh"
 
 class Config:
 # ... Para futuros archivos de configuración estilo JSON o YAML ...

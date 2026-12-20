@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Name: scs_phd_cypherx.sh
+# Codename: PHD (función documentada en docs/scripts_trinityox.md)
+# Name: scs_cpx_guard.sh
 # Description: Contención de RED para OSINT y defensa. Baneando intentos de ataques de fuerza bruta
 # Autor: CypherWolf
 # BigShadow Labs
-# Ruta: /bsl-sctx/SCS/TrinityOX/cpx/scs_phd_cypherx.sh
+# Ruta: TrinityOX/cpx/scs_cpx_guard.sh
 #
 # Homologado para SCS, mismo diseño que XentinelX:
 # - Sin argumento: solo ESTADO, lectura. Seguro para la terminal
@@ -15,18 +16,20 @@
 #   El menú de CypherX serán botones en SCS, uno por modo.
 #
 # Uso:
-#   scs_phd_cypherx.sh                 estado (lectura)
-#   scs_phd_cypherx.sh analisis        análisis de amenazas (lectura)
-#   scs_phd_cypherx.sh contencion --confirmar
-#   scs_phd_cypherx.sh actualizacion --confirmar
-#   scs_phd_cypherx.sh antiscan --confirmar
-#   scs_phd_cypherx.sh maltego --confirmar
-#   scs_phd_cypherx.sh ghost --confirmar
-#   scs_phd_cypherx.sh intrusos --confirmar
-#   scs_phd_cypherx.sh mac --confirmar
-#   scs_phd_cypherx.sh desactivar --confirmar
+#   scs_cpx_guard.sh                 estado (lectura)
+#   scs_cpx_guard.sh analisis        análisis de amenazas (lectura)
+#   scs_cpx_guard.sh contencion --confirmar
+#   scs_cpx_guard.sh actualizacion --confirmar
+#   scs_cpx_guard.sh antiscan --confirmar
+#   scs_cpx_guard.sh maltego --confirmar
+#   scs_cpx_guard.sh ghost --confirmar
+#   scs_cpx_guard.sh intrusos --confirmar
+#   scs_cpx_guard.sh mac --confirmar
+#   scs_cpx_guard.sh desactivar --confirmar
 
-LIB="/bsl-sctx/SCS/core/lib/scs_lib.sh"
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -f "$LIB" ]]; then
     echo "[!!] No se encontró la librería: $LIB" >&2
     echo "FIN: ERROR"
@@ -35,11 +38,11 @@ fi
 # shellcheck disable=SC1090
 source "$LIB"
 
-MODO="${1:-estado}"
+MODO="${1:-status}"
 CONFIRMAR="${2:-}"
 ALERTA=0
 
-scs_header "CypherX" "scs_phd_cypherx.sh"
+scs_header "CypherX" "scs_cpx_guard.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
 echo -e "        ║                      CypherX – Protocolo BSL. Nodo en guardia.                ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
@@ -296,20 +299,20 @@ desactivar_todo() {
 }
 
 case "$MODO" in
-    estado)        estado ;;
-    analisis)      analisis ;;
-    contencion)    aplicar_contencion ;;
-    actualizacion) modo_actualizacion ;;
-    antiscan)      activar_antiscan ;;
+    status|estado)        estado ;;
+    analyze|analisis)      analisis ;;
+    lockdown|contencion)    aplicar_contencion ;;
+    patch|actualizacion) modo_actualizacion ;;
+    blackout|antiscan)      activar_antiscan ;;
     maltego)       modo_maltego ;;
     ghost)         modo_ghost ;;
-    intrusos)      detectar_y_banear ;;
-    mac)           spoof_mac ;;
-    desactivar)    desactivar_todo ;;
+    hunt|intrusos)      detectar_y_banear ;;
+    mask|mac)           spoof_mac ;;
+    stand_down|desactivar)    desactivar_todo ;;
     *)
         scs_warn "Modo no permitido: $MODO"
-        echo "      Modos: estado, analisis, contencion, actualizacion,"
-        echo "             antiscan, maltego, ghost, intrusos, mac, desactivar"
+        echo "      Modos: status, analyze, lockdown, patch,"
+        echo "             blackout, maltego, ghost, hunt, mask, stand_down"
         echo "FIN: ERROR"
         exit 2
         ;;

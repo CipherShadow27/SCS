@@ -64,7 +64,7 @@ class XentinelXFrame(ctk.CTkFrame):
     """Pantalla de XentinelX: visión / análisis de datos. Xentinel ve."""
 
     # Scripts reales de Fase 1 (ver core/scripts_fase1.py).
-    SCRIPTS = ["scs_check_cpu_xentinelx.sh", "scs_check_ram_xentinelx.sh", "scs_check_intrusions_xentinelx.sh"]
+    SCRIPTS = ["scs_xnx_check_cpu.sh", "scs_xnx_check_ram.sh", "scs_xnx_check_intrusions.sh"]
 
     def __init__(self, master, theme=None, show_frame_callback=None, asistente=None, **kwargs):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
@@ -179,9 +179,9 @@ class XentinelXFrame(ctk.CTkFrame):
         # Inicializar corre los 3 en orden, como el botón de Génesis.
         self.botones_script = []
         for etiqueta, nombre in [
-            ("CPU", "scs_check_cpu_xentinelx.sh"),
-            ("RAM", "scs_check_ram_xentinelx.sh"),
-            ("Intrusiones", "scs_check_intrusions_xentinelx.sh"),
+            ("CPU", "scs_xnx_check_cpu.sh"),
+            ("RAM", "scs_xnx_check_ram.sh"),
+            ("Intrusiones", "scs_xnx_check_intrusions.sh"),
         ]:
             b = ctk.CTkButton(
                 fila, text=etiqueta, fg_color="transparent",

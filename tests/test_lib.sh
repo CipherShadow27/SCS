@@ -3,7 +3,7 @@
 # Script para validar la integridad de la librería common.sh
 
 # Cargar la librería
-source TrinityOX/lib/common.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../TrinityOX/quarantine/lib/common.sh"
 
 # 1. Probar el header
 log_header
