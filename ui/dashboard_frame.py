@@ -871,6 +871,51 @@ class DashboardFrame(ctk.CTkFrame):
                      lambda k=clave: self.show_ai_frame(k, ejecutar=True))
                     if _permiso("modules.run") else None),
             sin_cooldown=True))
+        self._revisar_salud_manada()  # SALUD-MANADA-PNX-V1
+
+    def _revisar_salud_manada(self):
+        # salud genesis
+        if getattr(self, "_salud_manada_hecha", False):
+            return
+        self._salud_manada_hecha = True
+        if not _permiso("modules.run"):
+            return
+        self._salud_manada_resultado = None
+        def _hilo():
+            try:
+                from core import pnx_health as _salud
+                from core import registro_eventos as _reg
+                _reg.script("scs_pnx_plan_builder.py", "inicio", ia="pnx")
+                data = _salud.run_plan()
+                _reg.script("scs_pnx_plan_builder.py",
+                            "atencion" if data.get("atencion") else "fin",
+                            ia="pnx")
+                self._salud_manada_resultado = data
+            except Exception:
+                self._salud_manada_resultado = {"atencion": False}
+        threading.Thread(target=_hilo, daemon=True).start()
+        self.after(700, self._poll_salud_manada)
+
+    def _poll_salud_manada(self):
+        if not self.winfo_exists():
+            return
+        data = getattr(self, "_salud_manada_resultado", None)
+        if data is None:
+            self.after(700, self._poll_salud_manada)
+            return
+        try:
+            from core import pnx_health as _salud
+            mensaje = _salud.card_message(data)
+        except Exception:
+            mensaje = None
+        if mensaje and getattr(self, "asistente", None) is not None:
+            def _ver_plan():
+                self.show_ai_frame("pnx")
+                frame = self.ai_frames.get("pnx")
+                if frame is not None and hasattr(frame, "ejecutar_salud"):
+                    self.after(400, lambda: frame.ejecutar_salud("plan"))
+            self.asistente.avisar("salud_manada", mensaje, ia="pnx",
+                                  accion=("Ver plan", _ver_plan))
 
     def _actualizar_botones_sidebar(self, ai_name):
         """PNX/XNX/CPX deshabilitados en Génesis, habilitados

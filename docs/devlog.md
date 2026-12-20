@@ -204,3 +204,7 @@ locales reales en su hardware actual, sin enviar datos fuera del equipo.
 - TrinityOX definida como una mente con tres vistas y turnos de guardia.
   Laboratorio solo para administrador, con explicación visible para todos:
   enseñar sin ocultar nada.
+
+## 2026-12-20 — Salud de la manada
+
+PrimeNodeX gana presencia: discos/arranque/higiene solo lectura y plan consolidado. Bridge/guided audit quedan fuera por duplicar guardia/terminal.

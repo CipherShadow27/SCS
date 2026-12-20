@@ -151,3 +151,7 @@ entrada corresponde a trabajo probado por el usuario, no a planes.
   turnos de guardia y pantallas de módulo con terminal embebida.
 - Definiciones base: TrinityOX y sus roles, asistente no-chatbot, regla de
   riesgo de CypherX y filosofía de laboratorio solo para administrador.
+
+## 2026-12-20 — Salud de la manada PNX
+
+Chequeos PNX sin root, PLANWEAVER, tarjeta Génesis solo atención y SMART completo FIXER con pkexec.

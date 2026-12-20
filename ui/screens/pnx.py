@@ -214,6 +214,31 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
 
+        # SALUD-MANADA-PNX-V1: chequeos PNX sin root + SMART FIXER.
+        fila_salud = ctk.CTkFrame(self, fg_color="transparent")
+        fila_salud.grid(row=6, column=0, sticky="ew", padx=16, pady=(0, 14))
+        self.botones_salud = []
+        self._smart_confirmar = False
+        for etiqueta, clave in [("Salud de la manada", "plan"),
+                                ("Discos", "disk"), ("Arranque", "boot"),
+                                ("Higiene", "hygiene")]:
+            b = ctk.CTkButton(
+                fila_salud, text=etiqueta, fg_color="transparent",
+                border_width=1, border_color=self.color,
+                state="normal" if _permiso("modules.run") else "disabled",
+                command=lambda c=clave: self.ejecutar_salud(c))
+            b.pack(side="left", padx=4)
+            self.botones_salud.append(b)
+        self.boton_smart = ctk.CTkButton(
+            fila_salud,
+            text="SMART completo" if _permiso("scripts.root")
+            else "SMART · Requiere FIXER",
+            fg_color="transparent", border_width=1,
+            border_color=self.color,
+            state="normal" if _permiso("scripts.root") else "disabled",
+            command=lambda: self.ejecutar_salud("smart_full"))
+        self.boton_smart.pack(side="left", padx=4)
+        self.botones_salud.append(self.boton_smart)
 
         self.after(100, self._revisar_cola)
 
@@ -313,11 +338,99 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
 
+    def ejecutar_salud(self, clave):
+        # SALUD PNX
+        permiso = "scripts.root" if clave == "smart_full" else "modules.run"
+        if self.ejecutando or not _permiso(permiso):
+            return
+        if clave == "smart_full" and not self._smart_confirmar:
+            self._smart_confirmar = True
+            self.boton_smart.configure(text="Confirmar SMART (pkexec)")
+            self.estado.configure(
+                text="Pulsa otra vez: pedirá contraseña del sistema",
+                text_color="orange")
+            return
+        self._smart_confirmar = False
+        self.ejecutando = True
+        self.boton.configure(state="disabled", text="Ejecutando...")
+        for b in getattr(self, "botones_modo", []) + getattr(self, "botones_salud", []):
+            b.configure(state="disabled")
+        self.estado.configure(text="Ejecutando salud...", text_color="orange")
+        self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
+        self._escribir("\n> PrimeNodeX revisa la salud de la manada...\n")
+        threading.Thread(target=self._hilo_salud, args=(clave,),
+                         daemon=True).start()
+
+    def _hilo_salud(self, clave):
+        nombre = "smartctl" if clave == "smart_full" else clave
+        try:
+            from core import pnx_health as _salud
+            from core import registro_eventos as _reg
+        except Exception as error:
+            self.cola.put(("salud_error", f"NO VALIDADO: {error}"))
+            return
+        comandos = []
+        if clave == "smart_full":
+            for dev in _salud.smart_devices():
+                cmd = _salud.smart_full_command(dev)
+                if cmd:
+                    comandos.append((f"smartctl {dev}", cmd))
+            if not comandos:
+                self.cola.put(("salud_error",
+                               "SMART: NO VALIDADO (sin discos detectados)"))
+                return
+        else:
+            cmd = _salud.command_for(clave)
+            if not cmd or not Path(cmd[1]).is_file():
+                self.cola.put(("salud_error",
+                               f"NO VALIDADO: chequeo {clave} no encontrado"))
+                return
+            nombre = Path(cmd[1]).name
+            comandos = [(nombre, cmd)]
+        _reg.script(nombre, "inicio", ia="pnx")
+        atencion = False
+        try:
+            for etiqueta, comando in comandos:
+                self.cola.put(("log", f"> Ejecutando {etiqueta} ..."))
+                env = dict(os.environ, SCS_APP="1")
+                proc = subprocess.Popen(
+                    comando, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                    text=True, bufsize=1, env=env, start_new_session=True)
+                try:
+                    from core import procesos_scs as _proc
+                    _proc.registrar(proc, etiqueta, "pnx")
+                except Exception:
+                    pass
+                for linea in proc.stdout:
+                    self.cola.put(("log", linea.rstrip("\n")))
+                codigo = proc.wait(timeout=120)
+                if codigo == 2:
+                    atencion = True
+                elif codigo != 0:
+                    _reg.script(nombre, "error", f"codigo={codigo}", ia="pnx")
+                    self.cola.put(("salud_error",
+                                   f"{etiqueta} terminó con código {codigo}"))
+                    return
+        except subprocess.TimeoutExpired:
+            _reg.script(nombre, "error", "timeout", ia="pnx")
+            self.cola.put(("salud_error", "Salud de la manada: tiempo agotado"))
+            return
+        except Exception as error:
+            _reg.script(nombre, "error", type(error).__name__, ia="pnx")
+            self.cola.put(("salud_error", f"NO VALIDADO: {error}"))
+            return
+        _reg.script(nombre, "atencion" if atencion else "fin", ia="pnx")
+        self.cola.put(("salud_atencion" if atencion else "salud_fin",
+                       "PrimeNodeX dejó un plan de atención" if atencion
+                       else "Salud de la manada en orden ✓"))
+
     def _revisar_cola(self):
         try:
             while True:
                 tipo, texto = self.cola.get_nowait()
-                if tipo in ("fin", "error"):
+                if tipo in ("fin", "error", "salud_fin",
+                            "salud_atencion", "salud_error"):
                     self.ejecutando = False
                     self.boton.configure(
                         state="normal" if _permiso("modules.run")
@@ -328,12 +441,33 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                         b.configure(
                             state="normal" if _permiso("modules.run")
                             else "disabled")
+                    for b in getattr(self, "botones_salud", []):
+                        es_smart = b is getattr(self, "boton_smart", None)
+                        ok = _permiso("scripts.root" if es_smart
+                                      else "modules.run")
+                        b.configure(state="normal" if ok else "disabled")
+                    if getattr(self, "boton_smart", None) is not None:
+                        self.boton_smart.configure(
+                            text="SMART completo"
+                            if _permiso("scripts.root")
+                            else "SMART · Requiere FIXER")
+                    ok = tipo in ("fin", "salud_fin")
+                    atencion = tipo == "salud_atencion"
                     self.estado.configure(
-                        text=texto, text_color="green" if tipo == "fin" else "red")
+                        text=texto,
+                        text_color="green" if ok else
+                        ("orange" if atencion else "red"))
                     self.lbl_chip_estado.configure(
-                        text="● LISTO ✓" if tipo == "fin" else "● ERROR",
-                        text_color="green" if tipo == "fin" else "red")
-                    if tipo == "error":
+                        text="● LISTO ✓" if ok else
+                        ("● ATENCIÓN" if atencion else "● ERROR"),
+                        text_color="green" if ok else
+                        ("orange" if atencion else "red"))
+                    if atencion and getattr(self, "asistente", None) is not None:
+                        self.asistente.avisar(
+                            "salud_manada",
+                            "Salud de la manada: revisa el plan que te dejé.",
+                            ia="pnx")
+                    if tipo in ("error", "salud_error"):
                         self._avisar_error(
                             f"Eso falló, pero no es el fin del mundo. Te armo el plan.")
                 self._escribir(f"{texto}\n")
