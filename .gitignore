@@ -1,6 +1,7 @@
 # .gitignore para SCS_App / ShadowCore-Security
 
 # --- Python ---
+__init__.py
 __pycache__/
 *.py[cod]
 *$py.class
