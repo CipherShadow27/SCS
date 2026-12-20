@@ -252,15 +252,27 @@ def datos_sistema(raiz, base_trafico=None):
 
 
 def leer_logs(raiz, max_lineas=60):
-    carpeta = Path(raiz) / "logs"
-    if not carpeta.is_dir():
-        return "Sin carpeta logs/ todavía. NO VALIDADO."
-    textos = []
-    for ruta in sorted(carpeta.glob("*.log"))[-3:]:
+    """Registro vigente por modificación, nunca por nombre alfabético."""
+    try:
+        from core import kernel_salud
+        return kernel_salud.leer_logger(
+            raiz, "debug", False, max_lineas)[0]
+    except Exception:
+        carpeta = Path(raiz) / "logs"
+        if not carpeta.is_dir():
+            return "Sin carpeta de registros todavía. NO VALIDADO."
+        candidatos = []
+        for ruta in carpeta.glob("*.log"):
+            try:
+                candidatos.append((ruta.stat().st_mtime, ruta))
+            except OSError:
+                continue
+        if not candidatos:
+            return "Sin archivos de registro todavía. NO VALIDADO."
+        _mtime, ruta = max(candidatos, key=lambda par: par[0])
         try:
             lineas = ruta.read_text(
                 encoding="utf-8", errors="ignore").splitlines()[-max_lineas:]
-            textos.append(f"== {ruta.name} ==\n" + "\n".join(lineas))
         except OSError:
-            textos.append(f"== {ruta.name} ==\nNO VALIDADO: no se pudo leer.")
-    return "\n\n".join(textos) if textos else "Sin logs todavía en logs/."
+            return f"{ruta.name}: NO VALIDADO al leer."
+        return f"== {ruta.name} ==\n" + "\n".join(lineas)

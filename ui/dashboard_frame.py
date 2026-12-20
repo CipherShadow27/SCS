@@ -40,6 +40,7 @@ Author: CypherWolf
 import math
 import os
 import random
+import re
 import threading
 import tkinter as tk
 import urllib.request
@@ -703,7 +704,6 @@ class DashboardFrame(ctk.CTkFrame):
         self._ip_publica = "consultando…"
         self._ticker_texto = "TRINITYOX | SYSTEM ONLINE  ·  "
         self._ticker_pos = 0
-        threading.Thread(target=self._consultar_ip, daemon=True).start()
         self.after(150, self._desplazar_footer)
 
         self.show_ai_frame("trinity")
@@ -874,7 +874,7 @@ class DashboardFrame(ctk.CTkFrame):
                     pass
         try:
             self.lbl_pantalla.configure(
-                text=f"PANTALLA: {'GÉNESIS' if ai_name == 'trinity' else ai_name.upper()}")
+                text=f"PANTALLA: {dict(trinity='GÉNESIS', extras='KERNEL', settings='CONFIGURACIÓN').get(ai_name, ai_name.upper())}")
         except Exception:
             pass
 
@@ -999,7 +999,6 @@ class DashboardFrame(ctk.CTkFrame):
             "settings": "Configuración | BigShadow Labs",
         }
         texto = textos.get(ai_name, "System Ready | BigShadow Labs")
-        texto += f"  ·  IP PÚBLICA: {getattr(self, '_ip_publica', 'consultando…')}"
         texto += f"  ·  {getattr(self, '_nombre_turno', '')} {getattr(self, '_ia_turno', '').upper()} EN GUARDIA"
         try:
             if PhraseManager is not None:
@@ -1015,6 +1014,7 @@ class DashboardFrame(ctk.CTkFrame):
         except Exception:
             pass
         # Repetido, para que el desplazamiento sea continuo.
+        texto = re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "", texto)  # _ticker_sin_ip
         self._ticker_texto = (texto + "   ·   ") * 3
         self._ticker_pos = 0
 

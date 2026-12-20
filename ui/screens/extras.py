@@ -1,11 +1,12 @@
 # ui/screens/extras.py
-# KERNEL-V3-APLICADO — KERNEL v3 (una ventana, cinco pestañas).
+# KERNEL-V3.2-APLICADO — KERNEL v3.2 (una ventana, cinco pestañas).
 # NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER.
 # Solo cambian las etiquetas visibles; los módulos internos conservan
 # su nombre. Permisos: un solo punto, core.sesion.es_admin().
 import ast
 import json
 import os
+import re
 import signal
 import subprocess
 import threading
@@ -213,6 +214,106 @@ def info_modulo_prompt(ia, modulo):
     return version, modificado, ruta
 
 
+
+# -- Visor interno de documentos (DOSSIER) --------------------------------
+# Render Markdown básico y seguro: títulos, listas, negritas, citas y
+# código. Sin HTML externo, sin enlaces ejecutables y sin rutas locales.
+# El texto se muestra solo lectura y sin selección/copia por atajos ni
+# menú contextual. Límite honesto: ninguna app puede impedir una captura
+# de pantalla del sistema operativo ni una foto externa de la pantalla.
+_DOCUMENTOS_DOSSIER = {
+    "docs/privacidad.md": "Política de privacidad",
+    "docs/terminos.md": "Términos y condiciones",
+    "LICENSE": "Licencia",
+}
+
+
+def _limpiar_inline_md(texto):
+    """Quita marcas Markdown/HTML y rutas locales; conserva el texto."""
+    texto = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", texto)
+    texto = re.sub(r"\[([^\]]+)\]\(([^)]*)\)",
+                   lambda m: m.group(1) if (
+                       m.group(2).startswith(("http://", "https://"))
+                       and m.group(1) != m.group(2))
+                   else (m.group(2) if m.group(2).startswith(
+                       ("http://", "https://")) else m.group(1)),
+                   texto)
+    texto = re.sub(r"<[^>]+>", "", texto)
+    texto = re.sub(r"file://\S+", "[ruta interna omitida]", texto)
+    texto = re.sub(r"(?<![\w])/(?:home|Users|tmp|var|etc|opt|usr|bsl[^\s/]*)/[^\s)]*",
+                   "[ruta interna omitida]", texto)
+    texto = texto.replace("`", "")
+    return texto.strip()
+
+
+def documento_bloques(texto):
+    """Markdown -> [(tipo, texto)] sin HTML ni rutas locales.
+
+    Tipos: h1, h2, h3, p, li, cita, codigo. Las negritas **...** se
+    conservan marcadas para que el visor las pinte con etiqueta."""
+    bloques = []
+    parrafo = []
+    en_codigo = False
+    codigo = []
+
+    def cerrar_parrafo():
+        if parrafo:
+            bloques.append(("p", _limpiar_inline_md(" ".join(parrafo))))
+            parrafo.clear()
+
+    for linea in (texto or "").splitlines():
+        desnuda = linea.strip()
+        if desnuda.startswith("```"):
+            if en_codigo:
+                bloques.append(("codigo", "\n".join(codigo)))
+                codigo, en_codigo = [], False
+            else:
+                cerrar_parrafo()
+                en_codigo = True
+            continue
+        if en_codigo:
+            codigo.append(linea.rstrip())
+            continue
+        if not desnuda:
+            cerrar_parrafo()
+            continue
+        if re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", desnuda):
+            cerrar_parrafo()
+            continue
+        titulo = re.match(r"^(#{1,3})\s+(.*)$", desnuda)
+        if titulo:
+            cerrar_parrafo()
+            bloques.append((f"h{len(titulo.group(1))}",
+                            _limpiar_inline_md(titulo.group(2))))
+            continue
+        item = re.match(r"^(?:[-*+]|\d+[.)])\s+(.*)$", desnuda)
+        if item:
+            cerrar_parrafo()
+            bloques.append(("li", "•  " + _limpiar_inline_md(item.group(1))))
+            continue
+        if desnuda.startswith(">"):
+            cerrar_parrafo()
+            bloques.append(("cita", _limpiar_inline_md(desnuda[1:])))
+            continue
+        parrafo.append(desnuda)
+    cerrar_parrafo()
+    if en_codigo and codigo:
+        bloques.append(("codigo", "\n".join(codigo)))
+    return [(tipo, texto) for tipo, texto in bloques if texto]
+
+
+def _insertar_con_negritas(caja, texto, etiqueta_base):
+    """Inserta texto pintando **negritas** con etiqueta, sin marcas."""
+    for indice, parte in enumerate(re.split(r"\*\*(.+?)\*\*", texto)):
+        if not parte:
+            continue
+        etiquetas = (etiqueta_base, "negrita") if indice % 2 else (etiqueta_base,)
+        try:
+            caja.insert("end", parte, etiquetas)
+        except Exception:
+            caja.insert("end", parte)
+
+
 class ExtrasFrame(ctk.CTkFrame):
     """Pantalla KERNEL. El nombre interno se conserva en esta fase."""
 
@@ -265,6 +366,7 @@ class ExtrasFrame(ctk.CTkFrame):
         self._area.grid(row=4, column=0, sticky="nsew", padx=16, pady=(0, 12))
         self._area.grid_columnconfigure(0, weight=1)
         self._tab_actual = None
+        self._visor_documento = None
         self._mostrar_tab("general")
         if volver is not None:
             ctk.CTkButton(self, text="← Volver", fg_color="transparent",
@@ -319,6 +421,7 @@ class ExtrasFrame(ctk.CTkFrame):
         return btn
 
     def _mostrar_tab(self, clave):
+        self._cerrar_documento()
         self._token_sistema += 1
         if self._revelado:
             self._revelado.ocultar()
@@ -1016,6 +1119,7 @@ class ExtrasFrame(ctk.CTkFrame):
         self.txt_logs = ctk.CTkTextbox(tarjeta, height=170,
                                        font=("JetBrains Mono", 11))
         self.txt_logs.pack(fill="x", padx=12, pady=(2, 8))
+        self.txt_logs.configure(state="disabled")
         self._refrescar_sistema()
         self._programar_refresco()
 
@@ -1058,8 +1162,9 @@ class ExtrasFrame(ctk.CTkFrame):
                 if _sis else {}
             if _salud:
                 modulos = _salud.telemetria_modulos(_raiz())
-                logs, conteos = _salud.leer_logger(
+                estado_log = _salud.estado_logger(
                     _raiz(), nivel, silencio)
+                logs, conteos = estado_log["texto"], estado_log["conteos"]
             else:
                 modulos, logs, conteos = [], "NO VALIDADO", {}
             cache = _kcfg.estado_cache(_raiz()) if _kcfg else "NO VALIDADO"
@@ -1074,9 +1179,11 @@ class ExtrasFrame(ctk.CTkFrame):
                 lineas.append(f"Caché: {cache}")
                 self.lbl_telemetria.configure(text="\n".join(lineas))
                 self._pintar_datos()
+                self.txt_logs.configure(state="normal")
                 self.txt_logs.delete("0.0", "end")
                 self.txt_logs.insert("0.0", logs)
                 self.txt_logs.see("end")
+                self.txt_logs.configure(state="disabled")
                 self.lbl_logs_hora.configure(
                     text=f"Última actualización: {datetime.now():%H:%M:%S} · "
                          f"eventos {conteos}")
@@ -1159,18 +1266,105 @@ class ExtrasFrame(ctk.CTkFrame):
         for titulo, descripcion, rel in documentos:
             tarjeta = self._tarjeta(cuerpo, titulo, descripcion)
             self._boton(tarjeta, "Abrir documento",
-                        lambda r=rel: self._abrir_documento(r))
+                        lambda t=titulo, r=rel: self._abrir_documento(t, r))
         self.lbl_dossier = self._texto(cuerpo, "", color=GRIS)
 
-    def _abrir_documento(self, rel):
-        ruta = _raiz() / rel
-        try:
-            if not ruta.is_file():
-                raise FileNotFoundError(rel)
-            webbrowser.open(ruta.resolve().as_uri())
-        except Exception as error:
+    def _cerrar_documento(self):
+        visor = getattr(self, "_visor_documento", None)
+        self._visor_documento = None
+        if visor is not None:
+            try:
+                visor.destroy()
+            except Exception:
+                pass
+
+    def _abrir_documento(self, titulo, rel):
+        """Visor interno en la misma ventana: sin navegador, sin rutas,
+        solo lectura y sin selección/copia por atajos ni clic derecho.
+        Cerrar vuelve a DOSSIER. No puede impedir capturas del sistema."""
+        if _DOCUMENTOS_DOSSIER.get(rel) is None:
             self.lbl_dossier.configure(
-                text=f"NO VALIDADO: no se pudo abrir {rel} ({error})")
+                text="NO VALIDADO: documento no reconocido.")
+            return
+        raiz = _raiz().resolve()
+        ruta = (raiz / rel).resolve()
+        try:
+            if raiz not in ruta.parents or not ruta.is_file():
+                raise FileNotFoundError
+            bloques = documento_bloques(
+                ruta.read_text(encoding="utf-8", errors="ignore"))
+            if not bloques:
+                raise ValueError
+        except Exception:
+            self.lbl_dossier.configure(
+                text="NO VALIDADO: no se pudo abrir el documento.")
+            return
+        self._cerrar_documento()
+        visor = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=10,
+                             border_width=1, border_color=self.color_turno)
+        visor.place(relx=0.5, rely=0.5, relwidth=0.94, relheight=0.90,
+                    anchor="center")
+        visor.grid_columnconfigure(0, weight=1)
+        visor.grid_rowconfigure(2, weight=1)
+        ctk.CTkLabel(visor, text=titulo,
+                     font=ctk.CTkFont(size=16, weight="bold"),
+                     text_color=self.color_turno).grid(
+            row=0, column=0, sticky="w", padx=16, pady=(12, 0))
+        ctk.CTkLabel(
+            visor,
+            text="Vista interna de solo lectura · DOSSIER",
+            font=ctk.CTkFont(size=11), text_color=GRIS).grid(
+            row=1, column=0, sticky="w", padx=16, pady=(0, 8))
+        caja = ctk.CTkTextbox(visor, font=ctk.CTkFont(size=12),
+                              fg_color="#050505", text_color="white",
+                              border_width=1, border_color=BORDE,
+                              wrap="word")
+        caja.grid(row=2, column=0, sticky="nsew", padx=16, pady=(0, 8))
+        for etiqueta, fuente, color in [
+                ("h1", ctk.CTkFont(size=18, weight="bold"), self.color_turno),
+                ("h2", ctk.CTkFont(size=15, weight="bold"), self.color_turno),
+                ("h3", ctk.CTkFont(size=13, weight="bold"), "white"),
+                ("p", ctk.CTkFont(size=12), "white"),
+                ("li", ctk.CTkFont(size=12), "white"),
+                ("cita", ctk.CTkFont(size=12, slant="italic"), GRIS),
+                ("codigo", ctk.CTkFont(family="JetBrains Mono", size=11), GRIS),
+                ("negrita", ctk.CTkFont(size=12, weight="bold"), "white")]:
+            try:
+                caja.tag_config(etiqueta, font=fuente, foreground=color,
+                                spacing3=6)
+            except Exception:
+                pass
+        for tipo, texto in bloques:
+            _insertar_con_negritas(caja, texto + "\n", tipo)
+        caja.configure(state="disabled")
+        # Sin selección/copia: atajos, eventos virtuales y clic derecho.
+        for secuencia in ("<<Copy>>", "<<Cut>>", "<Control-c>", "<Control-C>",
+                          "<Control-x>", "<Control-X>", "<Control-a>",
+                          "<Control-A>", "<Button-3>", "<Shift-Button-1>",
+                          "<B1-Motion>"):
+            try:
+                caja.bind(secuencia, lambda _e: "break")
+            except Exception:
+                pass
+        try:
+            caja._textbox.configure(exportselection=False)
+            for secuencia in ("<<Copy>>", "<<Cut>>", "<Control-c>",
+                              "<Control-C>", "<Control-x>", "<Control-X>",
+                              "<Control-a>", "<Control-A>", "<Button-3>"):
+                caja._textbox.bind(secuencia, lambda _e: "break")
+        except Exception:
+            pass
+        cerrar = ctk.CTkButton(
+            visor, text="Cerrar y volver a DOSSIER", width=240,
+            fg_color="transparent", border_width=1,
+            border_color=self.color_turno, text_color=self.color_turno,
+            command=self._cerrar_documento)
+        cerrar.grid(row=3, column=0, sticky="w", padx=16, pady=(0, 12))
+        visor.bind("<Escape>", lambda _e: self._cerrar_documento())
+        caja.bind("<Escape>", lambda _e: self._cerrar_documento())
+        self._visor_documento = visor
+        visor.lift()
+        cerrar.focus_set()
 
 
 ExtrasFrameAlias = ExtrasFrame

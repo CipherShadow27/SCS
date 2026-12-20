@@ -6,7 +6,7 @@
   "apertura_automatica": false,
   "volver_segundo_plano": "reanudar",
   "canal_actualizaciones": "estable",
-  "logger_nivel": "info",
+  "logger_nivel": "debug",
   "logger_silencio_produccion": false,
   "ultima_limpieza_cache": ""
 }
