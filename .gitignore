@@ -33,6 +33,7 @@ htmlcov/
 .nox/
 coverage.xml
 *.cover
+/tests/parches/
 
 # Linters y analizadores de tipos
 .mypy_cache/

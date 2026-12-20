@@ -792,6 +792,7 @@ class DashboardFrame(ctk.CTkFrame):
             if ExtrasFrame is None:
                 return
             frame = ExtrasFrame(self.main_area, theme=self.theme,
+                                asistente=getattr(self, "asistente", None),
                                 volver=lambda: self.show_ai_frame(self._ultimo_ai))
             self._mostrar(frame, ai_name)
             self._actualizar_botones_sidebar(ai_name)

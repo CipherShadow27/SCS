@@ -324,6 +324,11 @@ class LoginFrame(ctk.CTkFrame):
         success, message = AuthManager.verify_access(username, password)
 
         if success:
+            try:
+                from core import sesion as _sesion
+                _sesion.iniciar(username)
+            except Exception:
+                pass
             _sonido_evento("login_ok")
             self.on_success()
         else:
