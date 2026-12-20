@@ -25,7 +25,10 @@ Version: 0.1.0-beta "Genesis"
 from pathlib import Path
 
 import customtkinter as ctk
-from core.auth_manager import AuthManager
+try:
+    from core import auth_manager as _auth_roles  # ROLES-BD-V1
+except Exception:
+    _auth_roles = None
 try:
     from core.sonido_ia import sonar as _sonar_evento
 except Exception:
@@ -273,6 +276,32 @@ class LoginFrame(ctk.CTkFrame):
             font=ctk.CTkFont(family="JetBrains Mono", size=12), text_color=GRIS,
         )
         self.label.pack(pady=(4, 6))
+        # ROLES-BD-V1: recuperación con código + cambio forzado.
+        self._modo_login = "login"
+        self._password_actual = ""
+        self.entry_codigo = ctk.CTkEntry(
+            tarjeta, width=336, height=36,
+            placeholder_text="Código de recuperación (solo FIXER)",
+            fg_color="#111111", border_color="#333333")
+        self.entry_nueva = ctk.CTkEntry(
+            tarjeta, width=336, height=36, show="*",
+            placeholder_text="Contraseña nueva",
+            fg_color="#111111", border_color="#333333")
+        self.btn_recuperar = ctk.CTkButton(
+            tarjeta, text="Recuperar acceso FIXER", width=336, height=30,
+            fg_color="transparent", border_width=1, border_color=GRIS,
+            text_color=GRIS, command=self._alternar_recuperacion)
+        self.btn_recuperar.pack(pady=(0, 6))
+        try:
+            _estado_roles = _auth_roles.inicializar() if _auth_roles else {}
+        except Exception:
+            _estado_roles = {}
+        if _estado_roles.get("necesita_crear_fixer"):
+            self._modo_login = "crear_fixer"
+            self.btn.configure(text="Crear cuenta FIXER")
+            self.label.configure(
+                text="Primer arranque: crea la cuenta FIXER "
+                     "(máximos permisos).", text_color=VERDE)
         ctk.CTkLabel(
             tarjeta, text="SISTEMA SEGURO  |  RED: ACTIVA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=VERDE,
@@ -317,20 +346,82 @@ class LoginFrame(ctk.CTkFrame):
                 font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
             ).pack(pady=(0, 6))
 
+    def _alternar_recuperacion(self):
+        if self._modo_login == "recuperar":
+            self._modo_login = "login"
+            self.entry_codigo.pack_forget()
+            self.entry_nueva.pack_forget()
+            self.btn.configure(text="Ingresar")
+            self.btn_recuperar.configure(text="Recuperar acceso FIXER")
+            self.label.configure(text="Validar Credenciales", text_color=GRIS)
+        else:
+            self._modo_login = "recuperar"
+            self.entry_codigo.pack(pady=(0, 6))
+            self.entry_nueva.pack(pady=(0, 6))
+            self.btn.configure(text="Restablecer con código")
+            self.btn_recuperar.configure(text="Volver a ingresar")
+            self.label.configure(
+                text="Usuario FIXER + código + contraseña nueva.",
+                text_color=GRIS)
+
     def verify(self):
-        username = self.user_entry.get()
+        # ROLES-BD-V1: BD de roles; mensaje de fallo siempre genérico.
+        username = self.user_entry.get().strip()
         password = self.entry.get()
-
-        success, message = AuthManager.verify_access(username, password)
-
-        if success:
-            try:
-                from core import sesion as _sesion
-                _sesion.iniciar(username)
-            except Exception:
-                pass
+        if _auth_roles is None:
+            self.label.configure(
+                text="NO VALIDADO: autenticación no disponible.",
+                text_color="red")
+            return
+        try:
+            if self._modo_login == "crear_fixer":
+                creado = _auth_roles.crear_primer_fixer(username, password)
+                self._modo_login = "login"
+                self.entry.delete(0, "end")
+                self.btn.configure(text="Ingresar")
+                self.label.configure(
+                    text="FIXER creado. Código de recuperación (guárdalo, "
+                         "se muestra una sola vez): "
+                         + str(creado.get("codigo_recuperacion", "")),
+                    text_color=VERDE)
+                return
+            if self._modo_login == "recuperar":
+                _auth_roles.usar_codigo_recuperacion(
+                    username, self.entry_codigo.get().strip(),
+                    self.entry_nueva.get())
+                self._alternar_recuperacion()
+                self.label.configure(
+                    text="Contraseña restablecida. Ingresa y cámbiala.",
+                    text_color=VERDE)
+                return
+            if self._modo_login == "cambiar":
+                _auth_roles.cambiar_password(
+                    username, self._password_actual, password)
+                self._password_actual = ""
+                _sonido_evento("login_ok")
+                self.on_success()
+                return
+            resultado = _auth_roles.autenticar(username, password)
+        except Exception as error:
+            self.label.configure(text=f"NO VALIDADO: {error}",
+                                 text_color="red")
+            return
+        if resultado.get("ok"):
+            if resultado.get("must_change_password"):
+                self._modo_login = "cambiar"
+                self._password_actual = password
+                self.entry.delete(0, "end")
+                self.btn.configure(text="Cambiar contraseña y entrar")
+                self.label.configure(
+                    text="Contraseña temporal: escribe una nueva.",
+                    text_color=VERDE)
+                return
             _sonido_evento("login_ok")
             self.on_success()
         else:
-            (lambda: [__import__("core.registro_eventos", fromlist=["acceso"]).acceso("login", usuario=username, resultado="fallo"), _sonido_evento("login_error")][-1])()
-            self.label.configure(text=f"ACCESO DENEGADO: {message}", text_color="red")
+            _sonido_evento("login_error")
+            self.label.configure(
+                text="ACCESO DENEGADO: "
+                     + str(resultado.get("mensaje")
+                           or "Usuario o contraseña incorrectos."),
+                text_color="red")

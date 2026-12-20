@@ -44,6 +44,15 @@ except Exception:
 COLOR = "#00cc00"
 
 
+def _permiso(clave):
+    """ROLES-BD-V1: permiso por acción; sin sesión, nada."""
+    try:
+        from core import sesion as _sesion_roles
+        return bool(_sesion_roles.tiene_permiso(clave))
+    except Exception:
+        return False
+
+
 def _color_perfil(theme, default=COLOR):
     """Color principal de PrimeNodeX, desde el ThemeManager si existe."""
     try:
@@ -174,9 +183,12 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         fila.grid(row=5, column=0, sticky="ew", padx=16, pady=(12, 16))
 
         self.boton = ctk.CTkButton(
-            fila, text="▶  Inicializar PrimeNodeX",
+            fila,
+            text="▶  Inicializar PrimeNodeX" if _permiso("modules.run")
+            else "Requiere RUNNER",
             fg_color=self.color, text_color="black",
             font=ctk.CTkFont(size=13, weight="bold"),
+            state="normal" if _permiso("modules.run") else "disabled",
             command=self.ejecutar,
         )
         self.boton.pack(side="left")
@@ -193,6 +205,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             b = ctk.CTkButton(
                 fila, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
+                state="normal" if _permiso("modules.run") else "disabled",
                 command=lambda m=modo: self.ejecutar(modo=m),
             )
             b.pack(side="left", padx=4)
@@ -234,7 +247,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.after(70, self._animar_pulso)
 
     def ejecutar(self, modo="status"):
-        if self.ejecutando:
+        if self.ejecutando or not _permiso("modules.run"):
             return
         self.ejecutando = True
         if modo not in self.MODOS_LECTURA:
@@ -306,9 +319,15 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 tipo, texto = self.cola.get_nowait()
                 if tipo in ("fin", "error"):
                     self.ejecutando = False
-                    self.boton.configure(state="normal", text="▶  Inicializar PrimeNodeX")
+                    self.boton.configure(
+                        state="normal" if _permiso("modules.run")
+                        else "disabled",
+                        text="▶  Inicializar PrimeNodeX"
+                        if _permiso("modules.run") else "Requiere RUNNER")
                     for b in getattr(self, "botones_modo", []):
-                        b.configure(state="normal")
+                        b.configure(
+                            state="normal" if _permiso("modules.run")
+                            else "disabled")
                     self.estado.configure(
                         text=texto, text_color="green" if tipo == "fin" else "red")
                     self.lbl_chip_estado.configure(

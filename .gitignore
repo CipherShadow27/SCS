@@ -97,5 +97,15 @@ TrinityOX/lab/*
 !TrinityOX/lab/README.md
 # Cuarentena: scripts retirados, solo locales
 TrinityOX/quarantine/
+# ROLES-BD-V1: BD de roles, respaldos legacy y registro de roles
+db/scs.db
+db/scs.db-journal
+db/bigshadow.db
+*.migrado
+data/users.json.migrado
+logs/roles.log
 # Respaldos de prompts editados en RED_NEURAL
 brain/prompts_modulares/*.bak
+
+# SCS roles: base de datos y credenciales locales
+data/users.json.migrado*

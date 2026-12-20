@@ -184,11 +184,11 @@ def estado_logger(raiz=None, nivel_minimo="info",
     # (auth/scs_audit/scs_system/asistente_*), solo lectura, nunca se
     # escribe en ellos. "todas" mezcla vigentes + historial.
     _vigentes = {"accesos.log", "errores.log", "scripts.log",
-                 "seguridad.log", "sistema.log"}
+                 "seguridad.log", "sistema.log", "roles.log"}
     candidatos = []
     for ruta in carpeta.glob("*.log"):
         if categoria in ("accesos", "errores", "scripts", "seguridad",
-                         "sistema") and ruta.name != categoria + ".log":
+                         "sistema", "roles") and ruta.name != categoria + ".log":
             continue
         if categoria == "historial" and ruta.name in _vigentes:
             continue

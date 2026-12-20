@@ -40,7 +40,18 @@ def pkexec_disponible():
 
 
 def comando_pkexec(ruta_script, *args):
-    """Comando listo para subprocess: pkexec bash <script> <args...>"""
+    """Comando listo para subprocess: pkexec bash <script> <args...>
+
+    ROLES-BD-V1: acciones root solo FIXER (scripts.root), aunque
+    GHOST tenga laboratorio. pkexec sigue pidiendo la contraseña
+    del sistema; SCS nunca la ve."""
+    try:
+        from core import sesion as _sesion_roles
+        permitido = _sesion_roles.tiene_permiso("scripts.root")
+    except Exception:
+        permitido = False
+    if not permitido:
+        raise PermissionError("Requiere FIXER: acciones root solo FIXER.")
     return ["pkexec", "bash", str(ruta_script), *args]
 
 

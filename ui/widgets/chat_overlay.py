@@ -162,6 +162,40 @@ class ChatOverlay:
         mensaje = self._entrada.get().strip()
         if not mensaje:
             return
+        # ROLES-BD-V1: chat.use para todos los roles; comandos según
+        # chat.commands (VIGÍA solo /ayuda, respuesta local).
+        try:
+            from core import sesion as _sesion_roles
+            if not _sesion_roles.tiene_permiso("chat.use"):
+                self._entrada.delete(0, "end")
+                self._escribir("Tú", mensaje)
+                self._escribir("Sistema", "Requiere VIGÍA: tu rol no "
+                                          "tiene chat.")
+                return
+            if mensaje.startswith("/"):
+                comando = mensaje.split()[0].lower()
+                if not _sesion_roles.puede_comando_chat(comando):
+                    self._entrada.delete(0, "end")
+                    self._escribir("Tú", mensaje)
+                    self._escribir(
+                        "Sistema",
+                        "Comando no disponible para tu rol. "
+                        "Prueba /ayuda.")
+                    return
+                if comando == "/ayuda":
+                    self._entrada.delete(0, "end")
+                    self._escribir("Tú", mensaje)
+                    self._escribir(
+                        NOMBRES[self.ia],
+                        "Puedes preguntarme en lenguaje natural. "
+                        "Comandos según tu rol: /ayuda"
+                        + (" y los de tu módulo." if _sesion_roles
+                           .tiene_permiso("chat.commands", "total")
+                           else " (solo lectura: preguntas, sin "
+                                "ejecutar)."))
+                    return
+        except Exception:
+            pass
         self._entrada.delete(0, "end")
         self._escribir("Tú", mensaje)
         if self.cerebro is None:

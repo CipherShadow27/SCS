@@ -62,6 +62,15 @@ except Exception:
 COLOR = "#ff0000"
 
 
+def _permiso(clave):
+    """ROLES-BD-V1: permiso por acción; sin sesión, nada."""
+    try:
+        from core import sesion as _sesion_roles
+        return bool(_sesion_roles.tiene_permiso(clave))
+    except Exception:
+        return False
+
+
 def _color_perfil(theme, default=COLOR):
     """Color principal de CypherX, desde el ThemeManager si existe."""
     try:
@@ -202,9 +211,12 @@ class CypherXFrame(ctk.CTkFrame):
         fila.grid(row=5, column=0, sticky="ew", padx=16, pady=(12, 16))
 
         self.boton = ctk.CTkButton(
-            fila, text="▶  Inicializar CypherX",
+            fila,
+            text="▶  Inicializar CypherX" if _permiso("modules.run")
+            else "Requiere RUNNER",
             fg_color=self.color, text_color="black",
             font=ctk.CTkFont(size=13, weight="bold"),
+            state="normal" if _permiso("modules.run") else "disabled",
             command=self.ejecutar,
         )
         self.boton.pack(side="left")
@@ -221,6 +233,7 @@ class CypherXFrame(ctk.CTkFrame):
             b = ctk.CTkButton(
                 fila, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
+                state="normal" if _permiso("modules.run") else "disabled",
                 command=lambda m=modo: self.ejecutar(modo=m),
             )
             b.pack(side="left", padx=4)
@@ -243,6 +256,7 @@ class CypherXFrame(ctk.CTkFrame):
             b = ctk.CTkButton(
                 fila_acc, text=etiqueta, width=92, fg_color="transparent",
                 border_width=1, border_color=self.color,
+                state="normal" if _permiso("scripts.root") else "disabled",
                 command=lambda m=modo: self.pedir_confirmacion(m),
             )
             b.pack(side="left", padx=3)
@@ -267,6 +281,12 @@ class CypherXFrame(ctk.CTkFrame):
             font=ctk.CTkFont(weight="bold"), command=self.confirmar_accion,
         ).pack(side="right", padx=8, pady=10)
         self.panel_confirm.grid_remove()
+        if not _permiso("scripts.root"):
+            ctk.CTkLabel(
+                self, text="Acciones root: Requiere FIXER",
+                font=ctk.CTkFont(family="JetBrains Mono", size=11),
+                text_color="gray").grid(
+                row=8, column=0, sticky="w", padx=16, pady=(0, 10))
 
         self.after(100, self._revisar_cola)
 
@@ -300,7 +320,7 @@ class CypherXFrame(ctk.CTkFrame):
         self.after(70, self._animar_pulso)
 
     def ejecutar(self, modo="status"):
-        if self.ejecutando:
+        if self.ejecutando or not _permiso("modules.run"):
             return
         self.ejecutando = True
         if modo not in self.MODOS_LECTURA:
@@ -315,7 +335,8 @@ class CypherXFrame(ctk.CTkFrame):
 
     def pedir_confirmacion(self, modo):
         """Muestra el panel de confirmación. No ejecuta nada todavía."""
-        if self.ejecutando or modo not in self.MODOS_ACCION:
+        if (self.ejecutando or modo not in self.MODOS_ACCION
+                or not _permiso("scripts.root")):
             return
         etiqueta, descripcion = self.MODOS_ACCION[modo]
         self._modo_pendiente = modo
@@ -335,7 +356,7 @@ class CypherXFrame(ctk.CTkFrame):
         modo = self._modo_pendiente
         self._modo_pendiente = None
         self.panel_confirm.grid_remove()
-        if modo is None or self.ejecutando:
+        if modo is None or self.ejecutando or not _permiso("scripts.root"):
             return
         if not _pkexec_disponible():
             self._escribir("> [!!] pkexec no está instalado. Instala policykit-1.\n")
@@ -416,9 +437,19 @@ class CypherXFrame(ctk.CTkFrame):
                 tipo, texto = self.cola.get_nowait()
                 if tipo in ("fin", "error"):
                     self.ejecutando = False
-                    self.boton.configure(state="normal", text="▶  Inicializar CypherX")
-                    for b in getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []):
-                        b.configure(state="normal")
+                    self.boton.configure(
+                        state="normal" if _permiso("modules.run")
+                        else "disabled",
+                        text="▶  Inicializar CypherX"
+                        if _permiso("modules.run") else "Requiere RUNNER")
+                    for b in getattr(self, "botones_modo", []):
+                        b.configure(
+                            state="normal" if _permiso("modules.run")
+                            else "disabled")
+                    for b in getattr(self, "botones_accion", []):
+                        b.configure(
+                            state="normal" if _permiso("scripts.root")
+                            else "disabled")
                     self.estado.configure(
                         text=texto, text_color="green" if tipo == "fin" else "red")
                     self.lbl_chip_estado.configure(

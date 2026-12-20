@@ -17,6 +17,16 @@ import threading
 class ScriptExecutor:
     @staticmethod
     def run_script(script_path, output_callback):
+        # ROLES-BD-V1: ejecutar módulos exige modules.run (VIGÍA no).
+        try:
+            from core import sesion as _sesion_roles
+            if not _sesion_roles.tiene_permiso("modules.run"):
+                output_callback(
+                    "Requiere RUNNER: tu rol no ejecuta scripts.")
+                return
+        except Exception:
+            output_callback("NO VALIDADO: permisos no disponibles.")
+            return
         def execute():
             try:
                 try:

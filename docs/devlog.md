@@ -2,6 +2,18 @@
 
 Diario de trabajo de BigShadow Labs: decisiones, validaciones y correcciones.
 El changelog dice qué cambió; este diario dice por qué.
+<!-- roles-bd-2026-12-20 -->
+## 2026-12-20 — Roles: nombres tradicionales dentro, manada fuera
+
+Decisiones validadas: FIXER / RUNNER / VIGÍA / GHOST en pantalla y
+`admin`/`operator`/`viewer`/`lab_admin` en BD y código. VIGÍA sí
+chatea (aprender preguntando es filosofía PrimeNodeX) pero no
+ejecuta; root queda solo FIXER aunque GHOST tenga laboratorio;
+código de recuperación local de un solo uso; tarjeta de usuarios en
+NÚCLEO sin pantalla nueva. La nomenclatura de scripts se cerró
+antes para que la BD naciera sobre un árbol limpio y cada script
+nuevo nazca con permisos por rol.
+
 <!-- beta-interfaz-completa-2026-12-20 -->
 ## 2026-12-20 — De alfa a beta: la interfaz está completa [VALIDADO]
 

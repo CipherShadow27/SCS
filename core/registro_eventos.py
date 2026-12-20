@@ -11,7 +11,8 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-CATEGORIAS = ("accesos", "errores", "scripts", "seguridad", "sistema")
+CATEGORIAS = ("accesos", "errores", "scripts", "seguridad", "sistema",
+              "roles")  # ROLES-BD-V1
 NIVELES = ("debug", "info", "warn", "error")
 MAX_BYTES = 512 * 1024
 MAX_DETALLE = 300
@@ -125,3 +126,8 @@ def seguridad(evento, resultado="ok", detalle="", nivel="info"):
 
 def sistema(evento, resultado="ok", detalle=""):
     return registrar("sistema", evento, resultado, detalle)
+
+
+def roles(evento, resultado="ok", detalle="", usuario=None):
+    nivel = "warn" if resultado not in ("ok", "inicio") else "info"
+    return registrar("roles", evento, resultado, detalle, usuario, nivel)

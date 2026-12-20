@@ -2,7 +2,8 @@
 # KERNEL-V3.5-APLICADO — KERNEL v3.5 (una ventana, cinco pestañas).
 # NÚCLEO / RED_NEURAL / UTIL_DECK / HARDWARE / DOSSIER.
 # Solo cambian las etiquetas visibles; los módulos internos conservan
-# su nombre. Permisos: un solo punto, core.sesion.es_admin().
+# su nombre. Permisos ROLES-BD-V1: core.sesion.tiene_permiso(clave),
+# FIXER/RUNNER/VIGÍA/GHOST en pantalla, nombres tradicionales dentro.
 import ast
 import json
 import os
@@ -125,6 +126,26 @@ def _es_admin():
         return bool(_sesion and _sesion.es_admin())
     except Exception:
         return False
+
+
+def _permiso(clave, alcance=None):
+    """ROLES-BD-V1: permiso por acción; sin sesión, nada."""
+    try:
+        return bool(_sesion and _sesion.tiene_permiso(clave, alcance))
+    except Exception:
+        return False
+
+
+def _alcance(clave):
+    try:
+        return _sesion.alcance_permiso(clave) if _sesion else None
+    except Exception:
+        return None
+
+
+def _auth():
+    from core import auth_manager
+    return auth_manager
 
 
 def _leer_sonido_env():
@@ -510,11 +531,18 @@ class ExtrasFrame(ctk.CTkFrame):
         lbl.pack(anchor="w", padx=12, pady=2)
         return lbl
 
-    def _boton(self, padre, texto, comando, color=None, ancho=220):
+    def _boton(self, padre, texto, comando, color=None, ancho=220,
+               permiso=None, requiere="FIXER"):
+        # Sin permiso: visible y deshabilitado, nunca desaparece.
+        _ok = permiso is None or _permiso(permiso)
         btn = ctk.CTkButton(
-            padre, text=texto, width=ancho, fg_color="transparent",
+            padre,
+            text=texto if _ok else f"{texto} · Requiere {requiere}",
+            width=ancho if _ok else max(ancho, 300),
+            fg_color="transparent",
             border_width=1, border_color=color or self.color_turno,
-            text_color=color or self.color_turno, command=comando)
+            text_color=color or self.color_turno,
+            state="normal" if _ok else "disabled", command=comando)
         btn.pack(anchor="w", padx=12, pady=(4, 8))
         return btn
 
@@ -581,6 +609,8 @@ class ExtrasFrame(ctk.CTkFrame):
         return _kcfg.leer_prefs(_raiz()) if _kcfg else {}
 
     def _guardar_pref(self, clave, valor):
+        if not _permiso("kernel.prefs"):
+            return
         if _kcfg:
             try:
                 _kcfg.guardar_prefs({clave: valor}, _raiz())
@@ -601,9 +631,12 @@ class ExtrasFrame(ctk.CTkFrame):
         self.sonido_var = ctk.BooleanVar(value=_leer_sonido_env())
         ctk.CTkSwitch(tarjeta, text="Sonido de avisos de la Trinity",
                       variable=self.sonido_var,
+                      state="normal" if _permiso("kernel.prefs")
+                      else "disabled",
                       command=self._cambiar_sonido).pack(
             anchor="w", padx=12, pady=(4, 8))
 
+        self._tarjeta_usuarios(cuerpo)
         tarjeta = self._tarjeta(
             cuerpo, "Idioma y formato regional",
             "Idioma de la interfaz y formato de fecha y hora.")
@@ -615,6 +648,7 @@ class ExtrasFrame(ctk.CTkFrame):
         ctk.CTkOptionMenu(
             fila, values=["es-MX", "es-ES", "en-US", "ISO"],
             variable=self.formato_var, width=140,
+            state="normal" if _permiso("kernel.prefs") else "disabled",
             command=self._cambiar_formato).pack(side="left", padx=(0, 10))
         self.lbl_formato = ctk.CTkLabel(
             fila, text=self._ejemplo_formato(), font=ctk.CTkFont(size=11),
@@ -630,6 +664,7 @@ class ExtrasFrame(ctk.CTkFrame):
         ctk.CTkSwitch(
             tarjeta, text="Recordar usuario al abrir (nunca la contraseña)",
             variable=self.recordar_var,
+            state="normal" if _permiso("kernel.prefs") else "disabled",
             command=lambda: self._guardar_pref(
                 "recordar_usuario", bool(self.recordar_var.get()))).pack(
             anchor="w", padx=12, pady=2)
@@ -638,6 +673,7 @@ class ExtrasFrame(ctk.CTkFrame):
         ctk.CTkSwitch(
             tarjeta, text="Abrir SCS al iniciar sesión en el sistema",
             variable=self.autostart_var,
+            state="normal" if _permiso("kernel.prefs") else "disabled",
             command=self._cambiar_autostart).pack(anchor="w", padx=12, pady=2)
         fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
         fila.pack(fill="x", padx=12, pady=(2, 4))
@@ -649,9 +685,12 @@ class ExtrasFrame(ctk.CTkFrame):
         ctk.CTkOptionMenu(
             fila, values=["reanudar", "login"], variable=self.volver_var,
             width=140,
+            state="normal" if _permiso("kernel.prefs") else "disabled",
             command=lambda v: self._guardar_pref(
                 "volver_segundo_plano", v)).pack(side="left")
-        self._boton(tarjeta, "Minimizar a bandeja (beta)", self._bandeja_beta)
+        self._boton(tarjeta, "Minimizar a bandeja (beta)",
+                    self._bandeja_beta, permiso="kernel.prefs",
+                    requiere="RUNNER")
         self.lbl_arranque = self._texto(tarjeta, "", color=GRIS)
 
         tarjeta = self._tarjeta(
@@ -666,9 +705,11 @@ class ExtrasFrame(ctk.CTkFrame):
         ctk.CTkOptionMenu(
             fila, values=["estable", "beta"], variable=self.canal_var,
             width=140,
+            state="normal" if _permiso("kernel.prefs") else "disabled",
             command=lambda v: self._guardar_pref(
                 "canal_actualizaciones", v)).pack(side="left")
-        self._boton(tarjeta, "Comprobar cambios", self._comprobar_cambios)
+        self._boton(tarjeta, "Comprobar cambios", self._comprobar_cambios,
+                    permiso="updates.check", requiere="RUNNER")
         self.lbl_actualizaciones = self._texto(tarjeta, "", color=GRIS)
 
         tarjeta = self._tarjeta(
@@ -676,8 +717,180 @@ class ExtrasFrame(ctk.CTkFrame):
             "Temporales propios de SCS y cierre ordenado de sus procesos "
             "hijos. No toca registros, configuración ni procesos ajenos.")
         self._boton(tarjeta, "Limpiar caché de SCS", self._limpiar_cache,
-                    color=ROJO)
+                    color=ROJO, permiso="kernel.cleanup",
+                    requiere="FIXER")
         self.lbl_cache = self._texto(tarjeta, "", color=GRIS)
+
+    # -- Manada / Usuarios (ROLES-BD-V1, solo users.manage) -------------
+    def _tarjeta_usuarios(self, cuerpo):
+        tarjeta = self._tarjeta(
+            cuerpo, "Manada / Usuarios",
+            "FIXER administra · RUNNER opera · VIGÍA observa y chatea · "
+            "GHOST laboratorio. Cada cambio queda auditado.")
+        if not _permiso("users.manage"):
+            self._texto(tarjeta, "Administrar usuarios · Requiere FIXER",
+                        color=GRIS)
+            ctk.CTkButton(
+                tarjeta, text="Manada / Usuarios · Requiere FIXER",
+                width=300, fg_color="transparent", border_width=1,
+                border_color=GRIS, text_color=GRIS,
+                state="disabled").pack(anchor="w", padx=12, pady=(2, 8))
+            return
+        self._confirmacion_usuario = None
+        self.lbl_usuarios = self._texto(tarjeta, "", color=GRIS)
+        fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila.pack(fill="x", padx=12, pady=2)
+        self.nuevo_usuario = ctk.CTkEntry(
+            fila, placeholder_text="usuario nuevo", width=170)
+        self.nuevo_usuario.pack(side="left", padx=(0, 8))
+        self.nueva_password = ctk.CTkEntry(
+            fila, placeholder_text="contraseña inicial / restablecer",
+            width=230, show="*")
+        self.nueva_password.pack(side="left", padx=(0, 8))
+        self.nuevo_rol = ctk.CTkOptionMenu(
+            fila, values=["RUNNER", "VIGÍA", "GHOST", "FIXER"], width=120)
+        self.nuevo_rol.set("RUNNER")
+        self.nuevo_rol.pack(side="left")
+        fila2 = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila2.pack(fill="x", padx=12, pady=(2, 4))
+        ctk.CTkButton(
+            fila2, text="Crear usuario", width=150, fg_color="transparent",
+            border_width=1, border_color=self.color_turno,
+            text_color=self.color_turno,
+            command=lambda: self._accion_usuario("crear")).pack(
+            side="left", padx=(0, 8))
+        ctk.CTkButton(
+            fila2, text="Crear usuarios de prueba", width=220,
+            fg_color="transparent", border_width=1, border_color=MORADO,
+            text_color=MORADO,
+            command=lambda: self._accion_usuario("prueba")).pack(side="left")
+        self._texto(
+            tarjeta,
+            "Prueba: primex=RUNNER · xentix=VIGÍA · cypherx=GHOST, "
+            "contraseñas temporales de un solo uso, cambio forzado.",
+            color=GRIS, tamano=10)
+        try:
+            usuarios = _auth().listar_usuarios(_sesion.usuario())
+        except Exception as error:
+            self.lbl_usuarios.configure(text=f"NO VALIDADO: {error}")
+            return
+        for u in usuarios:
+            nombre = u.get("username", "?")
+            roles = " + ".join(u.get("roles_ui") or []) or "SIN ROL"
+            estado = "activo" if u.get("is_active") else "desactivado"
+            fila_u = ctk.CTkFrame(tarjeta, fg_color="transparent")
+            fila_u.pack(fill="x", padx=12, pady=2)
+            ctk.CTkLabel(
+                fila_u, text=f"{nombre} · {roles} · {estado}",
+                font=ctk.CTkFont(size=11), text_color="white",
+                width=250, anchor="w").pack(side="left")
+            menu = ctk.CTkOptionMenu(
+                fila_u, values=["RUNNER", "VIGÍA", "GHOST", "FIXER"],
+                width=110)
+            menu.set((u.get("roles_ui") or ["RUNNER"])[0])
+            menu.pack(side="left", padx=(0, 6))
+            for etiqueta, accion in [
+                    ("Rol", "rol"),
+                    ("GHOST ±", "ghost"),
+                    ("Desactivar" if u.get("is_active") else "Activar",
+                     "activar"),
+                    ("Restablecer", "restablecer"),
+                    ("Recuperación", "recuperacion"),
+                    ("Eliminar", "eliminar")]:
+                ctk.CTkButton(
+                    fila_u, text=etiqueta, width=92,
+                    fg_color="transparent", border_width=1,
+                    border_color=ROJO if accion == "eliminar" else GRIS,
+                    text_color=ROJO if accion == "eliminar" else "white",
+                    command=lambda a=accion, n=nombre, m=menu:
+                        self._accion_usuario(a, n, m.get())).pack(
+                    side="left", padx=(0, 4))
+        ctk.CTkLabel(tarjeta, text="", height=2).pack()
+
+    def _accion_usuario(self, accion, nombre=None, rol_ui=None):
+        """Dos clics para confirmar; auditoría la hace auth_manager."""
+        actor = _sesion.usuario() if _sesion else None
+        clave = (accion, nombre)
+        if self._confirmacion_usuario != clave:
+            self._confirmacion_usuario = clave
+            self.lbl_usuarios.configure(
+                text="Pulsa otra vez el mismo botón para confirmar: "
+                     f"{accion} {nombre or ''}".strip(), color=ROJO)
+            return
+        self._confirmacion_usuario = None
+        mapa = {"FIXER": "admin", "RUNNER": "operator",
+                "VIGÍA": "viewer", "GHOST": "lab_admin"}
+        try:
+            auth = _auth()
+            if accion == "crear":
+                auth.crear_usuario(
+                    actor, self.nuevo_usuario.get().strip(),
+                    self.nueva_password.get(),
+                    roles=[mapa[self.nuevo_rol.get()]],
+                    must_change_password=True)
+                mensaje = "Usuario creado; cambiará su contraseña al entrar."
+            elif accion == "prueba":
+                resultado = auth.crear_usuarios_prueba(actor=actor)
+                partes = [
+                    f"{c['username']} ({c['rol_ui']}): "
+                    f"{c['password_temporal']}"
+                    for c in resultado.get("creados", [])]
+                existentes = [e["username"] for e in
+                              resultado.get("existentes", [])]
+                mensaje = ("Temporales (una sola vez, guárdalas): "
+                           + " · ".join(partes)) if partes else \
+                    "Sin cambios: ya existían."
+                if existentes:
+                    mensaje += " Ya existían sin tocar: " + ", ".join(
+                        existentes)
+                self.lbl_usuarios.configure(text=mensaje, color=VERDE)
+                return
+            elif accion == "rol":
+                auth.establecer_roles(actor, nombre, [mapa[rol_ui]])
+                mensaje = f"Rol de {nombre} actualizado a {rol_ui}."
+            elif accion == "ghost":
+                actuales = {u["username"]: u for u in
+                            auth.listar_usuarios(actor)}
+                tiene = "GHOST" in (actuales.get(nombre, {})
+                                    .get("roles_ui") or [])
+                if tiene:
+                    auth.quitar_rol(actor, nombre, "lab_admin")
+                else:
+                    auth.asignar_rol(actor, nombre, "lab_admin")
+                mensaje = f"GHOST {'quitado a' if tiene else 'dado a'} {nombre}."
+            elif accion == "activar":
+                actuales = {u["username"]: u for u in
+                            auth.listar_usuarios(actor)}
+                if actuales.get(nombre, {}).get("is_active"):
+                    auth.desactivar_usuario(actor, nombre)
+                    mensaje = f"{nombre} desactivado."
+                else:
+                    auth.activar_usuario(actor, nombre)
+                    mensaje = f"{nombre} activado."
+            elif accion == "restablecer":
+                auth.restablecer_password(
+                    actor, nombre, self.nueva_password.get())
+                mensaje = (f"Contraseña de {nombre} restablecida; "
+                           "la cambiará al entrar.")
+            elif accion == "recuperacion":
+                codigo = auth.generar_codigo_recuperacion(actor, nombre)
+                if isinstance(codigo, dict):
+                    codigo = codigo.get("codigo_recuperacion", "")
+                self.lbl_usuarios.configure(
+                    text=f"Código de recuperación de {nombre} "
+                         f"(una sola vez): {codigo}", color=VERDE)
+                return
+            elif accion == "eliminar":
+                auth.eliminar_usuario(actor, nombre)
+                mensaje = f"{nombre} eliminado."
+            else:
+                return
+        except Exception as error:
+            self.lbl_usuarios.configure(
+                text=f"NO VALIDADO: {error}", color=ROJO)
+            return
+        self._mostrar_tab("general")
+        self.lbl_usuarios.configure(text=mensaje, color=VERDE)
 
     def _ejemplo_formato(self):
         if _kcfg:
@@ -689,6 +902,8 @@ class ExtrasFrame(ctk.CTkFrame):
         self.lbl_formato.configure(text=self._ejemplo_formato())
 
     def _cambiar_sonido(self):
+        if not _permiso("kernel.prefs"):
+            return
         try:
             _guardar_sonido_env(bool(self.sonido_var.get()))
             _registrar("sistema", "kernel_sonido", "ok")
@@ -696,6 +911,8 @@ class ExtrasFrame(ctk.CTkFrame):
             _registrar("errores", "kernel_sonido", "error", str(error))
 
     def _cambiar_autostart(self):
+        if not _permiso("kernel.prefs"):
+            return
         if not _kcfg:
             self.lbl_arranque.configure(
                 text="NO VALIDADO: configuración no disponible.")
@@ -723,6 +940,8 @@ class ExtrasFrame(ctk.CTkFrame):
         self.lbl_arranque.configure(text=texto)
 
     def _comprobar_cambios(self):
+        if not _permiso("updates.check"):
+            return
         self.lbl_actualizaciones.configure(text="Comprobando…")
         def hilo():
             mensaje = (_kcfg.comprobar_actualizaciones(_raiz()) if _kcfg
@@ -738,6 +957,9 @@ class ExtrasFrame(ctk.CTkFrame):
         threading.Thread(target=hilo, daemon=True).start()
 
     def _limpiar_cache(self):
+        if not _permiso("kernel.cleanup"):
+            self.lbl_cache.configure(text="Requiere FIXER.")
+            return
         if not _kcfg:
             self.lbl_cache.configure(
                 text="NO VALIDADO: configuración no disponible.")
@@ -755,7 +977,7 @@ class ExtrasFrame(ctk.CTkFrame):
 
     # -- RED_NEURAL ---------------------------------------------------------
     def _tab_ia(self, cuerpo):
-        admin = _es_admin()
+        admin = _permiso("temperatures.edit")
         tarjeta = self._tarjeta(
             cuerpo, "Estado de conexión",
             "Canal de respuesta de cada inteligencia.")
@@ -795,22 +1017,33 @@ class ExtrasFrame(ctk.CTkFrame):
                 width=40, font=ctk.CTkFont(size=11), text_color="white")
             lbl_valor.pack(side="left")
             self._lbl_temp[clave] = lbl_valor
-        if admin:
-            self._boton(cuerpo, "Guardar temperaturas",
-                        self._guardar_temperaturas)
-        else:
-            self._texto(cuerpo, "Temperaturas en solo lectura: modificarlas "
-                                "requiere máximos permisos.", color=GRIS)
+        self._boton(cuerpo, "Guardar temperaturas",
+                    self._guardar_temperaturas,
+                    permiso="temperatures.edit", requiere="FIXER")
+        if not admin:
+            self._texto(cuerpo, "Temperaturas en solo lectura: "
+                                "modificarlas requiere FIXER.", color=GRIS)
         self.lbl_temp_estado = self._texto(cuerpo, "", color=GRIS)
 
         tarjeta = self._tarjeta(
             cuerpo, "Módulos de prompt",
             "Instrucciones versionadas por IA: base, reglas y contexto.")
-        if not admin:
-            self._texto(tarjeta, "El contenido interno se protege con "
-                                 "máximos permisos. Los roles y límites "
+        if not _permiso("prompts.view"):
+            self._texto(tarjeta, "El contenido interno se protege: "
+                                 "Requiere FIXER. Los roles y límites "
                                  "públicos están en las tarjetas anteriores.",
                         color=GRIS)
+            for clave in ("pnx", "xnx", "cpx"):
+                self._texto(tarjeta, INFO_IA[clave][0],
+                            color=COLORES_IA[clave], tamano=12,
+                            negrita=True)
+                for _modulo, titulo, _desc in MODULOS_PROMPT:
+                    ctk.CTkButton(
+                        tarjeta, text=f"{titulo} · Requiere FIXER",
+                        width=300, fg_color="transparent", border_width=1,
+                        border_color=GRIS, text_color=GRIS,
+                        state="disabled").pack(
+                        anchor="w", padx=12, pady=2)
             return
         for clave in ("pnx", "xnx", "cpx"):
             nombre = INFO_IA[clave][0]
@@ -827,10 +1060,14 @@ class ExtrasFrame(ctk.CTkFrame):
                     wraplength=430, justify="left").pack(
                     side="left", fill="x", expand=True)
                 ctk.CTkButton(
-                    fila, text="Abrir en SCS", width=130,
-                    fg_color="transparent", border_width=1,
+                    fila,
+                    text="Abrir en SCS" if _permiso("prompts.edit")
+                    else "Requiere FIXER",
+                    width=130, fg_color="transparent", border_width=1,
                     border_color=COLORES_IA[clave],
                     text_color=COLORES_IA[clave],
+                    state="normal" if _permiso("prompts.edit")
+                    else "disabled",
                     command=lambda k=clave, m=modulo:
                         self._abrir_editor_prompt(k, m)).pack(
                     side="left", padx=(8, 0))
@@ -866,7 +1103,7 @@ class ExtrasFrame(ctk.CTkFrame):
         threading.Thread(target=hilo, daemon=True).start()
 
     def _guardar_temperaturas(self):
-        if not _es_admin():
+        if not _permiso("temperatures.edit"):
             return
         try:
             for clave, slider in self._sliders_temp.items():
@@ -898,13 +1135,13 @@ class ExtrasFrame(ctk.CTkFrame):
                 pass
 
     def _abrir_editor_prompt(self, clave, modulo):
-        """Editor interno RED_NEURAL, solo admin y en la misma ventana.
+        """Editor interno RED_NEURAL, solo FIXER y en la misma ventana.
 
         Filosofía PrimeNodeX: leer y editar dentro de SCS, sin navegador
         ni editor externo y sin mostrar rutas locales. Guardar crea
         respaldo .bak, sube versión, actualiza manifiesto con fecha y
         aplica a la siguiente conversación. Cancelar no toca nada."""
-        if not _es_admin():
+        if not _permiso("prompts.edit"):
             return
         titulos = {m: t for m, t, _d in MODULOS_PROMPT}
         if clave not in INFO_IA or modulo not in titulos:
@@ -952,9 +1189,9 @@ class ExtrasFrame(ctk.CTkFrame):
         fila.grid(row=4, column=0, sticky="w", padx=16, pady=(0, 12))
 
         def guardar():
-            if not _es_admin():
+            if not _permiso("prompts.edit"):
                 estado.configure(
-                    text="NO VALIDADO: guardar requiere máximos permisos.",
+                    text="NO VALIDADO: guardar requiere FIXER.",
                     text_color=ROJO)
                 return
             try:
@@ -995,16 +1232,21 @@ class ExtrasFrame(ctk.CTkFrame):
         caja.focus_set()
     # -- UTIL_DECK -----------------------------------------------------
     def _tab_herramientas(self, cuerpo):
-        admin = _es_admin()
+        admin = _permiso("lab.execute")
         tarjeta=self._tarjeta(cuerpo,"Utilidades","Cada herramienta declara si necesita privilegios y si puede borrar algo.")
         for nombre, desc, sudo, borra in HERRAMIENTAS_PUBLICAS:
             self._tarjeta_herramienta(cuerpo, nombre, desc, sudo, borra, VERDE)
         self._texto(cuerpo, "Modo experto / Laboratorio", tamano=13, negrita=True)
         if not admin:
-            self._texto(cuerpo, "El Laboratorio se ejecuta solo con máximos "
-                               "permisos. Vista informativa:")
+            self._texto(cuerpo, "El Laboratorio se ejecuta solo con "
+                                "GHOST o FIXER. Vista informativa:")
             for nombre, desc in LABORATORIO:
                 self._tarjeta_informativa(cuerpo, nombre, desc)
+            ctk.CTkButton(
+                cuerpo, text="Ejecutar laboratorio · Requiere GHOST",
+                width=320, fg_color="transparent", border_width=1,
+                border_color=MORADO, text_color=MORADO,
+                state="disabled").pack(anchor="w", padx=12, pady=6)
             return
         self.experto_var = ctk.BooleanVar(value=self._modo_experto)
         ctk.CTkSwitch(cuerpo, text="Modo experto", variable=self.experto_var,
@@ -1027,7 +1269,8 @@ class ExtrasFrame(ctk.CTkFrame):
         if self._modo_experto:
             self.lbl_terminal.configure(text="TERMINAL DE LABORATORIO")
             self._escribir_salida(
-                "Terminal de laboratorio. Estudio defensivo, solo admin.\n",
+                "Terminal de laboratorio. Estudio defensivo, "
+                "solo GHOST/FIXER.\n",
                 limpiar=True)
         self._mostrar_tab("herramientas")
         if self._modo_experto:
@@ -1052,6 +1295,12 @@ class ExtrasFrame(ctk.CTkFrame):
 
     def _tarjeta_herramienta(self, cuerpo, nombre, desc, sudo, borra, color,
                              avanzada=False):
+        # ROLES-BD-V1: públicas util_deck.run (RUNNER), avanzadas
+        # lab.execute (GHOST). Sin permiso: deshabilitado visible.
+        _clave_permiso = "lab.execute" if avanzada else "util_deck.run"
+        _requiere = "GHOST" if avanzada else "RUNNER"
+        _puede = _permiso(_clave_permiso)
+        _estado = "normal" if _puede else "disabled"
         tarjeta = ctk.CTkFrame(cuerpo, fg_color="#0a0a0a", corner_radius=8,
                                border_width=1, border_color=BORDE)
         tarjeta.pack(fill="x", padx=12, pady=4)
@@ -1073,7 +1322,11 @@ class ExtrasFrame(ctk.CTkFrame):
             for etiqueta, modo in [("Iniciar", "start"),
                                    ("Detener", "stop"),
                                    ("Estado", "status")]:
-                ctk.CTkButton(fila, text=etiqueta, width=110,
+                ctk.CTkButton(fila,
+                              text=etiqueta if _puede
+                              else f"{etiqueta} · Requiere {_requiere}",
+                              width=110 if _puede else 210,
+                              state=_estado,
                               fg_color="transparent", border_width=1,
                               border_color=ROJO if modo == "start" else color,
                               text_color=ROJO if modo == "start" else color,
@@ -1081,8 +1334,12 @@ class ExtrasFrame(ctk.CTkFrame):
                                   "scs_siphon.sh", [m])).pack(
                     side="left", padx=(0, 8))
         elif nombre in HERRAMIENTAS_LARGAS:
-            ctk.CTkButton(tarjeta, text="Ejecutar auditoría (puede tardar)",
-                          width=300, fg_color="transparent", border_width=1,
+            ctk.CTkButton(
+                tarjeta,
+                text="Ejecutar auditoría (puede tardar)" if _puede
+                else f"Ejecutar auditoría · Requiere {_requiere}",
+                width=300, state=_estado,
+                fg_color="transparent", border_width=1,
                           border_color=color, text_color=color,
                           command=lambda n=nombre: self._ejecutar_auditoria(n)).pack(
                 anchor="w", padx=10, pady=(0, 8))
@@ -1092,8 +1349,12 @@ class ExtrasFrame(ctk.CTkFrame):
             fila.pack(fill="x", padx=10, pady=(0, 8))
             entrada = ctk.CTkEntry(fila, placeholder_text=placeholder)
             entrada.pack(side="left", fill="x", expand=True, padx=(0, 8))
-            ctk.CTkButton(fila, text="Ejecutar", width=120,
-                          fg_color="transparent", border_width=1,
+            ctk.CTkButton(
+                fila,
+                text="Ejecutar" if _puede
+                else f"Requiere {_requiere}",
+                width=120 if _puede else 170, state=_estado,
+                fg_color="transparent", border_width=1,
                           border_color=color, text_color=color,
                           command=lambda n=nombre, e=entrada, m=modo:
                           self._ejecutar_herramienta(n, e.get(), m)).pack(
@@ -1102,10 +1363,12 @@ class ExtrasFrame(ctk.CTkFrame):
             existe = self._ruta_script(nombre) is not None
             ctk.CTkButton(
                 tarjeta,
-                text="Ejecutar" if existe else "NO VALIDADO: script no presente",
+                text=("Ejecutar" if existe
+                      else "NO VALIDADO: script no presente") if _puede
+                else f"Ejecutar · Requiere {_requiere}",
                 width=300, fg_color="transparent", border_width=1,
                 border_color=color, text_color=color,
-                state="normal" if existe else "disabled",
+                state="normal" if (existe and _puede) else "disabled",
                 command=lambda n=nombre: self._ejecutar_simple(n, [])).pack(
                 anchor="w", padx=10, pady=(0, 8))
         else:
@@ -1115,6 +1378,7 @@ class ExtrasFrame(ctk.CTkFrame):
                           state="disabled").pack(anchor="w", padx=10, pady=(0, 8))
 
     def _tarjeta_usbforge(self, tarjeta, color):
+        _puede_usb = _permiso("util_deck.run")
         self._usb_confirmando = False
         entrada_iso = ctk.CTkEntry(
             tarjeta, placeholder_text="Ruta de la ISO, ej. /ruta/kali.iso")
@@ -1123,14 +1387,22 @@ class ExtrasFrame(ctk.CTkFrame):
         fila.pack(fill="x", padx=10, pady=(0, 8))
         entrada_disp = ctk.CTkEntry(fila, placeholder_text="USB completo, ej. /dev/sdb")
         entrada_disp.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        ctk.CTkButton(fila, text="Listar discos", width=130,
+        ctk.CTkButton(fila,
+                      text="Listar discos" if _puede_usb
+                      else "Requiere RUNNER",
+                      width=130 if _puede_usb else 170,
+                      state="normal" if _puede_usb else "disabled",
                       fg_color="transparent", border_width=1,
                       border_color=color, text_color=color,
                       command=lambda: self._ejecutar_simple(
                           "scs_usb_forge.sh", ["list"])).pack(
             side="left", padx=(0, 8))
         self._boton_grabar = ctk.CTkButton(
-            fila, text="Grabar USB", width=130, fg_color="transparent",
+            fila,
+            text="Grabar USB" if _puede_usb else "Requiere RUNNER",
+            width=130 if _puede_usb else 170,
+            state="normal" if _puede_usb else "disabled",
+            fg_color="transparent",
             border_width=1, border_color=ROJO, text_color=ROJO,
             command=lambda: self._grabar_usb(entrada_iso.get(),
                                               entrada_disp.get()))
@@ -1144,6 +1416,9 @@ class ExtrasFrame(ctk.CTkFrame):
         return None
 
     def _grabar_usb(self, iso, disp):
+        if not _permiso("util_deck.run"):
+            self._escribir_salida("> Requiere RUNNER.\n", limpiar=True)
+            return
         iso, disp = (iso or "").strip(), (disp or "").strip()
         if not iso or not disp:
             self._escribir_salida("> Escribe la ruta de la ISO y el USB.\n",
@@ -1169,6 +1444,13 @@ class ExtrasFrame(ctk.CTkFrame):
             daemon=True).start()
 
     def _ejecutar_simple(self, nombre, args_extra):
+        _avanzadas = {n for n, _d, _s, _b in HERRAMIENTAS_AVANZADAS}
+        _clave = "lab.execute" if nombre in _avanzadas else "util_deck.run"
+        if not _permiso(_clave):
+            self._escribir_salida(
+                "> Requiere GHOST.\n" if _clave == "lab.execute"
+                else "> Requiere RUNNER.\n", limpiar=True)
+            return
         ruta = self._ruta_script(nombre)
         if ruta is None:
             self._escribir_salida(f"> [!!] No encontrado: {nombre}\n", limpiar=True)
@@ -1180,6 +1462,9 @@ class ExtrasFrame(ctk.CTkFrame):
                          daemon=True).start()
 
     def _ejecutar_auditoria(self, nombre):
+        if not _permiso("util_deck.run"):
+            self._escribir_salida("> Requiere RUNNER.\n", limpiar=True)
+            return
         ruta = self._ruta_script(nombre)
         if ruta is None:
             self._escribir_salida(f"> [!!] No encontrado: {nombre}\n", limpiar=True)
@@ -1190,6 +1475,9 @@ class ExtrasFrame(ctk.CTkFrame):
                          args=(["bash", str(ruta)],), daemon=True).start()
 
     def _ejecutar_herramienta(self, nombre, dato, modo):
+        if not _permiso("util_deck.run"):
+            self._escribir_salida("> Requiere RUNNER.\n", limpiar=True)
+            return
         dato = (dato or "").strip()
         if not dato:
             self._escribir_salida(f"> Escribe un dato para {nombre} primero.\n")
@@ -1314,16 +1602,32 @@ class ExtrasFrame(ctk.CTkFrame):
                       font=ctk.CTkFont(size=12, weight="bold"),
                       command=self._refrescar_sistema).pack(
             side="left", padx=(0, 8))
-        if _es_admin():
-            ctk.CTkButton(fila, text="Revelar IP/gateway/DNS (10 s)",
-                          width=230, fg_color="transparent", border_width=1,
-                          border_color=ROJO, text_color=ROJO,
-                          command=self._revelar_temporal).pack(side="left")
+        ctk.CTkButton(
+            fila,
+            text="Revelar IP/gateway/DNS (10 s)"
+            if _permiso("hardware.detail")
+            else "Revelar IP/gateway/DNS · Requiere FIXER",
+            width=230 if _permiso("hardware.detail") else 330,
+            fg_color="transparent", border_width=1,
+            border_color=ROJO, text_color=ROJO,
+            state="normal" if _permiso("hardware.detail") else "disabled",
+            command=self._revelar_temporal).pack(side="left")
 
         tarjeta = self._tarjeta(
             cuerpo, "Registro de eventos",
-            "Accesos, errores, scripts, seguridad y sistema, "
+            "Accesos, errores, scripts, seguridad, sistema y roles, "
             "con filtro por categoría y nivel en vivo.")
+        if not _permiso("audit.view"):
+            self._texto(tarjeta, "Registro de eventos · Requiere RUNNER",
+                        color=GRIS)
+            ctk.CTkButton(
+                tarjeta, text="Ver registro · Requiere RUNNER",
+                width=300, fg_color="transparent", border_width=1,
+                border_color=GRIS, text_color=GRIS,
+                state="disabled").pack(anchor="w", padx=12, pady=(2, 8))
+            self._refrescar_sistema()
+            self._programar_refresco()
+            return
         prefs = self._prefs()
         fila = ctk.CTkFrame(tarjeta, fg_color="transparent")
         fila.pack(fill="x", padx=12, pady=(2, 4))
@@ -1332,7 +1636,7 @@ class ExtrasFrame(ctk.CTkFrame):
         self.logger_categoria_var = ctk.StringVar(value="todas")
         ctk.CTkOptionMenu(
             fila, values=["todas", "accesos", "errores", "scripts",
-                          "seguridad", "sistema", "historial"],
+                          "seguridad", "sistema", "roles", "historial"],
             variable=self.logger_categoria_var, width=130,
             command=lambda _v: self._refrescar_sistema()).pack(
             side="left", padx=(0, 12))
@@ -1374,7 +1678,7 @@ class ExtrasFrame(ctk.CTkFrame):
         self.after(5000, tick)
 
     def _revelar_temporal(self):
-        if not _es_admin() or not self._revelado:
+        if not _permiso("hardware.detail") or not self._revelado:
             return
         self._revelado.revelar()
         self._pintar_datos()
@@ -1416,6 +1720,17 @@ class ExtrasFrame(ctk.CTkFrame):
                 lineas.append(f"Caché: {cache}")
                 self.lbl_telemetria.configure(text="\n".join(lineas))
                 self._pintar_datos()
+                if not hasattr(self, "txt_logs"):
+                    return
+                if _alcance("audit.view") == "propio":
+                    _yo = (_sesion.usuario() if _sesion else "") or ""
+                    _lineas = logs.splitlines()
+                    logs = "\n".join(
+                        [_lineas[0]] + [
+                            l for l in _lineas[1:]
+                            if f"usuario={_yo}" in l
+                            or f"usuario={_yo} " in l]) \
+                        if _lineas else logs
                 self.txt_logs.configure(state="normal")
                 self.txt_logs.delete("0.0", "end")
                 self.txt_logs.insert("0.0", logs)
@@ -1434,7 +1749,7 @@ class ExtrasFrame(ctk.CTkFrame):
         d = self._datos
         if not d or not hasattr(self, "_filas_sistema"):
             return
-        admin = _es_admin()
+        admin = _permiso("hardware.detail")
         mostrar = (self._revelado.mostrar if admin and self._revelado
                    else _sis.enmascarar_ip)
         valores = {
@@ -1446,7 +1761,7 @@ class ExtrasFrame(ctk.CTkFrame):
             "puertos": d.get("puertos", "NO VALIDADO"),
             "puertos_detalle": (", ".join(d.get("puertos_detalle", [])[:12])
                                 if admin and d.get("puertos_detalle")
-                                else "solo con máximos permisos"),
+                                else "solo FIXER (hardware.detail)"),
             "ufw": d.get("ufw", "NO VALIDADO"),
             "servicios_fallidos": d.get("servicios_fallidos", "NO VALIDADO"),
             "uptime": d.get("uptime", "NO VALIDADO"),

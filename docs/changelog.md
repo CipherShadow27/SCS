@@ -3,6 +3,27 @@
 Cambios validados en Debian real, del más reciente al más antiguo. Cada
 entrada corresponde a trabajo probado por el usuario, no a planes.
 
+<!-- roles-bd-2026-12-20 -->
+## 2026-12-20 — BD de roles: FIXER / RUNNER / VIGÍA / GHOST
+
+- **Roles en SQLite local** (`db/scs.db`, permisos 600, fuera de git):
+  por dentro `admin`/`operator`/`viewer`/`lab_admin`, en pantalla
+  **FIXER / RUNNER / VIGÍA / GHOST**, componibles y con permisos por
+  acción (`tiene_permiso`), no por nombre de rol.
+- **Migración sin perder el login:** fuentes legacy (`db/bigshadow.db`,
+  `data/users.json`) importadas; primer usuario FIXER, resto RUNNER;
+  rehash transparente a scrypt al primer acceso; `users.json` queda
+  como `.migrado`. `SCS_USUARIO_ADMIN` deja de usarse.
+- **Matriz:** VIGÍA chatea (solo `/ayuda`) y no ejecuta; root CPX solo
+  FIXER; GHOST ejecuta laboratorio sin root ni usuarios; prompts y
+  temperaturas solo FIXER; botón sin permiso visible y deshabilitado
+  («Requiere FIXER/GHOST/RUNNER»).
+- **Tarjeta Manada / Usuarios** en KERNEL > NÚCLEO, código de
+  recuperación de un solo uso, último FIXER protegido, auditoría
+  categoría `roles` y usuarios de prueba opcionales
+  (primex/xentix/cypherx) con temporales de un solo uso y cambio
+  forzado, nunca en el repositorio.
+
 <!-- beta-interfaz-completa-2026-12-20 -->
 ## 2026-12-20 — Beta: interfaz completa [VALIDADO]
 

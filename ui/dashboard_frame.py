@@ -62,6 +62,15 @@ def _sonido_evento(clave):
         except Exception:
             pass
 
+
+def _permiso(clave):
+    """ROLES-BD-V1: permiso por acción; sin sesión, nada."""
+    try:
+        from core import sesion as _sesion_roles
+        return bool(_sesion_roles.tiene_permiso(clave))
+    except Exception:
+        return False
+
 try:
     from core.red_en_vivo import RedEnVivo, estado_tor_vpn, formato
     try:
@@ -349,10 +358,14 @@ class _TrinityFrame(ctk.CTkFrame):
                     "xnx": "Veamos qué secretos ocultas",
                     "cpx": "Activar Protocolo BSL",
                 }[clave]
+                _puede = _permiso("modules.run")
                 ctk.CTkButton(
-                    tarjeta, text=etiqueta_boton, width=200,
-                    fg_color=color, text_color="black",
+                    tarjeta,
+                    text=etiqueta_boton if _puede
+                    else "Requiere RUNNER",
+                    width=200, fg_color=color, text_color="black",
                     font=ctk.CTkFont(size=12, weight="bold"),
+                    state="normal" if _puede else "disabled",
                     command=lambda k=clave: ir_a(k, ejecutar=True),
                 ).pack(pady=(6, 4))
         if self._barra_monitoreo is not None:
@@ -789,7 +802,7 @@ class DashboardFrame(ctk.CTkFrame):
             self.set_hud_activo(True, color_modulo)
             self.after(2000, lambda: self.set_hud_activo(False))
         if ai_name == "extras":
-            if ExtrasFrame is None:
+            if ExtrasFrame is None or not _permiso("kernel.view"):
                 return
             frame = ExtrasFrame(self.main_area, theme=self.theme,
                                 asistente=getattr(self, "asistente", None),
@@ -798,6 +811,8 @@ class DashboardFrame(ctk.CTkFrame):
             self._actualizar_botones_sidebar(ai_name)
             return
         if ai_name == "settings":
+            if not _permiso("kernel.prefs"):
+                return
             self._mostrar(self._settings_frame(), ai_name)
             self._actualizar_botones_sidebar(ai_name)
             return
@@ -826,6 +841,8 @@ class DashboardFrame(ctk.CTkFrame):
             self.after(400, lambda f=frame: self._auto_ejecutar(f))
 
     def _auto_ejecutar(self, frame):
+        if not _permiso("modules.run"):
+            return
         try:
             if frame.winfo_exists() and hasattr(frame, "ejecutar"):
                 frame.ejecutar()
@@ -850,7 +867,9 @@ class DashboardFrame(ctk.CTkFrame):
         }
         self.after(900, lambda: self.asistente.avisar(
             "guardia_genesis", mensajes[clave], ia=clave,
-            accion=("Ejecutar", lambda k=clave: self.show_ai_frame(k, ejecutar=True)),
+            accion=(("Ejecutar",
+                     lambda k=clave: self.show_ai_frame(k, ejecutar=True))
+                    if _permiso("modules.run") else None),
             sin_cooldown=True))
 
     def _actualizar_botones_sidebar(self, ai_name):

@@ -107,6 +107,10 @@ los que no, sin inventar salud.
 
 ### Fase 2 — Base de datos con roles y Laboratorio admin
 
+> Implementada 2026-12-20: FIXER/RUNNER/VIGÍA/GHOST, permisos por
+> acción, migración sin perder el login y tarjeta Manada / Usuarios.
+> Pendiente solo la validación por rol en máquina real.
+
 Pieza grande de la beta y dependencia de la Fase 3. Entra en versión
 mínima y sustituye a los condicionales, no se suma encima de todo: base
 local, roles administrador y usuario, contraseñas con hash fuerte, ningún
