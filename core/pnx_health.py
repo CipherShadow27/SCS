@@ -1,118 +1,126 @@
-# SALUD-MANADA-PNX-V1
-# core/pnx_health.py — Salud de la manada (PrimeNodeX).
-# Catálogo único de chequeos PNX, permisos por rol y resumen para
-# Génesis. Los chequeos normales son solo lectura y sin root;
-# SMART completo es pkexec separado y exige scripts.root (FIXER).
-import json
+# PNX-UNIFICADO-V1
+"""Salud PNX sobre el registro unico (core/registro_chequeos.py).
+
+Compatibilidad con la UI anterior: CHECKS, allowed, command_for,
+run_plan, card_message, smart_devices, resolver_herramienta,
+smart_full_command. Nuevo: smart_full_command_todos() = una sola
+elevacion pkexec para todos los discos.
+"""
+import re
 import subprocess
 import sys
 from pathlib import Path
 
+try:
+    from core.registro_chequeos import (POR_CLAVE, SALUD, comando_para,
+                                        estado_herramienta,
+                                        resolver_herramienta, root_of)
+except Exception:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from core.registro_chequeos import (POR_CLAVE, SALUD, comando_para,
+                                        estado_herramienta,
+                                        resolver_herramienta, root_of)
+
 CHECKS = {
-    "plan": ("Salud de la manada", "TrinityOX/pnx/scs_pnx_plan_builder.py",
-             "modules.run"),
-    "disk": ("Discos", "TrinityOX/pnx/scs_pnx_disk_health.sh",
-             "modules.run"),
-    "boot": ("Arranque", "TrinityOX/pnx/scs_pnx_boot_doctor.sh",
-             "modules.run"),
-    "hygiene": ("Higiene", "TrinityOX/pnx/scs_pnx_cyber_hygiene.sh",
-                "modules.run"),
-    "smart_full": ("SMART completo", None, "scripts.root"),
+    "plan": ("Salud de la manada", "pnx_salud", "modules.run"),
+    "disk": ("Discos", "pnx_discos", "modules.run"),
+    "boot": ("Arranque", "pnx_arranque", "modules.run"),
+    "higiene": ("Higiene", "pnx_higiene", "modules.run"),
+    "smart_full": ("SMART completo", "pnx_smart", "scripts.root"),
 }
 ROLES = {
-    "FIXER": ("plan", "disk", "boot", "hygiene", "smart_full"),
-    "RUNNER": ("plan", "disk", "boot", "hygiene"),
-    "GHOST": ("plan", "disk", "boot", "hygiene"),
+    "FIXER": ("plan", "disk", "boot", "higiene", "smart_full"),
+    "RUNNER": ("plan", "disk", "boot", "higiene"),
+    "GHOST": ("plan", "disk", "boot", "higiene"),
+    "VIGIA": (),
     "VIGÍA": (),
 }
 
 
-def root_of(start=None):
-    here = Path(start or __file__).resolve()
-    for base in [here.parent, *here.parents, Path.cwd()]:
-        if (base / "main.py").is_file():
-            return base
-    return Path.cwd()
-
-
 def allowed(check, permissions):
-    """permissions: iterable/dict de claves; VIGÍA no ejecuta."""
     item = CHECKS.get(check)
-    if item is None:
+    if not item:
         return False
-    keys = permissions.keys() if isinstance(permissions, dict) else permissions
-    return item[2] in set(keys or ())
+    if isinstance(permissions, str):
+        return check in ROLES.get(permissions.upper(), ())
+    return item[2] in set(permissions or ())
 
 
 def command_for(check, root=None):
-    item = CHECKS.get(check)
-    if item is None or item[1] is None:
-        return None
-    path = root_of(root) / item[1]
-    return [sys.executable, str(path)] if path.suffix == ".py" else ["bash", str(path)]
+    clave = SALUD.get(check, check)
+    return comando_para(clave, root)
 
 
-def run_plan(root=None, timeout=120):
-    """Corre PLANWEAVER --json; devuelve dict, nunca inventa salud."""
+def run_plan(root=None, timeout=180):
     cmd = command_for("plan", root)
-    if not cmd or not Path(cmd[1]).is_file():
-        return {"estado": "NO_VALIDADO", "atencion": False,
-                "alertas": ["scs_pnx_plan_builder.py no encontrado"],
-                "plan": []}
-    try:
-        proc = subprocess.run(cmd + ["--json"], capture_output=True,
-                              text=True, timeout=timeout,
-                              stdin=subprocess.DEVNULL)
-        data = json.loads(proc.stdout)
-        if not isinstance(data, dict) or "estado" not in data:
-            raise ValueError("resumen inválido")
-        return data
-    except Exception as exc:
-        return {"estado": "NO_VALIDADO", "atencion": False,
-                "alertas": [f"Salud de la manada NO VALIDADA: {type(exc).__name__}"],
-                "plan": []}
+    if not cmd:
+        return {"estado": "NO_VALIDADO",
+                "alertas": ["plan_builder ausente en registro"],
+                "plan": ["Revisa la autoprueba del registro."]}
+    proc = subprocess.run(cmd, capture_output=True, text=True,
+                          timeout=timeout, stdin=subprocess.DEVNULL)
+    return {"estado": "ATENCION" if proc.returncode == 2 else "OK",
+            "salida": proc.stdout + proc.stderr,
+            "codigo": proc.returncode}
 
 
 def card_message(data):
-    """Mensaje corto solo si hay atención; None si sano/no validado."""
-    if not data or not data.get("atencion"):
-        return None
-    alerts = data.get("alertas") or []
-    first = str(alerts[0])[:110] if alerts else "revisa el plan en PrimeNodeX"
-    return f"Salud de la manada: {first} Respira, te dejo el plan."
+    if isinstance(data, dict) and data.get("estado") == "ATENCION":
+        return "Salud de la manada: revisa el plan que te deje."
+    return "Salud de la manada en orden."
 
 
 def smart_devices(runner=subprocess.run):
+    lsblk = resolver_herramienta("lsblk")
+    if not lsblk:
+        return []
     try:
-        proc = runner(["lsblk", "-d", "-n", "-o", "NAME,TYPE"],
-                      capture_output=True, text=True, timeout=10)
-        return ["/dev/" + line.split()[0] for line in proc.stdout.splitlines()
-                if len(line.split()) == 2 and line.split()[1] == "disk"
-                and line.split()[0].replace("_", "").isalnum()]
+        proc = runner([lsblk, "-dno", "NAME,TYPE"], capture_output=True,
+                      text=True, timeout=15, stdin=subprocess.DEVNULL)
     except Exception:
         return []
+    devs = []
+    for linea in proc.stdout.splitlines():
+        partes = linea.split()
+        if len(partes) >= 2 and partes[1] == "disk":
+            dev = "/dev/" + partes[0]
+            if re.match(r"^/dev/(sd[a-z]+|nvme\d+n\d+|mmcblk\d+)$", dev):
+                devs.append(dev)
+    return devs
 
 
-def resolver_herramienta(nombre):
-    """IA-COLECTIVA-V2: PATH + /usr/sbin etc. smartctl/chkrootkit no
-    estan en el PATH de usuario en Debian; no declarar no instalado."""
-    import os, shutil
-    ruta = shutil.which(nombre)
-    if ruta:
-        return ruta
-    for base in ("/usr/sbin", "/sbin", "/usr/bin", "/bin"):
-        candidata = os.path.join(base, nombre)
-        if os.path.isfile(candidata) and os.access(candidata, os.X_OK):
-            return candidata
-    return None
+def smart_estado():
+    """NO INSTALADO / SIN PERMISO / OK para SMART completo."""
+    if not resolver_herramienta("smartctl"):
+        return "NO INSTALADO"
+    if not resolver_herramienta("pkexec"):
+        return "SIN PERMISO"
+    return "OK"
 
 
 def smart_full_command(device):
-    """Comando fijo pkexec+smartctl absoluto; device validado, sin shell."""
-    if not device.startswith("/dev/") or not device[5:].replace("_", "").isalnum():
+    """Compatibilidad: un disco, pkexec + smartctl absoluto."""
+    if not re.match(r"^/dev/(sd[a-z]+|nvme\d+n\d+|mmcblk\d+)$",
+                    str(device)):
         return None
     pkexec = resolver_herramienta("pkexec")
     smartctl = resolver_herramienta("smartctl")
     if not pkexec or not smartctl:
         return None
     return [pkexec, smartctl, "-H", "-A", device]
+
+
+def smart_full_command_todos(root=None, devices=None):
+    """Una elevacion: pkexec helper recorre todos los discos."""
+    pkexec = resolver_herramienta("pkexec")
+    if not pkexec or not resolver_herramienta("smartctl"):
+        return None
+    devs = devices if devices is not None else smart_devices()
+    devs = [d for d in devs
+            if re.match(r"^/dev/(sd[a-z]+|nvme\d+n\d+|mmcblk\d+)$", d)]
+    if not devs:
+        return None
+    helper = root_of(root) / "core" / "smart_todos.py"
+    if not helper.is_file():
+        return None
+    return [pkexec, sys.executable, str(helper)] + devs

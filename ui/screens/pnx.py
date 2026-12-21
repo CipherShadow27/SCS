@@ -193,9 +193,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         )
         self.boton.pack(side="left")
 
+        self._detalle_visible = False  # PNX-PLAN-VISIBLE-V1
         ctk.CTkButton(
-            fila, text="Limpiar terminal", fg_color="transparent",
-            border_width=1, border_color=self.color, command=self.limpiar,
+            fila, text="Ver detalle", fg_color="transparent",
+            border_width=1, border_color=self.color,
+            command=self._ver_detalle,
         ).pack(side="left", padx=10)
 
         self.botones_modo = []  # TRINITY-SCRIPTS-V1: Inicializar incluye discos/actualizaciones/servicios
@@ -208,9 +210,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         fila_salud.grid(row=6, column=0, sticky="ew", padx=16, pady=(0, 14))
         self.botones_salud = []
         self._smart_confirmar = False
-        for etiqueta, clave in [("Salud de la manada", "plan"),
-                                ("Arranque", "boot"),
-                                ("Higiene", "higiene")]:  # TRINITY-SCRIPTS-V1 sin Discos duplicado
+        for etiqueta, clave in [("Salud de la manada", "plan")]:  # PNX-UNIFICADO-V1 3 acciones
             b = ctk.CTkButton(
                 fila_salud, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
@@ -230,34 +230,30 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.botones_salud.append(self.boton_smart)
 
 
-        # IA-COLECTIVA-V2 catalogo visible: botones claros, descripcion corta.
+        # PNX-UNIFICADO-V1 panel guiado sustituye catalogo duplicado.
         self.botones_catalogo=[]; self._ultimo_evento_colectivo=None
-        _fila_cat=ctk.CTkFrame(self,fg_color="transparent")
-        _fila_cat.grid(row=7,column=0,sticky="ew",padx=16,pady=(0,10))
-        ctk.CTkLabel(_fila_cat,text="Catalogo PNX · pulsa una revision:",
-            font=ctk.CTkFont(size=11,weight="bold"),text_color=self.color).pack(anchor="w")
+        self.boton_plan_pnx=None
         try:
-            from core.pnx_bridge import catalogo as _catalogo_colectivo
-            _entradas=_catalogo_colectivo("pnx")
+            from ui.widgets.pnx_guided_audit import PNXGuidedAuditFrame
+            self.panel_guiado=PNXGuidedAuditFrame(
+                self, on_explicar=self.pedir_plan_pnx,
+                on_detalle=self._ver_detalle,
+                on_accion=self._accion_plan_pnx,
+                on_automatizar=self._automatizar_pnx,
+                puede_ejecutar=_permiso("modules.run"))
+            self.panel_guiado.grid(row=7,column=0,sticky="nsew",padx=16,pady=(0,10))
+            # PNX-LAYOUT-PERSISTENCIA-V1 zona C alterna plan/chat amplio.
+            self.chat_amplio=None; self._plan_actual=None; self._paso_chat=None
+            try:
+                from ui.widgets.pnx_chat_amplio import PNXChatAmplio
+                self.chat_amplio=PNXChatAmplio(self,on_volver=self._volver_plan)
+                self.chat_amplio.grid(row=7,column=0,sticky="nsew",padx=16,pady=(0,10))
+                self.chat_amplio.grid_remove()
+            except Exception:
+                self.chat_amplio=None
+            self._restaurar_expediente()
         except Exception:
-            _entradas=[]
-        _sub=None
-        for _i,_e in enumerate(_entradas):
-            if _i%4==0:
-                _sub=ctk.CTkFrame(_fila_cat,fg_color="transparent"); _sub.pack(fill="x",pady=2)
-            _perm=_e[6]; _ok=_permiso(_perm)
-            _req="GHOST" if _perm=="lab.execute" else "RUNNER"
-            _b=ctk.CTkButton(_sub,text=(_e[2]+"\n"+_e[3]) if _ok else (_e[2]+"\nRequiere "+_req),
-                width=178,height=42,fg_color="transparent",border_width=1,
-                border_color=self.color,font=ctk.CTkFont(size=10),
-                state="normal" if _ok else "disabled",
-                command=lambda k=_e[0]: self.ejecutar_catalogo(k))
-            _b.pack(side="left",padx=3); self.botones_catalogo.append(_b)
-        self.boton_plan_pnx=ctk.CTkButton(_fila_cat,
-            text="Pedir Plan a PrimeNodeX",fg_color="#4dff88",text_color="black",
-            font=ctk.CTkFont(size=12,weight="bold"),state="disabled",
-            command=self.pedir_plan_pnx)
-        self.boton_plan_pnx.pack(anchor="w",pady=(6,0))
+            self.panel_guiado=None
         self.after(100, self._revisar_cola)
 
     def _actualizar_reloj(self):
@@ -380,82 +376,246 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                          daemon=True).start()
 
     def _hilo_salud(self, clave):
-        nombre = "smartctl" if clave == "smart_full" else clave
+        # PNX-UNIFICADO-V1: salud via bus; SMART una sola elevacion.
         try:
+            from core import pnx_bridge as _bus
             from core import pnx_health as _salud
             from core import registro_eventos as _reg
         except Exception as error:
             self.cola.put(("salud_error", f"NO VALIDADO: {error}"))
             return
-        comandos = []
         if clave == "smart_full":
-            import shutil as _shutil
-            if not _salud.resolver_herramienta("smartctl"):  # IA-COLECTIVA-V2 /usr/sbin
-                self.cola.put(("log", "[..] SMART completo: NO VALIDADO (smartctl no encontrado en PATH ni /usr/sbin; verifica smartmontools)."))
-                self.cola.put(("log", "--- PLAN PRIMENODEX ---"))
+            estado = _salud.smart_estado()
+            if estado == "NO INSTALADO":
+                self.cola.put(("log", "[..] NO INSTALADO: smartctl ausente en PATH y /usr/sbin; verifica smartmontools."))
                 self.cola.put(("log", "PASO 1: Instalar smartmontools desde el repositorio oficial de Debian."))
-                self.cola.put(("log", "PASO 2: Repetir SMART completo como FIXER para leer atributos."))
                 self.cola.put(("log", "FIN: OK"))
-                self.cola.put(("salud_fin", "SMART NO VALIDADO: plan listo, sin alerta"))
+                self.cola.put(("salud_fin", "SMART NO INSTALADO: plan listo, sin alerta"))
                 return
-            if not _salud.resolver_herramienta("pkexec"):
-                self.cola.put(("log", "[..] SMART completo: NO VALIDADO (pkexec no disponible)."))
-                self.cola.put(("salud_fin", "SMART NO VALIDADO: falta pkexec"))
+            if estado == "SIN PERMISO":
+                self.cola.put(("log", "[..] SIN PERMISO: pkexec no disponible para elevar SMART."))
+                self.cola.put(("salud_fin", "SMART SIN PERMISO: sin alerta"))
                 return
-            for dev in _salud.smart_devices():
-                cmd = _salud.smart_full_command(dev)
-                if cmd:
-                    comandos.append((f"smartctl {dev}", cmd))
-            if not comandos:
-                self.cola.put(("salud_error",
-                               "SMART: NO VALIDADO (sin discos detectados)"))
+            cmd = _salud.smart_full_command_todos()
+            if not cmd:
+                self.cola.put(("salud_error", "SMART: NO VALIDADO (sin discos detectados)"))
                 return
-        else:
-            cmd = _salud.command_for(clave)
-            if not cmd or not Path(cmd[1]).is_file():
-                self.cola.put(("salud_error",
-                               f"NO VALIDADO: chequeo {clave} no encontrado"))
-                return
-            nombre = Path(cmd[1]).name
-            comandos = [(nombre, cmd)]
-        _reg.script(nombre, "inicio", ia="pnx")
-        atencion = False
-        try:
-            for etiqueta, comando in comandos:
-                self.cola.put(("log", f"> Ejecutando {etiqueta} ..."))
+            _reg.script("smartctl", "inicio", ia="pnx")
+            try:
                 env = dict(os.environ, SCS_APP="1")
-                proc = subprocess.Popen(
-                    comando, stdout=subprocess.PIPE,
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                     text=True, bufsize=1, env=env, start_new_session=True)
                 try:
                     from core import procesos_scs as _proc
-                    _proc.registrar(proc, etiqueta, "pnx")
+                    _proc.registrar(proc, "smartctl", "pnx")
                 except Exception:
                     pass
                 for linea in proc.stdout:
                     self.cola.put(("log", linea.rstrip("\n")))
-                codigo = proc.wait(timeout=120)
-                if codigo == 2:
-                    atencion = True
-                elif codigo != 0:
-                    _reg.script(nombre, "error", f"codigo={codigo}", ia="pnx")
-                    self.cola.put(("salud_error",
-                                   f"{etiqueta} terminó con código {codigo}"))
-                    return
-        except subprocess.TimeoutExpired:
-            _reg.script(nombre, "error", "timeout", ia="pnx")
-            self.cola.put(("salud_error", "Salud de la manada: tiempo agotado"))
+                codigo = proc.wait(timeout=180)
+            except subprocess.TimeoutExpired:
+                _reg.script("smartctl", "error", "timeout", ia="pnx")
+                self.cola.put(("salud_error", "SMART: tiempo agotado"))
+                return
+            except Exception as error:
+                _reg.script("smartctl", "error", type(error).__name__, ia="pnx")
+                self.cola.put(("salud_error", f"ERROR SMART: {type(error).__name__}"))
+                return
+            if codigo == 2:
+                _reg.script("smartctl", "atencion", ia="pnx")
+                self.cola.put(("salud_atencion", "SMART: atencion, revisa mi plan"))
+            elif codigo == 3:
+                _reg.script("smartctl", "fin", ia="pnx")
+                self.cola.put(("salud_fin", "SMART NO VALIDADO: plan listo, sin alerta"))
+            elif codigo == 0:
+                _reg.script("smartctl", "fin", ia="pnx")
+                self.cola.put(("salud_fin", "SMART completo en orden"))
+            else:
+                _reg.script("smartctl", "error", f"codigo={codigo}", ia="pnx")
+                self.cola.put(("salud_error", f"ERROR SMART codigo {codigo}"))
             return
-        except Exception as error:
-            _reg.script(nombre, "error", type(error).__name__, ia="pnx")
-            self.cola.put(("salud_error", f"NO VALIDADO: {error}"))
+        if clave == "plan":
+            # PNX-PLAN-VISIBLE-V1 evidencia real en este proceso:
+            # discos+arranque+higiene secuencial, plan al panel.
+            eventos = [_bus.run_one(k, emitir_plan=False)
+                       for k in ("pnx_discos", "pnx_arranque",
+                                 "pnx_higiene")]
+            self._ultimo_evento_colectivo = eventos[-1] if eventos else None
+            if any(e["estado"] in ("atencion", "error") for e in eventos):
+                self.cola.put(("salud_atencion",
+                               "PrimeNodeX dejo un plan de atencion: "
+                               "sigueme en el panel guiado"))
+            elif any(e["estado"] == "no_validado" for e in eventos):
+                self.cola.put(("salud_fin",
+                               "Plan listo: queda algo sin validar, "
+                               "te lo muestro en el panel"))
+            else:
+                self.cola.put(("salud_fin", "Salud de la manada en orden"))
             return
-        _reg.script(nombre, "atencion" if atencion else "fin", ia="pnx")
-        self.cola.put(("salud_atencion" if atencion else "salud_fin",
-                       "PrimeNodeX dejó un plan de atención" if atencion
-                       else "Salud de la manada en orden ✓"))
+        clave_bus = {"disk": "pnx_discos", "boot": "pnx_arranque",
+                     "higiene": "pnx_higiene"}.get(clave, "pnx_discos")
+        ev = _bus.run_one(clave_bus,
+                          emit=lambda linea: self.cola.put(("log", linea)),
+                          emitir_plan=False)
+        self._ultimo_evento_colectivo = ev
+        if ev["estado"] == "atencion":
+            self.cola.put(("salud_atencion", "PrimeNodeX dejo un plan de atencion"))
+        elif ev["estado"] == "error":
+            self.cola.put(("salud_error", "ERROR: chequeo no termino; no finjo dictamen"))
+        else:
+            self.cola.put(("salud_fin", "Salud de la manada en orden"))
 
+    def _ver_detalle(self):
+        # PNX-UNIFICADO-V1 terminal solo bajo demanda.
+        self._detalle_visible = not getattr(self, "_detalle_visible", True)
+        for w in (getattr(self, "terminal", None),
+                  getattr(self, "canvas_pulso", None)):
+            if w is None:
+                continue
+            if self._detalle_visible:
+                w.grid()
+            else:
+                w.grid_remove()
+
+    def _ocultar_detalle(self):
+        # PNX-LAYOUT-PERSISTENCIA-V1 terminal arriba plegada a resumen,
+        # nunca hueco vacio; Ver detalle la re-expande.
+        self._detalle_visible=False
+        term=getattr(self,"terminal",None)
+        if term is not None:
+            try:
+                term.grid(); term.configure(height=90)
+            except Exception: pass
+
+    def _accion_plan_pnx(self, accion):
+        # Boton dentro del paso: SMART completo con su doble
+        # confirmacion y permiso FIXER de ejecutar_salud.
+        if accion == "smart_full":
+            self.ejecutar_salud("smart_full")
+
+    def mostrar_plan_pnx(self):
+        # Tarjeta/sidebar abren el plan ya armado, sin re-ejecutar.
+        # Sin evidencia en sesion, corre Salud una sola vez.
+        try:
+            from core import pnx_bridge as _bus
+            datos = _bus.plan_datos()
+            if datos.get("resumen"):
+                self._ocultar_detalle()
+                if getattr(self, "panel_guiado", None) is not None:
+                    self.panel_guiado.mostrar_plan(
+                        datos["checklist"], _bus.ultimos(),
+                        "Plan listo: empieza en el paso 1", datos=datos)
+                self.estado.configure(text="Plan PNX listo",
+                                      text_color="green")
+                return
+        except Exception:
+            pass
+        if _permiso("modules.run"):
+            self.ejecutar_salud("plan")
+
+    # PNX-LAYOUT-PERSISTENCIA-V1 metodos layout/expediente.
+    def _usuario_sesion(self):
+        try:
+            from core import sesion as _s
+            for fn in ("usuario","usuario_actual","username"):
+                f=getattr(_s,fn,None)
+                if callable(f) and f(): return str(f())
+            u=getattr(_s,"USUARIO",None) or getattr(_s,"usuario_actual",None)
+            if u: return str(u)
+        except Exception: pass
+        return None
+
+    def _expediente(self, paso="general"):
+        usuario=self._usuario_sesion()
+        if not usuario: return None
+        try:
+            from core.expediente import Expediente, plan_id
+            plan=plan_id(self._plan_actual) if self._plan_actual else "chat_libre"
+            return Expediente(usuario,"pnx",plan,str(paso))
+        except Exception:
+            return None
+
+    def _guardar_expediente(self):
+        exp=self._expediente()
+        if exp and self._plan_actual:
+            try:
+                indice=self.panel_guiado.checklist.indice if self.panel_guiado else 0
+                exp.guardar_plan(self._plan_actual,indice)
+            except Exception: pass
+
+    def _restaurar_expediente(self):
+        # Reanudar plan en curso tras reiniciar SCS, mismo paso.
+        usuario=self._usuario_sesion()
+        if not usuario: return
+        try:
+            from core.expediente import historial_usuario, Expediente
+            for h in historial_usuario(usuario,"pnx"):
+                exp=Expediente(usuario,"pnx",h["plan"],"general")
+                guardado=exp.cargar_plan()
+                if guardado and guardado.get("datos"):
+                    self._plan_actual=guardado["datos"]
+                    if self.panel_guiado is not None:
+                        datos=self._plan_actual
+                        self.panel_guiado.mostrar_plan(datos.get("checklist",[]),[],
+                            "Plan reanudado: seguimiento guardado",datos=datos,
+                            indice=guardado.get("paso_actual",0))
+                    return
+        except Exception:
+            pass
+
+    def _mostrar_zona(self, chat=False):
+        if self.panel_guiado is not None:
+            self.panel_guiado.grid_remove() if chat else self.panel_guiado.grid()
+        if getattr(self,"chat_amplio",None) is not None:
+            self.chat_amplio.grid() if chat else self.chat_amplio.grid_remove()
+
+    def abrir_chat_pnx(self, paso=None):
+        # Chat amplio con contexto del paso y su expediente.
+        self._paso_chat=paso
+        numero=paso.get("paso","general") if isinstance(paso,dict) else "general"
+        exp=self._expediente(numero)
+        contexto=""
+        if isinstance(paso,dict):
+            contexto=("Paso %s: %s. %s"%(numero,paso.get("titulo",""),paso.get("texto","")))
+        if self.chat_amplio is not None and exp is not None:
+            self._mostrar_zona(chat=True)
+            self.chat_amplio.abrir(exp,contexto,
+                "PrimeNodeX · paso %s · seguimiento guardado"%numero)
+        elif self.chat_amplio is not None:
+            self.estado.configure(text="Sin sesion: chat sin expediente",text_color="orange")
+
+    def _volver_plan(self):
+        self._guardar_expediente(); self._mostrar_zona(chat=False)
+
+    def _automatizar_pnx(self, accion, paso):
+        # Solo registrada segura; root FIXER doble confirmacion existente.
+        from core.acciones_pnx import puede_automatizar, texto_confirmacion
+        permisos=[]
+        try:
+            from core import sesion as _s
+            for p in ("modules.run","scripts.root"):
+                if _s.tiene_permiso(p): permisos.append(p)
+        except Exception: pass
+        if not puede_automatizar(accion,permisos):
+            self.estado.configure(text="Automatizar requiere %s"%(
+                "FIXER" if accion["tipo"]=="root" else "RUNNER"),text_color="orange")
+            return
+        if not getattr(self,"_auto_confirmar",None)==accion["clave"]:
+            self._auto_confirmar=accion["clave"]
+            self._escribir("\n[PNX] "+texto_confirmacion(accion)+
+                           "\nPulsa Automatizar otra vez para confirmar.\n")
+            self.estado.configure(text="Confirma automatizar: %s"%accion["titulo"],text_color="orange")
+            return
+        self._auto_confirmar=None
+        exp=self._expediente(paso.get("paso","general") if isinstance(paso,dict) else "general")
+        if exp:
+            try: exp.guardar_mensaje("sistema","Automatizar: "+accion["titulo"])
+            except Exception: pass
+        if accion["clave"]=="smart_full":
+            self.ejecutar_salud("smart_full")  # una elevacion, verifica al volver a Salud
+        else:
+            self.ejecutar_salud("plan")  # lectura + verificacion del chequeo
 
     def ejecutar_catalogo(self, clave):
         # IA-COLECTIVA-V2 un trabajo a la vez; hallazgo abre puente a PNX.
@@ -493,15 +653,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         except Exception as error:
             self.cola.put(("error","NO VALIDADO: "+type(error).__name__))
 
-    def pedir_plan_pnx(self):
-        # Puente siempre tras hallazgo XNX/CPX; PNX checklist visible.
-        try:
-            from core import pnx_bridge as _bus
-            lineas=_bus.plan_pnx()
-        except Exception:
-            lineas=["PrimeNodeX contigo. Repite la revision para armar el plan."]
-        self._escribir("\n" + "\n".join(lineas) + "\n")
-        self.estado.configure(text="Plan PNX listo",text_color="green")
+    def pedir_plan_pnx(self, paso=None):
+        # PNX-LAYOUT-PERSISTENCIA-V1 chat amplio, no cuadrito.
+        if paso is None and getattr(self,"panel_guiado",None) is not None:
+            paso=self.panel_guiado.checklist.actual()
+        self.abrir_chat_pnx(paso)
 
     def _revisar_cola(self):
         try:
@@ -550,6 +706,17 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                             "salud_manada",
                             "Salud de la manada: revisa el plan que te dejé.",
                             ia="pnx")
+                    if tipo in ("salud_fin", "salud_atencion", "plan_pnx"):
+                        try:
+                            from core import pnx_bridge as _bus3
+                            self._ocultar_detalle()
+                            if getattr(self, "panel_guiado", None) is not None:
+                                datos = _bus3.plan_datos()
+                                self.panel_guiado.mostrar_plan(
+                                    datos["checklist"], _bus3.ultimos(),
+                                    texto, datos=datos)
+                        except Exception:
+                            pass
                     if tipo in ("error", "salud_error"):
                         self._avisar_error(
                             f"Eso falló, pero no es el fin del mundo. Te armo el plan.")

@@ -208,3 +208,6 @@ locales reales en su hardware actual, sin enviar datos fuera del equipo.
 ## 2026-12-20 — Salud de la manada
 
 PrimeNodeX gana presencia: discos/arranque/higiene solo lectura y plan consolidado. Bridge/guided audit quedan fuera por duplicar guardia/terminal.
+
+## 2026-12-20 PNX unificado PNX-UNIFICADO-V1 [VALIDADO diseno]
+- Registro unico/autoprueba, bus evidencia redactada con vigencia, plan_builder puro consolida PNX+XNX+CPX sin re-ejecutar, guided audit checklist, 3 acciones PNX, SMART una elevacion, sin catalogo duplicado.

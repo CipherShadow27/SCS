@@ -873,10 +873,11 @@ class DashboardFrame(ctk.CTkFrame):
             self.show_ai_frame("pnx")
 
     def _abrir_plan_pnx(self):
+        # PNX-PLAN-VISIBLE-V1 tarjeta abre el plan, sin re-ejecutar.
         self.show_ai_frame("pnx")
         frame=self.ai_frames.get("pnx")
-        if frame is not None and hasattr(frame,"ejecutar_salud") and _permiso("modules.run"):
-            self.after(400, lambda: frame.ejecutar_salud("plan"))
+        if frame is not None and hasattr(frame,"mostrar_plan_pnx"):
+            self.after(200, frame.mostrar_plan_pnx)
 
     def _actualizar_presencia_pnx(self, data):
         btn=getattr(self,"_pnx_presencia",None)
@@ -966,10 +967,11 @@ class DashboardFrame(ctk.CTkFrame):
             mensaje = None
         if mensaje and getattr(self, "asistente", None) is not None:
             def _ver_plan():
+                # PNX-PLAN-VISIBLE-V1
                 self.show_ai_frame("pnx")
                 frame = self.ai_frames.get("pnx")
-                if frame is not None and hasattr(frame, "ejecutar_salud"):
-                    self.after(400, lambda: frame.ejecutar_salud("plan"))
+                if frame is not None and hasattr(frame, "mostrar_plan_pnx"):
+                    self.after(200, frame.mostrar_plan_pnx)
             self.asistente.avisar("salud_manada", mensaje, ia="pnx",
                                   accion=("Ver plan", _ver_plan))
 
