@@ -1,3 +1,4 @@
+# XNX-CPX-4-SECCIONES-V1 pantalla CypherX 4 secciones
 """
 BIGSHADOW LABS | Shadow Core Security
 CypherX Engine 0.1.0-beta "Genesis"
@@ -119,13 +120,16 @@ class CypherXFrame(ctk.CTkFrame):
         self.cola = queue.Queue()
         self.ejecutando = False
 
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(3, weight=1)
+        # XNX-CPX-4-SECCIONES-V1 rejilla fija, ninguna zona desaparece.
+        for _c, _w in enumerate((29, 15, 21, 35)):
+            self.grid_columnconfigure(_c, weight=_w, uniform='ia4')
+        self.grid_rowconfigure(2, weight=46, uniform='ia4r')
+        self.grid_rowconfigure(4, weight=38, uniform='ia4r')
 
         # Encabezado centrado, como en Génesis: imagen, nombre,
         # rol, y chips de script / canal / estado.
         encabezado = ctk.CTkFrame(self, fg_color="transparent")
-        encabezado.grid(row=0, column=0, sticky="ew", padx=16, pady=(10, 2))
+        encabezado.grid(row=0, column=0, columnspan=4, sticky="ew", padx=16, pady=(6, 0))
         self._foto_main = None
         lbl_img = ctk.CTkLabel(encabezado, text="●", font=ctk.CTkFont(size=32, weight="bold"), text_color="#ff6b60")
         lbl_img.pack()
@@ -166,7 +170,7 @@ class CypherXFrame(ctk.CTkFrame):
 
         # Barra de la terminal, como en Cerberus, con reloj en vivo.
         barra_term = ctk.CTkFrame(self, fg_color="transparent")
-        barra_term.grid(row=1, column=0, sticky="ew", padx=16, pady=(4, 4))
+        barra_term.grid(row=1, column=0, columnspan=2, sticky="ew", padx=(16, 6), pady=(2, 4))
         for _color_punto in ("#00ff00", "#c86bff", "#ff3b30"):
             ctk.CTkLabel(
                 barra_term, text="●",
@@ -181,7 +185,7 @@ class CypherXFrame(ctk.CTkFrame):
             barra_term, text="", font=ctk.CTkFont(family="JetBrains Mono", size=11),
             text_color="#ff6b60",
         )
-        self.lbl_reloj.pack(side="right")
+        self.lbl_reloj.place(relx=0.5, rely=0.5, anchor="center")
         self.after(200, self._actualizar_reloj)
 
         self.terminal = ctk.CTkTextbox(
@@ -189,7 +193,7 @@ class CypherXFrame(ctk.CTkFrame):
             fg_color="black", text_color="#ff6b60",
             border_width=1, border_color="#ff0000",
         )
-        self.terminal.grid(row=3, column=0, sticky="nsew", padx=16)
+        self.terminal.grid(row=2, column=0, columnspan=2, sticky="nsew", padx=(16, 6))
         # Banner inicial centrado, no a la izquierda.
         self.terminal.tag_config("centro", justify="center")
         self.terminal.insert("0.0", "════════  CypherX // TERMINAL  ════════\nCypherX listo. Pulsa Inicializar.\nroot@shadowcore:~$ _\n")
@@ -204,11 +208,27 @@ class CypherXFrame(ctk.CTkFrame):
             self, width=760, height=28, bg="black",
             highlightthickness=1, highlightbackground="#ff6b60",
         )
-        self.canvas_pulso.grid(row=4, column=0, sticky="ew", padx=16, pady=(6, 0))
+        self.canvas_pulso.grid(row=3, column=0, columnspan=2, sticky="ew", padx=(16, 6), pady=(4, 0))
         self.after(200, self._animar_pulso)
 
-        fila = ctk.CTkFrame(self, fg_color="transparent")
-        fila.grid(row=5, column=0, sticky="ew", padx=16, pady=(12, 16))
+        # XNX-CPX-4-SECCIONES-V1 zona 4 acciones, pestana Root separada.
+        self.zona_acciones = ctk.CTkFrame(self, fg_color="transparent")
+        self.zona_acciones.grid(row=4, column=3, sticky="nsew", padx=(6, 16), pady=(8, 10))
+        ctk.CTkLabel(self.zona_acciones, text="Acciones",
+            font=ctk.CTkFont(size=13, weight="bold"), text_color="#ff6b60").pack(anchor="w", pady=(0, 4))
+        self._tabs_acciones = ctk.CTkTabview(self.zona_acciones, fg_color="transparent")
+        self._tabs_acciones.pack(fill="both", expand=True)
+        self._tab_acciones = self._tabs_acciones.add("Acciones")
+        self._tab_revisiones = self._tabs_acciones.add("Revisiones")
+        self._tab_root = self._tabs_acciones.add("Root")
+        self._tab_root_scroll = ctk.CTkScrollableFrame(self._tab_root, fg_color="transparent")
+        self._tab_root_scroll.pack(fill="both", expand=True)
+        # CPX-ACCIONES-SCROLL-V1 Acciones con desplazamiento: ningun boton cortado.
+        self._tab_acciones_scroll = ctk.CTkScrollableFrame(
+            self._tab_acciones, fg_color="transparent")
+        self._tab_acciones_scroll.pack(fill="both", expand=True)
+        fila = ctk.CTkFrame(self._tab_acciones_scroll, fg_color="transparent")
+        fila.pack(fill="x", expand=True)
 
         self.boton = ctk.CTkButton(
             fila,
@@ -219,24 +239,24 @@ class CypherXFrame(ctk.CTkFrame):
             state="normal" if _permiso("modules.run") else "disabled",
             command=self.ejecutar,
         )
-        self.boton.pack(side="left")
+        self.boton.pack(fill="x", pady=3)
 
         ctk.CTkButton(
             fila, text="Limpiar terminal", fg_color="transparent",
             border_width=1, border_color=self.color, command=self.limpiar,
-        ).pack(side="left", padx=10)
+        ).pack(fill="x", pady=3)
 
         # Modos de lectura del único script de CypherX.
         # Inicializar corre estado, como "Activar Protocolo BSL".
         self.botones_modo = []
-        for etiqueta, modo in [("Estado", "status"), ("Análisis", "analyze")]:
+        for etiqueta, modo in [("Análisis", "analyze")]:
             b = ctk.CTkButton(
                 fila, text=etiqueta, fg_color="transparent",
                 border_width=1, border_color=self.color,
                 state="normal" if _permiso("modules.run") else "disabled",
                 command=lambda m=modo: self.ejecutar(modo=m),
             )
-            b.pack(side="left", padx=4)
+            b.pack(fill="x", pady=3)
             self.botones_modo.append(b)
 
         self.botones_trinity = []
@@ -246,86 +266,113 @@ class CypherXFrame(ctk.CTkFrame):
                 fg_color="transparent", border_width=1, border_color=self.color,
                 state="normal" if _permiso("modules.run") else "disabled",
                 command=lambda b=_bundle: self.ejecutar_auditoria_trinity(b))
-            _b.pack(side="left", padx=4); self.botones_trinity.append(_b)
+            _b.pack(fill="x", pady=3); self.botones_trinity.append(_b)
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
-        self.estado.pack(side="right")
+        self.estado.pack(fill="x", pady=(6, 2))
 
         # Acciones con root: primero confirmación en esta misma
         # pantalla, luego pkexec pide la contraseña en su ventana.
-        fila_acc = ctk.CTkFrame(self, fg_color="transparent")
-        fila_acc.grid(row=6, column=0, sticky="ew", padx=16, pady=(0, 8))
+        fila_acc = ctk.CTkFrame(self._tab_root_scroll, fg_color="transparent")
+        fila_acc.pack(fill="x")
         ctk.CTkLabel(
-            fila_acc, text="Acciones (root):",
+            fila_acc, text="Root · solo FIXER · confirmacion + pkexec",
             font=ctk.CTkFont(family="JetBrains Mono", size=11),
             text_color="#ff6b60",
-        ).pack(side="left", padx=(0, 6))
+        ).pack(anchor="w", pady=(0, 6))
         self.botones_accion = []
         for modo, (etiqueta, _desc) in self.MODOS_ACCION.items():
             b = ctk.CTkButton(
-                fila_acc, text=etiqueta, width=92, fg_color="transparent",
+                fila_acc, text=etiqueta, width=240, fg_color="transparent",
                 border_width=1, border_color=self.color,
                 state="normal" if _permiso("scripts.root") else "disabled",
                 command=lambda m=modo: self.pedir_confirmacion(m),
             )
-            b.pack(side="left", padx=3)
+            b.pack(fill="x", pady=3)
             self.botones_accion.append(b)
 
         # Panel de confirmación dentro de la misma ventana.
         self._modo_pendiente = None
         self.panel_confirm = ctk.CTkFrame(
-            self, fg_color="#1a0505", border_width=1, border_color="#ff0000")
-        self.panel_confirm.grid(row=7, column=0, sticky="ew", padx=16, pady=(0, 14))
+            self._tab_root_scroll, fg_color="#1a0505", border_width=1, border_color="#ff0000")
+        self.panel_confirm.pack(fill="x", pady=(8, 0))
         self.lbl_confirm = ctk.CTkLabel(
-            self.panel_confirm, text="", justify="left", wraplength=760,
+            self.panel_confirm, text="", justify="left", wraplength=260,
             text_color="#ffb3ab")
-        self.lbl_confirm.pack(side="left", padx=12, pady=10)
+        self.lbl_confirm.pack(anchor="w", padx=12, pady=10)
         ctk.CTkButton(
             self.panel_confirm, text="Cancelar", fg_color="transparent",
             border_width=1, border_color="gray", command=self.cancelar_accion,
-        ).pack(side="right", padx=8, pady=10)
+        ).pack(fill="x", padx=8, pady=4)
         ctk.CTkButton(
             self.panel_confirm, text="Confirmar y pedir root",
             fg_color=self.color, text_color="black",
             font=ctk.CTkFont(weight="bold"), command=self.confirmar_accion,
-        ).pack(side="right", padx=8, pady=10)
-        self.panel_confirm.grid_remove()
+        ).pack(fill="x", padx=8, pady=4)
+        self.panel_confirm.pack_forget()
         if not _permiso("scripts.root"):
             ctk.CTkLabel(
-                self, text="Acciones root: Requiere FIXER",
+                self._tab_root_scroll, text="Acciones root: Requiere FIXER",
                 font=ctk.CTkFont(family="JetBrains Mono", size=11),
-                text_color="gray").grid(
-                row=8, column=0, sticky="w", padx=16, pady=(0, 10))
+                text_color="gray", wraplength=260, justify="left").pack(anchor="w", pady=(6, 0))
 
 
-        # IA-COLECTIVA-V2 catalogo visible: botones claros, descripcion corta.
+        # XNX-CPX-4-SECCIONES-V1 plan zona 2, chat Deck zona 3, catalogo sin duplicados.
         self.botones_catalogo=[]; self._ultimo_evento_colectivo=None
-        _fila_cat=ctk.CTkFrame(self,fg_color="transparent")
-        _fila_cat.grid(row=9,column=0,sticky="ew",padx=16,pady=(0,10))
-        ctk.CTkLabel(_fila_cat,text="Catalogo CPX · pulsa una revision:",
-            font=ctk.CTkFont(size=11,weight="bold"),text_color=self.color).pack(anchor="w")
+        from ui.widgets.ia_4_secciones import IAPlanPanel, IADeckChat
+        self.panel_plan=IAPlanPanel(self,nombre="CypherX",color="#ff6b60",
+            on_plan=self.pedir_plan_pnx,
+            on_explicar=lambda: self.abrir_chat_deck())
+        self.panel_plan.grid(row=2,column=2,columnspan=2,rowspan=2,sticky="nsew",padx=(6,16))
+        self.boton_plan_pnx=self.panel_plan.boton_plan
+        self.chat_deck=IADeckChat(self,ia="cpx",nombre="CypherX",
+            deck="CypherX-Deck",color="#ff6b60")
+        self.chat_deck.grid(row=4,column=0,columnspan=3,sticky="nsew",padx=(16,6),pady=(8,10))
+        ctk.CTkButton(fila,text="Historial",fg_color="transparent",
+            border_width=1,border_color=self.color,
+            command=self.abrir_chat_deck).pack(fill="x",pady=3)
+        _rev=ctk.CTkScrollableFrame(self._tab_revisiones,fg_color="transparent")
+        _rev.pack(fill="both",expand=True)
+        ctk.CTkLabel(self._tab_root_scroll,text="Root solo FIXER: confirmacion en pantalla y pkexec pide la contrasena. SCS nunca la ve.",
+            font=ctk.CTkFont(size=11),text_color="gray",wraplength=260,
+            justify="left").pack(anchor="w",pady=(0,6))
         try:
             from core.pnx_bridge import catalogo as _catalogo_colectivo
             _entradas=_catalogo_colectivo("cpx")
         except Exception:
             _entradas=[]
-        _sub=None
-        for _i,_e in enumerate(_entradas):
-            if _i%4==0:
-                _sub=ctk.CTkFrame(_fila_cat,fg_color="transparent"); _sub.pack(fill="x",pady=2)
+        for _e in _entradas:
+            if _e[0] in ('cpx_estado', 'cpx_malware'): continue
             _perm=_e[6]; _ok=_permiso(_perm)
-            _req="GHOST" if _perm=="lab.execute" else "RUNNER"
-            _b=ctk.CTkButton(_sub,text=(_e[2]+"\n"+_e[3]) if _ok else (_e[2]+"\nRequiere "+_req),
-                width=178,height=42,fg_color="transparent",border_width=1,
+            _req="FIXER" if _perm=="scripts.root" else "GHOST" if _perm=="lab.execute" else "RUNNER"
+            _padre=self._tab_root_scroll if _perm in ("lab.execute","scripts.root") else _rev
+            _b=ctk.CTkButton(_padre,text=(_e[2]+"\n"+_e[3]) if _ok else (_e[2]+"\nRequiere "+_req),
+                width=240,height=42,fg_color="transparent",border_width=1,
                 border_color=self.color,font=ctk.CTkFont(size=10),
                 state="normal" if _ok else "disabled",
                 command=lambda k=_e[0]: self.ejecutar_catalogo(k))
-            _b.pack(side="left",padx=3); self.botones_catalogo.append(_b)
-        self.boton_plan_pnx=ctk.CTkButton(_fila_cat,
-            text="Pedir Plan a PrimeNodeX",fg_color="#4dff88",text_color="black",
-            font=ctk.CTkFont(size=12,weight="bold"),state="disabled",
-            command=self.pedir_plan_pnx)
-        self.boton_plan_pnx.pack(anchor="w",pady=(6,0))
+            _b.pack(fill="x",pady=2); self.botones_catalogo.append(_b)
+        self.after(300, self.abrir_chat_deck)
         self.after(100, self._revisar_cola)
+
+    def abrir_chat_deck(self, contexto=""):
+        # XNX-CPX-4-SECCIONES-V1 chat Deck con expediente redactado por IA.
+        exp = None
+        try:
+            from core import sesion as _s
+            usuario = None
+            for fn in ("usuario", "usuario_actual", "username"):
+                f = getattr(_s, fn, None)
+                if callable(f) and f():
+                    usuario = str(f()); break
+            if usuario:
+                from core.expediente import Expediente
+                exp = Expediente(usuario, "cpx", "chat_libre", "general")
+        except Exception:
+            exp = None
+        if getattr(self, "chat_deck", None) is not None:
+            self.chat_deck.abrir(exp, contexto)
+            if exp is None:
+                self.estado.configure(text="Sin sesion: chat sin expediente", text_color="orange")
 
     def _actualizar_reloj(self):
         if not self.winfo_exists():
@@ -337,24 +384,45 @@ class CypherXFrame(ctk.CTkFrame):
         self.after(1000, self._actualizar_reloj)
 
     def _animar_pulso(self):
+        # XNX-CPX-4-SECCIONES-V1 pulso = CPU/RAM reales del script o sistema.
         if not self.winfo_exists():
             return
         try:
-            self._pulso_t += 0.35
-            y = 14 + int(math.sin(self._pulso_t) * 6) + random.randint(-2, 2)
-            if random.random() < 0.05:
-                y += random.choice([-10, 10])
-            y = max(2, min(26, y))
-            self._pulso_puntos.append(y)
-            self._pulso_puntos.pop(0)
-            coords = []
-            for i, valor in enumerate(self._pulso_puntos):
-                coords.extend([i * 6, valor])
+            from ui.widgets.ia_4_secciones import recursos
+            cpu_h, ram_h, cpu_s, ram_s = recursos()
+            ejecutando = bool(getattr(self, "ejecutando", False)) or ram_h > 0
+            cpu = cpu_h if ejecutando else cpu_s
+            ram = min(ram_h / 4.0, 100.0) if ejecutando else ram_s
+            if not hasattr(self, "_pulso_cpu"):
+                self._pulso_cpu = [0.0] * 90
+                self._pulso_ram = [0.0] * 90
+            self._pulso_cpu.append(cpu); self._pulso_cpu.pop(0)
+            self._pulso_ram.append(ram); self._pulso_ram.pop(0)
+            w = max(self.canvas_pulso.winfo_width(), 200)
+            h = max(self.canvas_pulso.winfo_height(), 24)
             self.canvas_pulso.delete("all")
-            self.canvas_pulso.create_line(coords, fill=self._pulso_color, width=1)
+            for serie, col in ((self._pulso_ram, "#ffb020"),
+                               (self._pulso_cpu, self._pulso_color)):
+                coords = []
+                for i, valor in enumerate(serie):
+                    coords.extend([i * w / (len(serie) - 1),
+                                   h - 2 - (h - 18) * min(valor, 100.0) / 100.0])
+                self.canvas_pulso.create_line(coords, fill=col, width=1)
+            texto = ("CPU script %.0f%% · RAM %.0f MiB" % (cpu_h, ram_h)
+                     if ejecutando else
+                     "CPU %.0f%% · RAM %.0f%%" % (cpu_s, ram_s))
+            _tid = self.canvas_pulso.create_text(
+                w - 6, 1, anchor="ne", text=texto, fill="#e8e8e8",
+                font=("JetBrains Mono", 9, "bold"))
+            _bb = self.canvas_pulso.bbox(_tid)
+            if _bb:
+                _fondo = self.canvas_pulso.create_rectangle(
+                    _bb[0] - 4, _bb[1] - 1, _bb[2] + 4, _bb[3] + 1,
+                    fill="#0a0a0a", outline="#444444")
+                self.canvas_pulso.tag_lower(_fondo, _tid)
         except Exception:
             pass
-        self.after(70, self._animar_pulso)
+        self.after(500, self._animar_pulso)
 
     def ejecutar(self, modo="status"):
         if self.ejecutando or not _permiso("modules.run"):
@@ -380,19 +448,19 @@ class CypherXFrame(ctk.CTkFrame):
         self.lbl_confirm.configure(
             text=f"CypherX va a ejecutar: {etiqueta}.\n{descripcion}\n"
                  "Al confirmar, pkexec abrirá la ventana de contraseña.")
-        self.panel_confirm.grid()
+        self.panel_confirm.pack(fill="x", pady=(8, 0))
         self._escribir(f"\n> Acción pendiente de confirmación: {etiqueta}\n")
 
     def cancelar_accion(self):
         self._modo_pendiente = None
-        self.panel_confirm.grid_remove()
+        self.panel_confirm.pack_forget()
         self._escribir("> Acción cancelada. No se ejecutó nada.\n")
         self.estado.configure(text="En espera", text_color="gray")
 
     def confirmar_accion(self):
         modo = self._modo_pendiente
         self._modo_pendiente = None
-        self.panel_confirm.grid_remove()
+        self.panel_confirm.pack_forget()
         if modo is None or self.ejecutando or not _permiso("scripts.root"):
             return
         if not _pkexec_disponible():
@@ -543,7 +611,10 @@ class CypherXFrame(ctk.CTkFrame):
             lineas=_bus.plan_pnx()
         except Exception:
             lineas=["PrimeNodeX contigo. Repite la revision para armar el plan."]
-        self._escribir("\n" + "\n".join(lineas) + "\n")
+        # XNX-CPX-4-SECCIONES-V1 plan visible zona 2 y contexto en Deck.
+        if getattr(self, "panel_plan", None) is not None:
+            self.panel_plan.mostrar_plan(lineas)
+        self.abrir_chat_deck("Plan de PrimeNodeX: " + " ".join(lineas)[:800])
         self.estado.configure(text="Plan PNX listo",text_color="green")
 
     def _revisar_cola(self):
@@ -557,6 +628,8 @@ class CypherXFrame(ctk.CTkFrame):
                         except Exception: pass
                     if tipo=="plan_pnx" and getattr(self,"boton_plan_pnx",None) is not None:
                         self.boton_plan_pnx.configure(state="normal")
+                    if getattr(self,"panel_plan",None) is not None:
+                        self.panel_plan.actualizar_estado(tipo, texto)
                     self.boton.configure(
                         state="normal" if _permiso("modules.run")
                         else "disabled",
