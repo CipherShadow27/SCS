@@ -1,3 +1,4 @@
+# PNX-AJUSTE-FINAL-VISUAL-V3 dock sin Salud/plan PNX
 """
 BIGSHADOW LABS | Shadow Core Security
 CypherX Engine 0.1.0-beta "Genesis"
@@ -540,21 +541,7 @@ class DashboardFrame(ctk.CTkFrame):
             self.sidebar, text=f"● {ia_turno.upper()} EN GUARDIA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=color_turno,
         ).pack(pady=(0, 4))
-        # TRINITY-SCRIPTS-V1 presencia PNX: discreta, no roba guardia.
-        self._pnx_presencia = ctk.CTkButton(
-            self.sidebar, text="● PrimeNodeX contigo", width=144, height=24,
-            fg_color="transparent", hover_color="#142114", border_width=1,
-            border_color=VERDE, text_color=VERDE,
-            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
-            command=self._abrir_chat_pnx)
-        self._pnx_presencia.pack(padx=18, pady=(0, 2))
-        self._pnx_plan_btn = ctk.CTkButton(
-            self.sidebar, text="Salud / plan PNX", width=144, height=22,
-            fg_color="transparent", hover_color="#142114", border_width=0,
-            text_color="#9be89b",
-            font=ctk.CTkFont(family="JetBrains Mono", size=9),
-            command=self._abrir_plan_pnx)
-        self._pnx_plan_btn.pack(padx=18, pady=(0, 8))
+        # QUITAR-BOTON-PNX-DOCK-V1 sin boton de presencia.
 
         # Salir como paro de emergencia rectangular, empaquetado
         # ANTES que el dock y el panel de sistema: así reserva
@@ -879,17 +866,6 @@ class DashboardFrame(ctk.CTkFrame):
         if frame is not None and hasattr(frame,"mostrar_plan_pnx"):
             self.after(200, frame.mostrar_plan_pnx)
 
-    def _actualizar_presencia_pnx(self, data):
-        btn=getattr(self,"_pnx_presencia",None)
-        if btn is None: return
-        try:
-            if data and data.get("atencion"):
-                btn.configure(text="● PrimeNodeX: plan listo", text_color="#ffb020", border_color="#ffb020")
-            elif data and data.get("estado")=="NO_VALIDADO":
-                btn.configure(text="● PrimeNodeX contigo · revisar", text_color=VERDE, border_color=VERDE)
-            else:
-                btn.configure(text="● PrimeNodeX contigo", text_color=VERDE, border_color=VERDE)
-        except Exception: pass
 
     def _avisar_guardia_genesis(self):
         """Una vez por entrada a Génesis: la IA en guardia
@@ -947,7 +923,6 @@ class DashboardFrame(ctk.CTkFrame):
             return
         try:
             from core import pnx_health as _salud
-            self._actualizar_presencia_pnx(data)
             mensaje = _salud.card_message(data)
             # IA-COLECTIVA-V2 briefing PNX 3 lineas, sin tarjeta si limpio.
             try:

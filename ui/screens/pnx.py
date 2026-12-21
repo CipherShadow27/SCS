@@ -1,3 +1,4 @@
+# PNX-CHAT-DECK-V1 titulo chat PrimeNodeX-Deck
 """
 BIGSHADOW LABS | Shadow Core Security
 PrimeNodeX Engine 0.1.0-beta "Genesis"
@@ -69,6 +70,86 @@ def _color_perfil(theme, default=COLOR):
     return default
 
 
+
+# PNX-4-SECCIONES-AJUSTE-V2 recursos reales desde /proc, sin aleatorio.
+_PNX_RES_PREV = {}
+
+def _pnx_hijos():
+    """PIDs descendientes de este proceso (el script en turno)."""
+    hijos = {}
+    try:
+        for d in Path('/proc').iterdir():
+            if not d.name.isdigit():
+                continue
+            try:
+                for linea in (d / 'status').read_text(errors='ignore').splitlines():
+                    if linea.startswith('PPid:'):
+                        hijos.setdefault(int(linea.split()[1]), []).append(int(d.name))
+                        break
+            except Exception:
+                continue
+    except Exception:
+        return []
+    salida, pila = [], list(hijos.get(os.getpid(), []))
+    while pila:
+        pid = pila.pop()
+        salida.append(pid)
+        pila.extend(hijos.get(pid, []))
+    return salida
+
+def _pnx_recursos():
+    """(cpu_hijos_%, ram_hijos_mib, cpu_sistema_%, ram_sistema_%) reales.
+
+    CPU hijos: delta utime+stime de /proc/<pid>/stat entre muestras
+    (100% = un nucleo). RAM hijos: suma VmRSS. Sistema: /proc/stat y
+    /proc/meminfo. Sin hijos, cpu/ram hijos = 0 y manda el sistema.
+    """
+    ahora = time.monotonic()
+    ticks = 0
+    rss_kb = 0
+    for pid in _pnx_hijos():
+        try:
+            stat = Path('/proc/%d/stat' % pid).read_text(errors='ignore')
+            campos = stat.rsplit(')', 1)[1].split()
+            ticks += int(campos[11]) + int(campos[12])
+        except Exception:
+            pass
+        try:
+            for linea in Path('/proc/%d/status' % pid).read_text(errors='ignore').splitlines():
+                if linea.startswith('VmRSS:'):
+                    rss_kb += int(linea.split()[1]); break
+        except Exception:
+            pass
+    cpu_total = cpu_idle = 0
+    try:
+        campos = Path('/proc/stat').read_text().splitlines()[0].split()[1:]
+        vals = [int(x) for x in campos]
+        cpu_total, cpu_idle = sum(vals), vals[3] + (vals[4] if len(vals) > 4 else 0)
+    except Exception:
+        pass
+    ram_pct = 0.0
+    try:
+        info = {}
+        for linea in Path('/proc/meminfo').read_text().splitlines():
+            k, _, v = linea.partition(':')
+            info[k] = int(v.split()[0]) if v.split() else 0
+        if info.get('MemTotal'):
+            ram_pct = 100.0 * (1 - info.get('MemAvailable', 0) / info['MemTotal'])
+    except Exception:
+        pass
+    prev = _PNX_RES_PREV
+    cpu_hijos = cpu_sistema = 0.0
+    if prev:
+        dt = max(ahora - prev['t'], 0.01)
+        hz = os.sysconf('SC_CLK_TCK') if hasattr(os, 'sysconf') else 100
+        cpu_hijos = max(0.0, (ticks - prev['ticks']) / hz / dt * 100.0)
+        dtot = cpu_total - prev['total']
+        if dtot > 0:
+            cpu_sistema = max(0.0, 100.0 * (1 - (cpu_idle - prev['idle']) / dtot))
+    _PNX_RES_PREV.update(t=ahora, ticks=ticks, total=cpu_total, idle=cpu_idle)
+    return (min(cpu_hijos, 100.0), rss_kb / 1024.0,
+            min(cpu_sistema, 100.0), ram_pct)
+
 class PrimeNodeXFrame(ctk.CTkFrame):
     """Pantalla de PrimeNodeX: defensa / seguridad. Cypher protege."""
 
@@ -91,13 +172,17 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.cola = queue.Queue()
         self.ejecutando = False
 
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(3, weight=1)
+        # PNX-4-SECCIONES-VISUAL-V1 rejilla fija, ninguna zona desaparece.
+                # PNX-AJUSTE-FINAL-VISUAL-V3 plan mas ancho (terminal 44, plan 56)
+        for _c, _w in enumerate((29, 15, 21, 35)):
+            self.grid_columnconfigure(_c, weight=_w, uniform='pnx4')
+        self.grid_rowconfigure(2, weight=46, uniform='pnx4r')  # PNX-AJUSTE-FINAL-VISUAL-V3 plan mas alto
+        self.grid_rowconfigure(4, weight=38, uniform='pnx4r')
 
         # Encabezado centrado, como en Génesis: imagen, nombre,
         # rol, y chips de script / canal / estado.
         encabezado = ctk.CTkFrame(self, fg_color="transparent")
-        encabezado.grid(row=0, column=0, sticky="ew", padx=16, pady=(10, 2))
+        encabezado.grid(row=0, column=0, columnspan=4, sticky="ew", padx=16, pady=(6, 0))
         self._foto_main = None
         lbl_img = ctk.CTkLabel(encabezado, text="●", font=ctk.CTkFont(size=32, weight="bold"), text_color="#4dff88")
         lbl_img.pack()
@@ -138,7 +223,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
 
         # Barra de la terminal, como en Cerberus, con reloj en vivo.
         barra_term = ctk.CTkFrame(self, fg_color="transparent")
-        barra_term.grid(row=1, column=0, sticky="ew", padx=16, pady=(4, 4))
+        barra_term.grid(row=1, column=0, columnspan=2, sticky="ew", padx=(16, 6), pady=(2, 4))
         for _color_punto in ("#00ff00", "#c86bff", "#ff3b30"):
             ctk.CTkLabel(
                 barra_term, text="●",
@@ -153,7 +238,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             barra_term, text="", font=ctk.CTkFont(family="JetBrains Mono", size=11),
             text_color="#4dff88",
         )
-        self.lbl_reloj.pack(side="right")
+        self.lbl_reloj.place(relx=0.5, rely=0.5, anchor="center")  # PNX-4-SECCIONES-AJUSTE-V2 reloj centrado
         self.after(200, self._actualizar_reloj)
 
         self.terminal = ctk.CTkTextbox(
@@ -161,7 +246,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             fg_color="black", text_color="#4dff88",
             border_width=1, border_color="#00cc00",
         )
-        self.terminal.grid(row=3, column=0, sticky="nsew", padx=16)
+        self.terminal.grid(row=2, column=0, columnspan=2, sticky="nsew", padx=(16, 6))
         # Banner inicial centrado, no a la izquierda.
         self.terminal.tag_config("centro", justify="center")
         self.terminal.insert("0.0", "════════  PrimeNodeX // TERMINAL  ════════\nPrimeNodeX listo. Pulsa Inicializar.\nroot@shadowcore:~$ _\n")
@@ -176,11 +261,16 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             self, width=760, height=28, bg="black",
             highlightthickness=1, highlightbackground="#4dff88",
         )
-        self.canvas_pulso.grid(row=4, column=0, sticky="ew", padx=16, pady=(6, 0))
+        self.canvas_pulso.grid(row=3, column=0, columnspan=2, sticky="ew", padx=(16, 6), pady=(4, 0))
         self.after(200, self._animar_pulso)
 
-        fila = ctk.CTkFrame(self, fg_color="transparent")
-        fila.grid(row=5, column=0, sticky="ew", padx=16, pady=(12, 16))
+        # PNX-4-SECCIONES-VISUAL-V1 zona 4 acciones, max 5 sin duplicados.
+        self.zona_acciones = ctk.CTkFrame(self, fg_color="transparent")
+        self.zona_acciones.grid(row=4, column=3, sticky="nsew", padx=(6, 16), pady=(8, 10))
+        ctk.CTkLabel(self.zona_acciones, text="Acciones",
+            font=ctk.CTkFont(size=13, weight="bold"), text_color="#4dff88").pack(anchor="w", pady=(0, 6))
+        fila = ctk.CTkFrame(self.zona_acciones, fg_color="transparent")
+        fila.pack(fill="x")
 
         self.boton = ctk.CTkButton(
             fila,
@@ -191,23 +281,24 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             state="normal" if _permiso("modules.run") else "disabled",
             command=self.ejecutar,
         )
-        self.boton.pack(side="left")
+        self.boton.configure(width=240)
+        self.boton.pack(anchor="w", pady=3)
 
         self._detalle_visible = False  # PNX-PLAN-VISIBLE-V1
         ctk.CTkButton(
-            fila, text="Ver detalle", fg_color="transparent",
+            fila, text="Limpiar terminal", fg_color="transparent",
             border_width=1, border_color=self.color,
-            command=self._ver_detalle,
-        ).pack(side="left", padx=10)
+            command=self.limpiar, width=240,
+        ).pack(anchor="w", pady=3)
 
         self.botones_modo = []  # TRINITY-SCRIPTS-V1: Inicializar incluye discos/actualizaciones/servicios
 
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
-        self.estado.pack(side="right")
+        self.estado.pack_forget()  # PNX-4-SECCIONES-AJUSTE-V2 sin texto bajo Limpiar; estado en chip/plan
 
         # SALUD-MANADA-PNX-V1: chequeos PNX sin root + SMART FIXER.
-        fila_salud = ctk.CTkFrame(self, fg_color="transparent")
-        fila_salud.grid(row=6, column=0, sticky="ew", padx=16, pady=(0, 14))
+        fila_salud = ctk.CTkFrame(self.zona_acciones, fg_color="transparent")
+        fila_salud.pack(fill="x")
         self.botones_salud = []
         self._smart_confirmar = False
         for etiqueta, clave in [("Salud de la manada", "plan")]:  # PNX-UNIFICADO-V1 3 acciones
@@ -216,7 +307,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 border_width=1, border_color=self.color,
                 state="normal" if _permiso("modules.run") else "disabled",
                 command=lambda c=clave: self.ejecutar_salud(c))
-            b.pack(side="left", padx=4)
+            b.configure(width=240)
+            b.pack(anchor="w", pady=3)
             self.botones_salud.append(b)
         self.boton_smart = ctk.CTkButton(
             fila_salud,
@@ -226,7 +318,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             border_color=self.color,
             state="normal" if _permiso("scripts.root") else "disabled",
             command=lambda: self.ejecutar_salud("smart_full"))
-        self.boton_smart.pack(side="left", padx=4)
+        self.boton_smart.configure(width=240)
+        self.boton_smart.pack(anchor="w", pady=3)
+        ctk.CTkButton(fila_salud, text="Historial", fg_color="transparent",
+            border_width=1, border_color=self.color,
+            width=240, command=lambda: self.abrir_chat_pnx()).pack(anchor="w", pady=3)
         self.botones_salud.append(self.boton_smart)
 
 
@@ -241,14 +337,14 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 on_accion=self._accion_plan_pnx,
                 on_automatizar=self._automatizar_pnx,
                 puede_ejecutar=_permiso("modules.run"))
-            self.panel_guiado.grid(row=7,column=0,sticky="nsew",padx=16,pady=(0,10))
+            self.panel_guiado.grid(row=2, column=2, columnspan=2, rowspan=2, sticky="nsew", padx=(6, 16))  # PNX-4-SECCIONES-AJUSTE-V2 plan parejo con terminal
             # PNX-LAYOUT-PERSISTENCIA-V1 zona C alterna plan/chat amplio.
             self.chat_amplio=None; self._plan_actual=None; self._paso_chat=None
             try:
                 from ui.widgets.pnx_chat_amplio import PNXChatAmplio
                 self.chat_amplio=PNXChatAmplio(self,on_volver=self._volver_plan)
-                self.chat_amplio.grid(row=7,column=0,sticky="nsew",padx=16,pady=(0,10))
-                self.chat_amplio.grid_remove()
+                self.chat_amplio.grid(row=4, column=0, columnspan=3, sticky="nsew", padx=(16, 6), pady=(8, 10))
+                pass  # PNX-4-SECCIONES-VISUAL-V1 chat siempre visible
             except Exception:
                 self.chat_amplio=None
             self._restaurar_expediente()
@@ -266,25 +362,46 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.after(1000, self._actualizar_reloj)
 
     def _animar_pulso(self):
+        # PNX-4-SECCIONES-AJUSTE-V2 pulso = recursos reales, sin aleatorio.
+        # Verde: CPU del script en turno (o del sistema en reposo).
+        # Ambar: RAM del script en MiB escalada / RAM del sistema %.
         if not self.winfo_exists():
             return
         try:
-            self._pulso_t += 0.35
-            y = 14 + int(math.sin(self._pulso_t) * 6) + random.randint(-2, 2)
-            if random.random() < 0.05:
-                y += random.choice([-10, 10])
-            y = max(2, min(26, y))
-            self._pulso_puntos.append(y)
-            self._pulso_puntos.pop(0)
-            coords = []
-            for i, valor in enumerate(self._pulso_puntos):
-                coords.extend([i * 6, valor])
-            self.canvas_pulso.delete("all")
-            self.canvas_pulso.create_line(coords, fill=self._pulso_color, width=1)
+            cpu_h, ram_h, cpu_s, ram_s = _pnx_recursos()
+            ejecutando = bool(getattr(self, 'ejecutando', False)) or ram_h > 0
+            cpu = cpu_h if ejecutando else cpu_s
+            ram = min(ram_h / 4.0, 100.0) if ejecutando else ram_s
+            if not hasattr(self, '_pulso_cpu'):
+                self._pulso_cpu = [0.0] * 90
+                self._pulso_ram = [0.0] * 90
+            self._pulso_cpu.append(cpu); self._pulso_cpu.pop(0)
+            self._pulso_ram.append(ram); self._pulso_ram.pop(0)
+            w = max(self.canvas_pulso.winfo_width(), 200)
+            h = max(self.canvas_pulso.winfo_height(), 24)
+            self.canvas_pulso.delete('all')
+            for serie, color in ((self._pulso_ram, '#ffb020'),
+                                 (self._pulso_cpu, self._pulso_color)):
+                coords = []
+                for i, valor in enumerate(serie):
+                    coords.extend([i * w / (len(serie) - 1),
+                                   h - 2 - (h - 18) * min(valor, 100.0) / 100.0])
+                self.canvas_pulso.create_line(coords, fill=color, width=1)
+            texto = ('CPU script %.0f%% · RAM %.0f MiB' % (cpu_h, ram_h)
+                     if ejecutando else
+                     'CPU %.0f%% · RAM %.0f%%' % (cpu_s, ram_s))
+            _tid = self.canvas_pulso.create_text(
+                w - 6, 1, anchor='ne', text=texto, fill='#c8e6c9',
+                font=('JetBrains Mono', 9, 'bold'))  # PNX-AJUSTE-FINAL-VISUAL-V3
+            _bb = self.canvas_pulso.bbox(_tid)
+            if _bb:
+                _fondo = self.canvas_pulso.create_rectangle(
+                    _bb[0] - 4, _bb[1] - 1, _bb[2] + 4, _bb[3] + 1,
+                    fill='#0a0f0a', outline='#335533')
+                self.canvas_pulso.tag_lower(_fondo, _tid)
         except Exception:
             pass
-        self.after(70, self._animar_pulso)
-
+        self.after(500, self._animar_pulso)
     def ejecutar(self, modo="status"):
         if self.ejecutando or not _permiso("modules.run"):
             return
@@ -467,27 +584,14 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             self.cola.put(("salud_fin", "Salud de la manada en orden"))
 
     def _ver_detalle(self):
-        # PNX-UNIFICADO-V1 terminal solo bajo demanda.
-        self._detalle_visible = not getattr(self, "_detalle_visible", True)
-        for w in (getattr(self, "terminal", None),
-                  getattr(self, "canvas_pulso", None)):
-            if w is None:
-                continue
-            if self._detalle_visible:
-                w.grid()
-            else:
-                w.grid_remove()
-
+        # PNX-4-SECCIONES-VISUAL-V1 terminal fija zona 1, nunca se esconde.
+        self._detalle_visible = True
+        for w in (getattr(self, 'terminal', None), getattr(self, 'canvas_pulso', None)):
+            if w is not None:
+                try: w.grid()
+                except Exception: pass
     def _ocultar_detalle(self):
-        # PNX-LAYOUT-PERSISTENCIA-V1 terminal arriba plegada a resumen,
-        # nunca hueco vacio; Ver detalle la re-expande.
-        self._detalle_visible=False
-        term=getattr(self,"terminal",None)
-        if term is not None:
-            try:
-                term.grid(); term.configure(height=90)
-            except Exception: pass
-
+        self._ver_detalle()
     def _accion_plan_pnx(self, accion):
         # Boton dentro del paso: SMART completo con su doble
         # confirmacion y permiso FIXER de ejecutar_salud.
@@ -565,11 +669,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             pass
 
     def _mostrar_zona(self, chat=False):
-        if self.panel_guiado is not None:
-            self.panel_guiado.grid_remove() if chat else self.panel_guiado.grid()
-        if getattr(self,"chat_amplio",None) is not None:
-            self.chat_amplio.grid() if chat else self.chat_amplio.grid_remove()
-
+        # PNX-4-SECCIONES-VISUAL-V1 plan y chat siempre visibles.
+        for w in (getattr(self, 'panel_guiado', None), getattr(self, 'chat_amplio', None)):
+            if w is not None:
+                try: w.grid()
+                except Exception: pass
     def abrir_chat_pnx(self, paso=None):
         # Chat amplio con contexto del paso y su expediente.
         self._paso_chat=paso
@@ -581,7 +685,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if self.chat_amplio is not None and exp is not None:
             self._mostrar_zona(chat=True)
             self.chat_amplio.abrir(exp,contexto,
-                "PrimeNodeX · paso %s · seguimiento guardado"%numero)
+                "PrimeNodeX-Deck"%numero)
         elif self.chat_amplio is not None:
             self.estado.configure(text="Sin sesion: chat sin expediente",text_color="orange")
 
