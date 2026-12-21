@@ -103,6 +103,13 @@ if ctk is not None:
                     return
             self._ocupado=True; self.btn.configure(state="disabled",text="…")
             contexto=self.contexto
+            contexto_enviar = getattr(self, "_contexto", "") or getattr(self, "contexto", "")
+            if not contexto_enviar:
+                try:
+                    from core.pnx_bridge import _bus
+                    contexto_enviar = "\n".join(_bus.plan_pnx())
+                except Exception:
+                    contexto_enviar = ""
             def trabajar():
                 try:
                     from brain.chat_brain import ChatTrinity

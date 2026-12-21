@@ -4,19 +4,6 @@
 # Description: PrimeNodeX analiza el sistema y deja un plan. Solo lectura.
 # Autor: CypherWolf / BigShadow Labs
 # Ruta: TrinityOX/pnx/scs_pnx_analyze_system.sh
-#
-# PNX no vigila como XentinelX ni defiende como CypherX:
-# PNX es lógica, arquitectura y contacto con el usuario.
-# Su trabajo es mirar la máquina completa, explicar qué pasa
-# en palabras claras y dejar un plan. Nunca deja al usuario
-# sin plan.
-#
-# Uso:
-#   scs_pnx_analyze_system.sh                análisis completo
-#   scs_pnx_analyze_system.sh discos         solo discos
-#   scs_pnx_analyze_system.sh actualizaciones
-#   scs_pnx_analyze_system.sh servicios
-# Todo es lectura: sin root, sin borrar, sin actualizar nada.
 
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
@@ -31,17 +18,14 @@ source "$LIB"
 
 MODO="${1:-status}"
 PLAN=()
+ALERTA=0
 
-scs_header "PrimeNodeX" "scs_pnx_analyze_system.sh"
-echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║        PrimeNodeX – Analizando la tostadora.     ║"
-echo -e "        ╚══════════════════════════════════════════════════╝"
-echo
+scs_banner "PrimeNodeX" "scs_pnx_analyze_system.sh" "PrimeNodeX – Analizando la tostadora"
 
 pct_uso() { df -P "$1" 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $5}'; }
 
 analizar_discos() {
-    echo "      Discos y particiones:"
+    log_info "Discos y particiones:"
     df -h -x tmpfs -x devtmpfs -x squashfs 2>/dev/null | \
         awk 'NR==1 || $6 ~ /^\// {printf "      %-28s %6s %6s %6s %5s  %s\n", $1, $2, $3, $4, $5, $6}'
     local p
@@ -50,85 +34,83 @@ analizar_discos() {
         p="$(pct_uso "$ruta")"
         [[ "$p" =~ ^[0-9]+$ ]] || continue
         if [[ "$p" -ge 90 ]]; then
-            scs_warn "$ruta al ${p}%. Esto ya urge."
+            log_warn "$ruta al ${p}%. Esto ya urge."
+            ALERTA=1
             PLAN+=("Liberar espacio en $ruta (${p}%): primero auditar, no borrar a ciegas.")
         elif [[ "$p" -ge 80 ]]; then
-            scs_warn "$ruta al ${p}%. Vigílalo."
+            log_warn "$ruta al ${p}%. Vigílalo."
+            ALERTA=1
             PLAN+=("Revisar qué crece en $ruta (${p}%) esta semana.")
         fi
     done
 }
 
 analizar_actualizaciones() {
-    echo "      Actualizaciones pendientes:"
+    log_info "Actualizaciones pendientes:"
     local n
     n="$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)"
     if [[ "$n" =~ ^[0-9]+$ && "$n" -gt 0 ]]; then
-        scs_warn "$n paquete(s) con actualización disponible."
+        log_warn "$n paquete(s) con actualización disponible."
+        ALERTA=1
         PLAN+=("Actualizar con calma: sudo apt update && sudo apt upgrade ($n paquetes).")
     else
-        echo "      Sin actualizaciones pendientes según la caché de apt."
-        echo "      Ojo: esto no corre apt update, solo lee la caché."
+        log_ok "Sin actualizaciones pendientes según la caché de apt."
     fi
 }
 
 analizar_servicios() {
-    echo "      Servicios con error:"
+    log_info "Servicios con error:"
     local fallidos
     fallidos="$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}')"
     if [[ -n "$fallidos" ]]; then
-        echo "$fallidos" | sed 's/^/      /'
-        scs_warn "Hay servicios fallidos. Revisa: systemctl status <servicio>"
-        PLAN+=("Revisar servicios fallidos antes de culpar a la tostadora.")
+        echo "$fallidos" | while IFS= read -r srv; do log_warn "Servicio fallido: $srv"; done
+        ALERTA=1
+        PLAN+=("Revisar servicios fallidos con: systemctl status <servicio>")
     else
-        echo "      Ningún servicio fallido. Bien."
+        log_ok "Ningún servicio fallido."
     fi
 }
 
 estado() {
-    echo "      A ver, tostadora, qué traes hoy..."
-    echo
-    echo "      Sistema:  $(uname -srm)"
-    echo "      Nodo:     $(hostname)"
-    echo "      Encendido: $(uptime -p 2>/dev/null | sed 's/^up //')"
-    echo "      CPU:      $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //') ($(nproc) hilos)"
-    free -m | awk 'NR==2 {printf "      RAM:      %s MB / %s MB (%.1f%%)\n", $3, $2, ($3/$2)*100}'
-    local ram_pct
+    log_info "Sistema:   $(uname -srm)"
+    log_info "Nodo:      $(hostname)"
+    log_info "Encendido: $(uptime -p 2>/dev/null | sed 's/^up //')"
+    log_info "CPU:       $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //') ($(nproc) hilos)"
+    local ram_txt ram_pct
+    ram_txt="$(free -m | awk 'NR==2 {printf "%s MB / %s MB (%.1f%%)", $3, $2, ($3/$2)*100}')"
     ram_pct="$(free -m | awk 'NR==2 {printf "%d", ($3/$2)*100}')"
+    log_info "RAM:       $ram_txt"
     if [[ "$ram_pct" -ge 85 ]]; then
-        PLAN+=("RAM al ${ram_pct}%: cierra lo que pese o revisa con XentinelX.")
+        log_warn "RAM elevada al ${ram_pct}%."
+        ALERTA=1
+        PLAN+=("RAM al ${ram_pct}%: cierra procesos pesados o revisa con XentinelX.")
     fi
-    echo
+
     analizar_discos
-    echo
     analizar_actualizaciones
-    echo
     analizar_servicios
-    echo
-    echo "      El plan, sin vueltas:"
+
     if [[ "${#PLAN[@]}" -eq 0 ]]; then
-        scs_ok "La tostadora está sana. No toques nada, sigue trabajando."
+        log_ok "La tostadora está sana. No toques nada, sigue trabajando."
     else
         local i=1
         for paso in "${PLAN[@]}"; do
-            echo "      $i. $paso"
+            echo "PASO $i: $paso"
             i=$((i+1))
         done
-        scs_warn "Hay tarea, pero hay plan. En ese orden."
     fi
-    scs_fin_ok
+    [[ "$ALERTA" -eq 1 ]] && scs_fin_atencion || scs_fin_ok
     exit 0
 }
 
 case "$MODO" in
-    status|estado)          estado ;;
-    disks|discos)          analizar_discos; scs_fin_ok ;;
+    status|estado)           estado ;;
+    disks|discos)            analizar_discos; scs_fin_ok ;;
     updates|actualizaciones) analizar_actualizaciones; scs_fin_ok ;;
-    services|servicios)       analizar_servicios; scs_fin_ok ;;
+    services|servicios)      analizar_servicios; scs_fin_ok ;;
     *)
-        scs_warn "Modo no permitido: $MODO"
-        echo "      Modos: status, disks, updates, services"
-        echo "FIN: ERROR"
+        log_warn "Modo no permitido: $MODO (usa: status, disks, updates, services)"
+        scs_fin_error "modo invalido"
         exit 2
         ;;
 esac

@@ -1,221 +1,129 @@
 #!/usr/bin/env python3
 # ============================================================
-#  Archivo:     scs_plan_builder_primenodex.py
-#  Descripción: orquestador lógico de PrimeNodeX. Consolida la
-#               telemetría de XentinelX y CypherX, evalúa riesgo
-#               global y construye el plan de acción defensivo.
-#  Autor:       CypherWolf
-#  BigShadow Labs — proyecto SCS
-#  Ruta:        SCS/TrinityOX/pnx/scs_plan_builder_primenodex.py
+#  Archivo:     scs_pnx_plan_builder.py
+#  Descripción: Consolidador puro de PrimeNodeX. Transforma
+#               eventos del bus (PNX/XNX/CPX) en checklist
+#               accionable para el panel guiado, sin re-ejecutar.
+#  Autor:       CypherWolf / BigShadow Labs
+#  Ruta:        TrinityOX/pnx/scs_pnx_plan_builder.py
 # ============================================================
 
-import os
-import re
 import sys
 import json
-import subprocess
-from pathlib import Path
 from datetime import datetime
 
-# Rutas base del proyecto SCS
-BASE_SCS = Path(__file__).resolve().parent.parent
-XNX_DIR = BASE_SCS / "xnx"
-CPX_DIR = BASE_SCS / "cpx"
 
-# Sensores pasivos/rápidos a consolidar (ordenados por bajo impacto en RAM)
-SENSORES = [
-    {
-        "agente": "XentinelX",
-        "nombre": "Sensor .onion",
-        "cmd": ["python3", str(XNX_DIR / "scs_sensor_onion_xentinelx.py")],
-        "timeout": 65
-    },
-    {
-        "agente": "XentinelX",
-        "nombre": "Huella e Intrusiones LAN",
-        "cmd": ["bash", str(XNX_DIR / "scs_check_intrusions_xentinelx.sh")],
-        "timeout": 20
-    },
-    {
-        "agente": "XentinelX",
-        "nombre": "Exposición Externa y Tor",
-        "cmd": ["bash", str(XNX_DIR / "scs_check_exposure_xentinelx.sh")],
-        "timeout": 25
-    },
-    {
-        "agente": "CypherX",
-        "nombre": "Vigilancia Beacons / C2",
-        "cmd": ["bash", str(CPX_DIR / "scs_beacon_watch_cypherx.sh")],
-        "timeout": 20
-    },
-    {
-        "agente": "CypherX",
-        "nombre": "Postura y Hardening",
-        "cmd": ["bash", str(CPX_DIR / "scs_hardening_audit_cypherx.sh")],
-        "timeout": 15
-    }
-]
+def consolidar(eventos: list) -> dict:
+    """
+    Recibe la lista de eventos de pnx_bridge.py y arma el diccionario
+    exacto que consume PNXGuidedAuditFrame y pnx_bridge.plan_datos().
+    """
+    eventos = list(eventos or [])
+    resumen = []
+    checklist = []
+    paso_num = 1
+    tiene_atencion = False
+    tiene_no_validado = False
+    penalizacion = 0
 
-ANSI_RE = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+    for ev in eventos:
+        etiqueta = ev.get("etiqueta", ev.get("clave", "Módulo"))
+        estado = ev.get("estado", "ok")
+        hallazgos = ev.get("hallazgos") or []
+        beneficio = ev.get("beneficio") or "visibilidad del estado real"
+        clave = ev.get("clave", "")
 
-def limpiar_ansi(texto: str) -> str:
-    return ANSI_RE.sub('', texto)
-
-def ejecutar_sensor(sensor: dict) -> dict:
-    ruta_script = Path(sensor["cmd"][1])
-    if not ruta_script.is_file():
-        return {
-            "agente": sensor["agente"],
-            "nombre": sensor["nombre"],
-            "estado": "OMITIDO",
-            "alertas": [f"Script no encontrado: {ruta_script.name}"],
-            "acciones_sugeridas": []
-        }
-
-    try:
-        res = subprocess.run(
-            sensor["cmd"],
-            capture_output=True,
-            text=True,
-            timeout=sensor["timeout"]
+        marca = "En orden" if estado == "ok" else (
+            "Requiere atención" if estado in ("atencion", "error") else "Sin validar"
         )
-        salida_limpia = limpiar_ansi(res.stdout + "\n" + res.stderr)
-    except subprocess.TimeoutExpired:
-        return {
-            "agente": sensor["agente"],
-            "nombre": sensor["nombre"],
-            "estado": "TIMEOUT",
-            "alertas": [f"Tiempo agotado ({sensor['timeout']}s) ejecutando {ruta_script.name}"],
-            "acciones_sugeridas": ["Revisar carga de CPU/red y ejecutar el módulo de forma aislada."]
-        }
-    except Exception as e:
-        return {
-            "agente": sensor["agente"],
-            "nombre": sensor["nombre"],
-            "estado": "ERROR",
-            "alertas": [f"Fallo de ejecución: {e}"],
-            "acciones_sugeridas": []
-        }
+        resumen.append({
+            "etiqueta": etiqueta,
+            "estado": estado,
+            "marca": marca,
+            "beneficio": beneficio
+        })
 
-    alertas = []
-    acciones = []
-    score_hardening = None
+        if estado in ("atencion", "error"):
+            tiene_atencion = True
+            penalizacion += 20
+            accion_ui = "smart_full" if "smart" in " ".join(hallazgos).lower() else None
+            checklist.append({
+                "paso": paso_num,
+                "titulo": f"Atender hallazgo en {etiqueta}",
+                "texto": f"PrimeNodeX detectó un punto que requiere revisión en {etiqueta.lower()}.",
+                "evidencia": [h.replace("[!!]", "").strip() for h in hallazgos],
+                "accion_ui": accion_ui,
+                "pide_resultado": False
+            })
+            paso_num += 1
 
-    for linea in salida_limpia.splitlines():
-        l_strip = linea.strip()
-        if not l_strip:
-            continue
+        elif estado == "no_validado":
+            tiene_no_validado = True
+            penalizacion += 5
+            es_smart = "smart" in " ".join(hallazgos).lower() or clave == "pnx_discos"
+            checklist.append({
+                "paso": paso_num,
+                "titulo": f"Completar validación: {etiqueta}",
+                "texto": "No es un fallo confirmado; falta permiso o lectura directa para cerrar el dictamen.",
+                "evidencia": [h.replace("[..]", "").strip() for h in hallazgos],
+                "accion_ui": "smart_full" if es_smart else None,
+                "pide_resultado": True
+            })
+            paso_num += 1
 
-        # Ignorar encabezados informativos de los sensores
-        if "Buscando sniffers o interfaces" in l_strip:
-            continue
+    # Si todo estuvo en orden, dejar siempre al menos 1 paso de mantenimiento preventivo
+    if not checklist:
+        checklist.append({
+            "paso": 1,
+            "titulo": "Mantener postura y monitoreo activo",
+            "texto": "Todos los chequeos evaluados están limpios. PrimeNodeX no detecta tareas urgentes.",
+            "evidencia": ["Sin alertas activas ni pendientes críticos en esta sesión."],
+            "accion_ui": None,
+            "pide_resultado": False
+        })
 
-        # Detectar únicamente alertas reales emitidas por scs_lib.sh o hallazgos confirmados
-        if any(tag in l_strip for tag in ["[!!]", "🚨", "⚠️", "PUERTO ATÍPICO", "Dispositivo NUEVO", "promiscuo detectada", "Intrusión detectada"]):
-            if not l_strip.startswith("[!!] XentinelX detectó") and not l_strip.startswith("[!!] CypherX encontró"):
-                alertas.append(l_strip)
-
-        # Extraer puntaje de hardening si existe
-        m_score = re.search(r'Hardening Score\):\s*(\d+)/100', l_strip)
-        if m_score:
-            score_hardening = int(m_score.group(1))
-
-    # Mapear alertas detectadas a pasos concretos de remediación
-    texto_unido = " ".join(alertas).lower()
-    if "ufw inactivo" in texto_unido:
-        acciones.append("Activar el firewall local de inmediato: sudo ufw enable")
-    if "puertos tcp expuestos" in texto_unido:
-        acciones.append("Auditar servicios escuchando en 0.0.0.0 con 'sudo ss -tlnp' y restringir a 127.0.0.1.")
-    if "servicios systemd en estado fallido" in texto_unido:
-        acciones.append("Revisar unidades fallidas con 'systemctl --failed' y limpiar servicios residuales.")
-    if "puerto atípico" in texto_unido:
-        acciones.append("Inspeccionar el PID asociado a la conexión saliente atípica y bloquear IP destino si no es legítima.")
-    if "dispositivo nuevo" in texto_unido:
-        acciones.append("Verificar en el router la dirección MAC nueva detectada en la red local.")
-    if "tor no enruta" in texto_unido:
-        acciones.append("Reiniciar el servicio Tor ('sudo systemctl restart tor') antes de realizar consultas sensibles.")
-    if ".onion" in texto_unido and "desconocidas" not in texto_unido:
-        acciones.append("Revisar los archivos o procesos marcados por el sensor .onion y verificar persistencia.")
-
-    estado = "ALERTA" if alertas else "OK"
-    resultado = {
-        "agente": sensor["agente"],
-        "nombre": sensor["nombre"],
-        "estado": estado,
-        "alertas": list(dict.fromkeys(alertas)),
-        "acciones_sugeridas": list(dict.fromkeys(acciones))
-    }
-    if score_hardening is not None:
-        resultado["hardening_score"] = score_hardening
-
-    return resultado
-
-def main() -> int:
-    modo_json = "--json" in sys.argv
-    resultados = []
-    alertas_globales = []
-    plan_accion = []
-    hardening_final = None
-
-    if not modo_json:
-        print("=== BIGSHADOW LABS | PrimeNodeX | scs_plan_builder_primenodex.py ===")
-        print("        ╔══════════════════════════════════════════════════╗")
-        print("        ║    PrimeNodeX – Arquitectura y Plan de Acción    ║")
-        print("        ╚══════════════════════════════════════════════════╝\n")
-        print("[..] Consolidando telemetría de XentinelX y CypherX (ejecución secuencial)...")
-
-    for sensor in SENSORES:
-        if not modo_json:
-            print(f"     -> Consultando [{sensor['agente']}] {sensor['nombre']}...", flush=True)
-        res = ejecutar_sensor(sensor)
-        resultados.append(res)
-        alertas_globales.extend(res["alertas"])
-        plan_accion.extend(res["acciones_sugeridas"])
-        if "hardening_score" in res:
-            hardening_final = res["hardening_score"]
-
-    # Eliminar duplicados manteniendo el orden de prioridad
-    alertas_globales = list(dict.fromkeys(alertas_globales))
-    plan_accion = list(dict.fromkeys(plan_accion))
-
-    if not plan_accion:
-        plan_accion.append("Mantener monitoreo pasivo; no se requieren acciones correctivas inmediatas.")
-
-    nivel_riesgo = "ALTO" if len(alertas_globales) >= 3 else ("MEDIO" if alertas_globales else "BAJO")
-
-    consolidado = {
-        "modulo": "PrimeNodeX",
-        "script": "scs_plan_builder_primenodex.py",
-        "timestamp": datetime.now().isoformat(),
-        "nivel_riesgo_global": nivel_riesgo,
-        "hardening_score": hardening_final if hardening_final is not None else "N/A",
-        "total_alertas": len(alertas_globales),
-        "alertas_consolidadas": alertas_globales,
-        "plan_de_accion": plan_accion,
-        "detalle_modulos": resultados
-    }
-
-    if modo_json:
-        print(json.dumps(consolidado, indent=2, ensure_ascii=False))
+    # Calcular índice solo si hubo evidencia validada
+    validados = [e for e in eventos if e.get("estado") in ("ok", "atencion")]
+    if validados:
+        indice = max(0, 100 - penalizacion)
+        indice_motivo = "calculado sobre evidencia validada"
     else:
-        print("\n------------------------------------------------------------")
-        print(f" ESTADO GLOBAL DEL SISTEMA | RIESGO: {nivel_riesgo} | HARDENING: {consolidado['hardening_score']}/100")
-        print("------------------------------------------------------------")
+        indice = None
+        indice_motivo = "faltan chequeos validados"
 
-        if alertas_globales:
-            print("\n HALLAZGOS CONSOLIDADOS (XNX + CPX):")
-            for idx, al in enumerate(alertas_globales, 1):
-                print(f"   {idx}. {al}")
-        else:
-            print("\n SIN HALLAZGOS CRÍTICOS: Todos los sensores reportan normalidad.")
+    estado_global = "ATENCION" if tiene_atencion else ("NO_VALIDADO" if tiene_no_validado else "OK")
 
-        print("\n PLAN DE ACCIÓN RECOMENDADO (PrimeNodeX):")
-        for paso, acc in enumerate(plan_accion, 1):
-            print(f"   [Paso {paso}] {acc}")
+    return {
+        "modulo": "PrimeNodeX",
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "estado": estado_global,
+        "atencion": tiene_atencion,
+        "indice": indice,
+        "indice_motivo": indice_motivo,
+        "resumen": resumen,
+        "checklist": checklist
+    }
 
-        print("\nFIN: OK")
 
-    return 1 if nivel_riesgo == "ALTO" else 0
+def lineas_plan(datos: dict) -> list:
+    """Convierte el diccionario consolidado en líneas planas para terminal embebida."""
+    salida = ["=== PrimeNodeX | Plan de la manada ==="]
+    for item in datos.get("checklist", []):
+        salida.append(f"PASO {item['paso']}: {item['titulo']} — {item['texto']}")
+    salida.append("FIN: OK")
+    return salida
+
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Permite probarlo desde terminal pasando eventos JSON por stdin o vacío
+    try:
+        raw = sys.stdin.read().strip()
+        evs = json.loads(raw) if raw else []
+    except Exception:
+        evs = []
+    res = consolidar(evs)
+    if "--json" in sys.argv:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        for l in lineas_plan(res):
+            print(l)

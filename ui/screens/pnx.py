@@ -685,7 +685,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if self.chat_amplio is not None and exp is not None:
             self._mostrar_zona(chat=True)
             self.chat_amplio.abrir(exp,contexto,
-                "PrimeNodeX-Deck"%numero)
+                f"PrimeNodeX-Deck #{numero}")
         elif self.chat_amplio is not None:
             self.estado.configure(text="Sin sesion: chat sin expediente",text_color="orange")
 
