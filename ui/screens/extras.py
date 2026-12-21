@@ -89,23 +89,13 @@ HERRAMIENTAS_CONECTADAS = {
     "scs_text2bin.sh": ("Escribe un texto, ej. Hola", None),
     "scs_hex2ansi.sh": ("Color HEX, ej. #6300FF", None),
     "scs_legacy_check.sh": ("Ruta de la ISO", "iso"),
-    "scs_xnx_command_auditor.sh": ("Comando a auditar, no se ejecuta", None),
-    "scs_xnx_social_engineering.sh": ("Texto del mensaje sospechoso", None),
-    "scs_xnx_audit_url.sh": ("URL a auditar", None),
-    "scs_xnx_inspect_payload.sh": ("URL o ruta HTML/EML autorizado", None),
-    "scs_xnx_osint_surface.sh": ("red o ruta de archivo autorizado", None),
 }
 HERRAMIENTAS_AVANZADAS = [
     ("scs_lab_ddns_update.sh", "Actualiza la IP en Cloudflare si hay dominio propio.", "No", "No"),
     ("scs_lab_shadowgate.sh", "Abre una puerta de acceso. Revisar qué abre antes de usarlo.", "Sí", "No"),
     ("scs_cpx_port_scan.sh", "Escanea puertos y servicios. Es de CypherX.", "Sí", "No"),
     ("scs_cpx_lockdown.sh", "Contención de firewall. Es de CypherX.", "Sí", "Sí — puede cortar conexiones"),
-    ("scs_xnx_command_auditor.sh", "COMMANDWARD: audita un comando antes de ejecutarlo. Solo estudio.", "No", "No"),
-    ("scs_xnx_social_engineering.sh", "MINDWARD: analiza un mensaje sospechoso sin abrir enlaces.", "No", "No"),
-    ("scs_xnx_audit_url.sh", "LINKWARD: audita una URL propia o sospechosa; hace petición de red.", "No", "No"),
-    ("scs_xnx_inspect_payload.sh", "PAYLOADWARD: inspección estática de URL/HTML/EML autorizado.", "No", "No"),
-    ("scs_xnx_osint_surface.sh", "SURFACE LAB: exposición y metadatos; puede crear copia limpia.", "No", "Crea copia, no borra original"),
-]  # TRINITY-SCRIPTS-V1 laboratorio GHOST
+]
 LABORATORIO = [
     ("CamHawk / CamPhish", "Estudio defensivo de ingeniería social con cámara: "
      "qué ve la víctima, qué señales delatan el engaño y cómo defenderse."),
@@ -698,15 +688,6 @@ class ExtrasFrame(ctk.CTkFrame):
             state="normal" if _permiso("kernel.prefs") else "disabled",
             command=lambda v: self._guardar_pref(
                 "volver_segundo_plano", v)).pack(side="left")
-        self.fondo_var = ctk.BooleanVar(
-            value=bool(prefs.get("revision_diaria_opt_in")))
-        ctk.CTkSwitch(
-            tarjeta, text="Revision diaria ligera en segundo plano (opt-in, silencio si sano)",
-            variable=self.fondo_var,
-            state="normal" if _permiso("kernel.prefs") else "disabled",
-            command=lambda: self._guardar_pref(
-                "revision_diaria_opt_in", bool(self.fondo_var.get()))).pack(
-            anchor="w", padx=12, pady=2)  # IA-COLECTIVA-V2
         self._boton(tarjeta, "Minimizar a bandeja (beta)",
                     self._bandeja_beta, permiso="kernel.prefs",
                     requiere="RUNNER")
@@ -1524,12 +1505,8 @@ class ExtrasFrame(ctk.CTkFrame):
                          args=(["bash", str(ruta)],), daemon=True).start()
 
     def _ejecutar_herramienta(self, nombre, dato, modo):
-        _avanzadas = {n for n, _d, _s, _b in HERRAMIENTAS_AVANZADAS}
-        _clave = "lab.execute" if nombre in _avanzadas else "util_deck.run"
-        if not _permiso(_clave):
-            self._escribir_salida(
-                "> Requiere GHOST.\n" if _clave == "lab.execute"
-                else "> Requiere RUNNER.\n", limpiar=True)
+        if not _permiso("util_deck.run"):
+            self._escribir_salida("> Requiere RUNNER.\n", limpiar=True)
             return
         dato = (dato or "").strip()
         if not dato:

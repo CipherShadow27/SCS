@@ -151,18 +151,3 @@ entrada corresponde a trabajo probado por el usuario, no a planes.
   turnos de guardia y pantallas de módulo con terminal embebida.
 - Definiciones base: TrinityOX y sus roles, asistente no-chatbot, regla de
   riesgo de CypherX y filosofía de laboratorio solo para administrador.
-
-## 2026-12-20 — Salud de la manada PNX
-
-Chequeos PNX sin root, PLANWEAVER, tarjeta Génesis solo atención y SMART completo FIXER con pkexec.
-
-## 2026-12-20 PNX unificado PNX-UNIFICADO-V1 [VALIDADO diseno]
-- Registro unico/autoprueba, bus evidencia redactada con vigencia, plan_builder puro consolida PNX+XNX+CPX sin re-ejecutar, guided audit checklist, 3 acciones PNX, SMART una elevacion, sin catalogo duplicado.
-
-## 2026-12-20 — PNX plan visible <!-- PNX-PLAN-VISIBLE-V1 -->
-
-Plan guiado con scroll y pasos especificos en panel, sin terminal ni indice falso; SMART desde su paso; tarjeta PNX abre el plan sin re-ejecutar.
-
-## 2026-12-20 — PNX layout y persistencia <!-- PNX-LAYOUT-PERSISTENCIA-V1 -->
-
-Terminal arriba, plan guiado zona grande, chat amplio multilinea con expediente IA+plan+paso+usuario local redactado 600 fuera de git, reanudar tras reinicio, automatizar solo acciones registradas seguras.

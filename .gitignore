@@ -109,6 +109,3 @@ brain/prompts_modulares/*.bak
 
 # SCS roles: base de datos y credenciales locales
 data/users.json.migrado*
-
-# PNX-LAYOUT-PERSISTENCIA-V1 expediente local, nunca repo
-data/expedientes/

@@ -239,14 +239,6 @@ class CypherXFrame(ctk.CTkFrame):
             b.pack(side="left", padx=4)
             self.botones_modo.append(b)
 
-        self.botones_trinity = []
-        for _etiqueta, _bundle in [("Auditoría CPX", "cpx_audit"), ("Malware", "cpx_malware")]:
-            _b = ctk.CTkButton(
-                fila, text=_etiqueta if _permiso("modules.run") else _etiqueta + " · Requiere RUNNER",
-                fg_color="transparent", border_width=1, border_color=self.color,
-                state="normal" if _permiso("modules.run") else "disabled",
-                command=lambda b=_bundle: self.ejecutar_auditoria_trinity(b))
-            _b.pack(side="left", padx=4); self.botones_trinity.append(_b)
         self.estado = ctk.CTkLabel(fila, text="En espera", text_color="gray")
         self.estado.pack(side="right")
 
@@ -296,35 +288,6 @@ class CypherXFrame(ctk.CTkFrame):
                 text_color="gray").grid(
                 row=8, column=0, sticky="w", padx=16, pady=(0, 10))
 
-
-        # IA-COLECTIVA-V2 catalogo visible: botones claros, descripcion corta.
-        self.botones_catalogo=[]; self._ultimo_evento_colectivo=None
-        _fila_cat=ctk.CTkFrame(self,fg_color="transparent")
-        _fila_cat.grid(row=9,column=0,sticky="ew",padx=16,pady=(0,10))
-        ctk.CTkLabel(_fila_cat,text="Catalogo CPX · pulsa una revision:",
-            font=ctk.CTkFont(size=11,weight="bold"),text_color=self.color).pack(anchor="w")
-        try:
-            from core.pnx_bridge import catalogo as _catalogo_colectivo
-            _entradas=_catalogo_colectivo("cpx")
-        except Exception:
-            _entradas=[]
-        _sub=None
-        for _i,_e in enumerate(_entradas):
-            if _i%4==0:
-                _sub=ctk.CTkFrame(_fila_cat,fg_color="transparent"); _sub.pack(fill="x",pady=2)
-            _perm=_e[6]; _ok=_permiso(_perm)
-            _req="GHOST" if _perm=="lab.execute" else "RUNNER"
-            _b=ctk.CTkButton(_sub,text=(_e[2]+"\n"+_e[3]) if _ok else (_e[2]+"\nRequiere "+_req),
-                width=178,height=42,fg_color="transparent",border_width=1,
-                border_color=self.color,font=ctk.CTkFont(size=10),
-                state="normal" if _ok else "disabled",
-                command=lambda k=_e[0]: self.ejecutar_catalogo(k))
-            _b.pack(side="left",padx=3); self.botones_catalogo.append(_b)
-        self.boton_plan_pnx=ctk.CTkButton(_fila_cat,
-            text="Pedir Plan a PrimeNodeX",fg_color="#4dff88",text_color="black",
-            font=ctk.CTkFont(size=12,weight="bold"),state="disabled",
-            command=self.pedir_plan_pnx)
-        self.boton_plan_pnx.pack(anchor="w",pady=(6,0))
         self.after(100, self._revisar_cola)
 
     def _actualizar_reloj(self):
@@ -468,95 +431,12 @@ class CypherXFrame(ctk.CTkFrame):
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
 
-
-    def ejecutar_auditoria_trinity(self, bundle="cpx_audit"):
-        # TRINITY-SCRIPTS-V1 auditoria segura + resumen PNX humano.
-        if self.ejecutando or not _permiso("modules.run"):
-            return
-        self.ejecutando = True
-        self.boton.configure(state="disabled", text="Ejecutando...")
-        for b in getattr(self, "botones_script", []) + getattr(self, "botones_modo", []) + getattr(self, "botones_accion", []) + getattr(self, "botones_trinity", []):
-            try: b.configure(state="disabled")
-            except Exception: pass
-        self.estado.configure(text="Auditando...", text_color="orange")
-        self.lbl_chip_estado.configure(text="● EJECUTANDO…", text_color="orange")
-        self._escribir("\n> CypherX audita; PrimeNodeX resume en lenguaje humano...\n")
-        threading.Thread(target=self._hilo_auditoria_trinity, args=(bundle,), daemon=True).start()
-
-    def _hilo_auditoria_trinity(self, bundle):
-        try:
-            from core import trinity_scripts as _trinity
-            resultado = _trinity.run_bundle(bundle, emit=lambda linea: self.cola.put(("log", linea)))
-            estado = resultado.get("estado")
-            if estado == "error":
-                self.cola.put(("error", "Auditoria con error: revisa el plan de PrimeNodeX"))
-            elif estado == "atencion":
-                self.cola.put(("fin", "Atencion: plan de PrimeNodeX listo"))
-            elif estado == "no_validado":
-                self.cola.put(("fin", "NO VALIDADO: plan de PrimeNodeX listo"))
-            else:
-                self.cola.put(("fin", "Auditoria en orden"))
-        except Exception as error:
-            self.cola.put(("error", f"NO VALIDADO: {type(error).__name__}"))
-
-
-    def ejecutar_catalogo(self, clave):
-        # IA-COLECTIVA-V2 un trabajo a la vez; hallazgo abre puente a PNX.
-        if self.ejecutando:
-            return
-        try:
-            from core.pnx_bridge import POR_CLAVE
-            _perm=POR_CLAVE[clave][6]
-        except Exception:
-            return
-        if not _permiso(_perm):
-            self._escribir("\n> Requiere "+("GHOST" if _perm=="lab.execute" else "RUNNER")+".\n")
-            return
-        if _perm=="lab.execute":
-            self._escribir("\n> Laboratorio GHOST: esta herramienta pide entrada y vive en KERNEL > UTIL_DECK modo experto. No se ejecuta sin dato autorizado.\n")
-            return
-        self.ejecutando=True
-        for b in getattr(self,"botones_catalogo",[]):
-            try: b.configure(state="disabled")
-            except Exception: pass
-        self.estado.configure(text="Analizando...",text_color="orange")
-        threading.Thread(target=self._hilo_catalogo,args=(clave,),daemon=True).start()
-
-    def _hilo_catalogo(self, clave):
-        try:
-            from core import pnx_bridge as _bus
-            ev=_bus.run_one(clave,emit=lambda linea: self.cola.put(("log",linea)))
-            self._ultimo_evento_colectivo=ev
-            if ev["estado"] in ("atencion","error","no_validado"):
-                self.cola.put(("plan_pnx","Atencion: Pedir Plan a PrimeNodeX"))
-            elif ev["estado"]=="ok":
-                self.cola.put(("fin","En orden: PrimeNodeX contigo"))
-            else:
-                self.cola.put(("fin","Revision terminada"))
-        except Exception as error:
-            self.cola.put(("error","NO VALIDADO: "+type(error).__name__))
-
-    def pedir_plan_pnx(self):
-        # Puente siempre tras hallazgo XNX/CPX; PNX checklist visible.
-        try:
-            from core import pnx_bridge as _bus
-            lineas=_bus.plan_pnx()
-        except Exception:
-            lineas=["PrimeNodeX contigo. Repite la revision para armar el plan."]
-        self._escribir("\n" + "\n".join(lineas) + "\n")
-        self.estado.configure(text="Plan PNX listo",text_color="green")
-
     def _revisar_cola(self):
         try:
             while True:
                 tipo, texto = self.cola.get_nowait()
-                if tipo in ("fin", "error", "plan_pnx"):
+                if tipo in ("fin", "error"):
                     self.ejecutando = False
-                    for _b in getattr(self,"botones_catalogo",[]):
-                        try: _b.configure(state="normal")
-                        except Exception: pass
-                    if tipo=="plan_pnx" and getattr(self,"boton_plan_pnx",None) is not None:
-                        self.boton_plan_pnx.configure(state="normal")
                     self.boton.configure(
                         state="normal" if _permiso("modules.run")
                         else "disabled",

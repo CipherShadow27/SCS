@@ -187,7 +187,7 @@ class ChatOverlay:
                     self._escribir("Tú", mensaje)
                     self._escribir(
                         NOMBRES[self.ia],
-                        "Comandos delegantes: /engaño /salud /plan /estado /malware /ayuda. "
+                        "Puedes preguntarme en lenguaje natural. "
                         "Comandos según tu rol: /ayuda"
                         + (" y los de tu módulo." if _sesion_roles
                            .tiene_permiso("chat.commands", "total")
@@ -196,23 +196,6 @@ class ChatOverlay:
                     return
         except Exception:
             pass
-        # IA-COLECTIVA-V2 comandos locales delegantes, sin nube ni root.
-        if mensaje.startswith("/"):
-            try:
-                from core import pnx_bridge as _bus
-                from core import sesion as _ses
-                _r=_bus.responder_comando(self.ia,mensaje,
-                    puede_ejecutar=_ses.tiene_permiso("modules.run"))
-            except Exception:
-                _r=None
-            if _r:
-                self._entrada.delete(0,"end"); self._escribir("Tú",mensaje)
-                self._escribir(NOMBRES[self.ia],_r["respuesta"])
-                if _r.get("delega") and _r["delega"]!=self.ia:
-                    self._guardar_historial(); self.ia=_r["delega"]
-                    self._pintar_selector(); self._restaurar_historial()
-                    self._escribir(NOMBRES[self.ia],"Te recibo. Seguimos desde aqui, sin perder el hilo.")
-                return
         self._entrada.delete(0, "end")
         self._escribir("Tú", mensaje)
         if self.cerebro is None:
