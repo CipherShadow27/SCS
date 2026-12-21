@@ -175,7 +175,7 @@ def puede_comando_chat(comando):
         return True
     if alcance == "solo_ayuda":
         limpio = str(comando or "").strip().lower().lstrip("/")
-        return limpio in ("ayuda", "help")
+        return limpio in ("ayuda", "help", "engaño", "engano", "plan")  # IA-COLECTIVA-V2
     return False
 
 

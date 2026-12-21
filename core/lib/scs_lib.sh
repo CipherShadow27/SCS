@@ -66,12 +66,12 @@ msg() {
   echo -e "${2}${3} [${1}] ${4}${NC}"
 }
 
-cypherx_log()    { msg "CypherX"    "$RED"     "💀" "$1"; }
-primenodex_log() { msg "PrimeNodeX" "$GREEN"   "🛡️" "$1"; }
-xentinelx_log()  { msg "XentinelX"  "$MAGENTA" "👁️" "$1"; }
+cypherx_log()    { if [[ "${SCS_APP:-0}" == "1" ]]; then echo "[CPX] $1"; else msg "CypherX" "$RED" "[CPX]" "$1"; fi; }
+primenodex_log() { if [[ "${SCS_APP:-0}" == "1" ]]; then echo "[PNX] $1"; else msg "PrimeNodeX" "$GREEN" "[PNX]" "$1"; fi; }
+xentinelx_log()  { if [[ "${SCS_APP:-0}" == "1" ]]; then echo "[XNX] $1"; else msg "XentinelX" "$MAGENTA" "[XNX]" "$1"; fi; }
 # Alias viejo, por compatibilidad con scripts que ya lo usan así
 xentelnx_log()   { xentinelx_log "$1"; }
-system_log()     { msg "System"     "$BLUE"    "⚙️" "$1"; }
+system_log()     { echo "[SYS] $1"; }
 error_log()      { echo -e "${RED}[!!] Error: ${1}${NC}"; }
 
 # --- Marcadores SCS ---
@@ -236,3 +236,14 @@ scs_msg_err() {
         scs_error "$1"
     fi
 }
+
+# TRINITY-SCRIPTS-V1 salida comun: encabezados, FIN y niveles.
+# En SCS_APP=1: texto plano, sin emoji ni ANSI. Fuera: color por IA.
+scs_info() { if [[ "${SCS_APP:-0}" == "1" ]]; then echo "[..] $1"; else echo -e "      $1"; fi; }
+scs_atencion() { if [[ "${SCS_APP:-0}" == "1" ]]; then echo "[!!] $1"; else scs_warn "$1"; fi; }
+scs_no_validado() { echo "[..] NO VALIDADO: $1"; }
+scs_fin_atencion() { echo "FIN: ATENCIÓN ${1:-}"; }
+log_info() { scs_info "$1"; }
+log_ok() { scs_msg_ok "$1"; }
+log_warn() { scs_atencion "$1"; }
+log_error() { scs_msg_err "$1"; }
