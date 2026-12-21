@@ -18,6 +18,7 @@ if [[ ! -r "$LIB" ]]; then
     echo "FIN: ERROR" >&2
     exit 3
 fi
+
 # shellcheck disable=SC1090
 source "$LIB"
 
@@ -27,6 +28,7 @@ ALERTA=0
 scs_banner "PrimeNodeX" "scs_pnx_disk_health.sh" "PrimeNodeX – Salud de Discos y SMART"
 
 auditar_discos_smart() {
+
     log_info "Inventario de bloques físicos:"
     lsblk -d -n -o NAME,MODEL,SIZE,ROTA,TRAN 2>/dev/null | while IFS= read -r linea; do
         log_info "Disco: $linea"
@@ -40,7 +42,8 @@ auditar_discos_smart() {
         return 0
     fi
 
-    if ! command -v smartctl >/dev/null 2>&1; then
+SMARTCTL_BIN=$(PATH="$PATH:/usr/sbin:/sbin" command -v smartctl)
+    if [[ -z "$SMARTCTL_BIN" ]]; then
         scs_no_validado "smartmontools no instalado."
         PLAN+=("Instalar smartmontools para habilitar lectura de atributos SMART.")
         return 0
@@ -49,6 +52,15 @@ auditar_discos_smart() {
     for dev in $discos; do
         local salida_smart
         salida_smart=$(smartctl -H -A "$dev" 2>&1 || true)
+
+        if echo "$salida_smart" | grep -qiE "Unavailable|not support|Unknown USB bridge|Device does not support SMART"; then
+            local salida_sat
+            salida_sat=$(smartctl -d sat -H -A "$dev" 2>&1 || true)
+
+          if ! echo "$salida_sat" | grep -qiE "Unavailable|not support|Unknown USB bridge|Device does not support SMART|Read Device Identity failed"; then
+                salida_smart="$salida_sat"
+            fi
+        fi
 
         if echo "$salida_smart" | grep -qiE "Permission denied|Operation not permitted"; then
             scs_no_validado "SMART $dev requiere elevación controlada (usa 'SMART completo')."
