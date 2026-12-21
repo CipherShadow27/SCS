@@ -539,7 +539,22 @@ class DashboardFrame(ctk.CTkFrame):
         ctk.CTkLabel(
             self.sidebar, text=f"● {ia_turno.upper()} EN GUARDIA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=color_turno,
-        ).pack(pady=(0, 10))
+        ).pack(pady=(0, 4))
+        # TRINITY-SCRIPTS-V1 presencia PNX: discreta, no roba guardia.
+        self._pnx_presencia = ctk.CTkButton(
+            self.sidebar, text="● PrimeNodeX contigo", width=144, height=24,
+            fg_color="transparent", hover_color="#142114", border_width=1,
+            border_color=VERDE, text_color=VERDE,
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            command=self._abrir_chat_pnx)
+        self._pnx_presencia.pack(padx=18, pady=(0, 2))
+        self._pnx_plan_btn = ctk.CTkButton(
+            self.sidebar, text="Salud / plan PNX", width=144, height=22,
+            fg_color="transparent", hover_color="#142114", border_width=0,
+            text_color="#9be89b",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9),
+            command=self._abrir_plan_pnx)
+        self._pnx_plan_btn.pack(padx=18, pady=(0, 8))
 
         # Salir como paro de emergencia rectangular, empaquetado
         # ANTES que el dock y el panel de sistema: así reserva
@@ -849,6 +864,33 @@ class DashboardFrame(ctk.CTkFrame):
         except Exception:
             pass
 
+    def _abrir_chat_pnx(self):
+        """Chat por defecto con PNX, sin cambiar la guardia."""
+        chat=getattr(self,"chat",None)
+        if chat is not None:
+            chat.abrir("pnx", getattr(self,"_briefing_pnx",""))  # IA-COLECTIVA-V2 briefing Genesis
+        else:
+            self.show_ai_frame("pnx")
+
+    def _abrir_plan_pnx(self):
+        # PNX-PLAN-VISIBLE-V1 tarjeta abre el plan, sin re-ejecutar.
+        self.show_ai_frame("pnx")
+        frame=self.ai_frames.get("pnx")
+        if frame is not None and hasattr(frame,"mostrar_plan_pnx"):
+            self.after(200, frame.mostrar_plan_pnx)
+
+    def _actualizar_presencia_pnx(self, data):
+        btn=getattr(self,"_pnx_presencia",None)
+        if btn is None: return
+        try:
+            if data and data.get("atencion"):
+                btn.configure(text="● PrimeNodeX: plan listo", text_color="#ffb020", border_color="#ffb020")
+            elif data and data.get("estado")=="NO_VALIDADO":
+                btn.configure(text="● PrimeNodeX contigo · revisar", text_color=VERDE, border_color=VERDE)
+            else:
+                btn.configure(text="● PrimeNodeX contigo", text_color=VERDE, border_color=VERDE)
+        except Exception: pass
+
     def _avisar_guardia_genesis(self):
         """Una vez por entrada a Génesis: la IA en guardia
         invita a ejecutar su análisis. Sin botón en su tarjeta,
@@ -871,6 +913,67 @@ class DashboardFrame(ctk.CTkFrame):
                      lambda k=clave: self.show_ai_frame(k, ejecutar=True))
                     if _permiso("modules.run") else None),
             sin_cooldown=True))
+        self._revisar_salud_manada()  # SALUD-MANADA-PNX-V1
+
+    def _revisar_salud_manada(self):
+        # salud genesis
+        if getattr(self, "_salud_manada_hecha", False):
+            return
+        self._salud_manada_hecha = True
+        if not _permiso("modules.run"):
+            return
+        self._salud_manada_resultado = None
+        def _hilo():
+            try:
+                from core import pnx_health as _salud
+                from core import registro_eventos as _reg
+                _reg.script("scs_pnx_plan_builder.py", "inicio", ia="pnx")
+                data = _salud.run_plan()
+                _reg.script("scs_pnx_plan_builder.py",
+                            "atencion" if data.get("atencion") else "fin",
+                            ia="pnx")
+                self._salud_manada_resultado = data
+            except Exception:
+                self._salud_manada_resultado = {"atencion": False}
+        threading.Thread(target=_hilo, daemon=True).start()
+        self.after(700, self._poll_salud_manada)
+
+    def _poll_salud_manada(self):
+        if not self.winfo_exists():
+            return
+        data = getattr(self, "_salud_manada_resultado", None)
+        if data is None:
+            self.after(700, self._poll_salud_manada)
+            return
+        try:
+            from core import pnx_health as _salud
+            self._actualizar_presencia_pnx(data)
+            mensaje = _salud.card_message(data)
+            # IA-COLECTIVA-V2 briefing PNX 3 lineas, sin tarjeta si limpio.
+            try:
+                from core import pnx_bridge as _bus
+                self._briefing_pnx="\n".join(_bus.briefing())
+                def _fondo():
+                    try:
+                        r=_bus.fondo_diario_si_toca()
+                        if r.get("estado")=="atencion" and getattr(self,"asistente",None) is not None:
+                            self.after(0,lambda: self.asistente.avisar(
+                                "fondo_diario","\n".join(r.get("briefing",[])),ia="pnx",
+                                accion=("Pedir Plan a PrimeNodeX",self._abrir_plan_pnx)))
+                    except Exception: pass
+                threading.Thread(target=_fondo,daemon=True).start()
+            except Exception: pass
+        except Exception:
+            mensaje = None
+        if mensaje and getattr(self, "asistente", None) is not None:
+            def _ver_plan():
+                # PNX-PLAN-VISIBLE-V1
+                self.show_ai_frame("pnx")
+                frame = self.ai_frames.get("pnx")
+                if frame is not None and hasattr(frame, "mostrar_plan_pnx"):
+                    self.after(200, frame.mostrar_plan_pnx)
+            self.asistente.avisar("salud_manada", mensaje, ia="pnx",
+                                  accion=("Ver plan", _ver_plan))
 
     def _actualizar_botones_sidebar(self, ai_name):
         """PNX/XNX/CPX deshabilitados en Génesis, habilitados
@@ -924,12 +1027,21 @@ class DashboardFrame(ctk.CTkFrame):
             if self._red_tick>=4:
                 self._red_tick=0
                 clave,color,texto=estado_tor_vpn()
-                _previa=getattr(self,"_red_clave_previa",None)
-                if _previa is not None and _previa != clave:
-                    if ("vpn" in clave) != ("vpn" in _previa):
-                        _sonido_evento("vpn")
-                    if clave.startswith("tor") and not _previa.startswith("tor"):
-                        _sonido_evento("onion")
+                # TRINITY-SCRIPTS-V1: dos lecturas confirman; inicial silencioso.
+                try:
+                    if getattr(self,"_detector_red",None) is None:
+                        from core.red_transiciones import DetectorRed
+                        self._detector_red=DetectorRed(confirmaciones=2,cooldown=300)
+                    _guardia={"PrimeNodeX":"pnx","XentinelX":"xnx","CypherX":"cpx"}.get(getattr(self,"_ia_turno","PrimeNodeX"),"pnx")
+                    for _ev in self._detector_red.alimentar(clave,guardia=_guardia):
+                        _sonido_evento(_ev["sonido"])  # sonido_ia respeta toggle
+                        try:
+                            from core import registro_eventos as _reg_red
+                            _reg_red.seguridad(_ev["evento"],"ok",f"{_ev['desde']}->{_ev['hacia']} via {_ev['ia']}")
+                        except Exception: pass
+                        if getattr(self,"asistente",None) is not None:
+                            self.asistente.avisar(_ev["tipo"],_ev["mensaje"],ia=_ev["ia"])
+                except Exception: pass
                 self._red_clave_previa=clave
                 texto={"superficie":"SUPERFICIE [VPN DESACTIVADA]","vpn":"SUPERFICIE [VPN ACTIVA]","tor":"TOR [VPN DESACTIVADA]","tor_vpn":"TOR [VPN ACTIVA]"}.get(clave,texto)
                 self.lbl_red_led.configure(text_color=color)
