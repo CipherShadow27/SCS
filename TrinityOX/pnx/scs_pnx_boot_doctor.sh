@@ -12,23 +12,38 @@
 # ============================================================
 
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-LIB="$SCS_SCRIPT_DIR/../../core/lib/scs_lib.sh"
-if [[ ! -r "$LIB" ]]; then
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+LIB="$SCS_ROOT/core/lib/scs_lib.sh"
+if [[ ! -f "$LIB" ]]; then
     echo "[!!] No se encontró la librería: $LIB" >&2
-    echo "FIN: ERROR" >&2
+    echo "FIN: ERROR"
     exit 3
 fi
 # shellcheck disable=SC1090
 source "$LIB"
 
+MODO="${1:-status}"
+PLAN=()
+
 PLAN=()
 MODO_APP="${SCS_APP:-0}"
 ALERTA=0
-log_info(){ [[ "$MODO_APP" == "1" ]] && echo "[..] $1" || echo -e "      $1"; }
-log_ok(){ [[ "$MODO_APP" == "1" ]] && echo "[OK] $1" || log_ok "$1"; }
-log_warn(){ ALERTA=1; [[ "$MODO_APP" == "1" ]] && echo "[!!] $1" || log_warn "$1"; }
+if [[ "$MODO_APP" == "1" ]]; then
+    NC=""; VERDE=""; GREEN=""; ROJO=""; ROJO2=""; RED=""
+    AMARILLO=""; YELLOW=""; PNX=""
+fi
+
+log_info() { [[ "$MODO_APP" == "1" ]] && echo "[..] $1" || echo -e "      $1"; }
+log_ok()   { [[ "$MODO_APP" == "1" ]] && echo "[OK] $1" || scs_ok "$1"; }
+log_warn() { ALERTA=1; [[ "$MODO_APP" == "1" ]] && echo "[!!] $1" || scs_warn "$1"; }
+
 
 if [[ "$MODO_APP" == "1" ]]; then echo "=== PrimeNodeX | Arranque y kernel ==="; else scs_header "PrimeNodeX" "scs_pnx_boot_doctor.sh"; fi
+
+echo -e "        ╔══════════════════════════════════════════════════╗"
+echo -e "        ║               PrimeNodeX – Boot Doctor           ║"
+echo -e "        ╚══════════════════════════════════════════════════╝"
+echo
 
 auditar_arranque() {
     # 1. Tiempo total de arranque (funciona sin root con systemd-analyze)

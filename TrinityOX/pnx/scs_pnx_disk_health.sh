@@ -55,7 +55,7 @@ log_warn() {
 if [[ "$MODO_APP" != "1" ]]; then
     scs_header "PrimeNodeX" "scs_pnx_disk_health.sh"
     echo -e "        ╔══════════════════════════════════════════════════╗"
-    echo -e "        ║     PrimeNodeX – Salud de Discos y SMART     ║"
+    echo -e "        ║       PrimeNodeX – Salud de Discos y SMART       ║"
     echo -e "        ╚══════════════════════════════════════════════════╝"
     echo
 else

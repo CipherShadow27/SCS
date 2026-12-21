@@ -198,7 +198,7 @@ scs_banner() {
     else
         scs_header "$agente" "$script_name"
         echo "        ╔══════════════════════════════════════════════════╗"
-        echo "        ║  $titulo"
+        echo "        ║        $titulo          ║"
         echo "        ╚══════════════════════════════════════════════════╝"
         echo
     fi

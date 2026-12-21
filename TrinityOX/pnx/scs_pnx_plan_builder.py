@@ -1,244 +1,221 @@
 #!/usr/bin/env python3
-# PNX-PLAN-VISIBLE-V1 Codename: PLANWEAVER
-"""PrimeNodeX consolida evidencia en pasos especificos y accionables.
+# ============================================================
+#  Archivo:     scs_plan_builder_primenodex.py
+#  Descripción: orquestador lógico de PrimeNodeX. Consolida la
+#               telemetría de XentinelX y CypherX, evalúa riesgo
+#               global y construye el plan de acción defensivo.
+#  Autor:       CypherWolf
+#  BigShadow Labs — proyecto SCS
+#  Ruta:        SCS/TrinityOX/pnx/scs_plan_builder_primenodex.py
+# ============================================================
 
-consolidar(evidencias) es pura: no re-ejecuta sensores. Cada paso lleva
-titulo, evidencia concreta (servicios y demoras, discos sin permiso),
-que hacer y, si aplica, accion_ui para el panel guiado (smart_full).
-Indice solo validado: con NO VALIDADO o evidencia insuficiente no hay
-numero, nunca un 0/100 inventado.
-CLI: --solo-plan consolida el bus; sin args corre salud PNX secuencial.
-"""
-import json, re, sys
-from datetime import datetime, timedelta
+import os
+import re
+import sys
+import json
+import subprocess
 from pathlib import Path
-BASE = Path(__file__).resolve().parent; ROOT = BASE.parents[1]
-if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
-SALUD_PNX = ("pnx_discos", "pnx_arranque", "pnx_higiene")
-ORDEN = {"atencion": 0, "error": 1, "no_validado": 2, "ok": 3}
-NOMBRES = {"pnx": "PrimeNodeX", "xnx": "XentinelX", "cpx": "CypherX"}
-CONSEJO_SERVICIO = {
-    "clamav-freshclam-once.service":
-        "actualiza firmas de ClamAV; si falla, se corrige freshclam, "
-        "no se desactiva el antivirus",
-    "fwupd.service":
-        "revisa firmware; puede esperar a despues del login sin riesgo",
-    "me.proton.vpn.split_tunneling.service":
-        "split tunneling de Proton VPN; si no lo usas, revisamos su "
-        "error antes de tocar nada",
-}
+from datetime import datetime
 
-def _vigencia(clave):
+# Rutas base del proyecto SCS
+BASE_SCS = Path(__file__).resolve().parent.parent
+XNX_DIR = BASE_SCS / "xnx"
+CPX_DIR = BASE_SCS / "cpx"
+
+# Sensores pasivos/rápidos a consolidar (ordenados por bajo impacto en RAM)
+SENSORES = [
+    {
+        "agente": "XentinelX",
+        "nombre": "Sensor .onion",
+        "cmd": ["python3", str(XNX_DIR / "scs_sensor_onion_xentinelx.py")],
+        "timeout": 65
+    },
+    {
+        "agente": "XentinelX",
+        "nombre": "Huella e Intrusiones LAN",
+        "cmd": ["bash", str(XNX_DIR / "scs_check_intrusions_xentinelx.sh")],
+        "timeout": 20
+    },
+    {
+        "agente": "XentinelX",
+        "nombre": "Exposición Externa y Tor",
+        "cmd": ["bash", str(XNX_DIR / "scs_check_exposure_xentinelx.sh")],
+        "timeout": 25
+    },
+    {
+        "agente": "CypherX",
+        "nombre": "Vigilancia Beacons / C2",
+        "cmd": ["bash", str(CPX_DIR / "scs_beacon_watch_cypherx.sh")],
+        "timeout": 20
+    },
+    {
+        "agente": "CypherX",
+        "nombre": "Postura y Hardening",
+        "cmd": ["bash", str(CPX_DIR / "scs_hardening_audit_cypherx.sh")],
+        "timeout": 15
+    }
+]
+
+ANSI_RE = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+
+def limpiar_ansi(texto: str) -> str:
+    return ANSI_RE.sub('', texto)
+
+def ejecutar_sensor(sensor: dict) -> dict:
+    ruta_script = Path(sensor["cmd"][1])
+    if not ruta_script.is_file():
+        return {
+            "agente": sensor["agente"],
+            "nombre": sensor["nombre"],
+            "estado": "OMITIDO",
+            "alertas": [f"Script no encontrado: {ruta_script.name}"],
+            "acciones_sugeridas": []
+        }
+
     try:
-        from core.registro_chequeos import POR_CLAVE
-        c = POR_CLAVE.get(clave); return int(c[10]) if c else 60
-    except Exception: return 60
+        res = subprocess.run(
+            sensor["cmd"],
+            capture_output=True,
+            text=True,
+            timeout=sensor["timeout"]
+        )
+        salida_limpia = limpiar_ansi(res.stdout + "\n" + res.stderr)
+    except subprocess.TimeoutExpired:
+        return {
+            "agente": sensor["agente"],
+            "nombre": sensor["nombre"],
+            "estado": "TIMEOUT",
+            "alertas": [f"Tiempo agotado ({sensor['timeout']}s) ejecutando {ruta_script.name}"],
+            "acciones_sugeridas": ["Revisar carga de CPU/red y ejecutar el módulo de forma aislada."]
+        }
+    except Exception as e:
+        return {
+            "agente": sensor["agente"],
+            "nombre": sensor["nombre"],
+            "estado": "ERROR",
+            "alertas": [f"Fallo de ejecución: {e}"],
+            "acciones_sugeridas": []
+        }
 
-def _ts(ev):
-    try: return datetime.fromisoformat(str(ev.get("timestamp", "")))
-    except Exception: return None
+    alertas = []
+    acciones = []
+    score_hardening = None
 
-def _limpio(h):
-    return re.sub(r"^\[[^\]]+\]\s*", "", str(h)).strip()
+    for linea in salida_limpia.splitlines():
+        l_strip = linea.strip()
+        if not l_strip:
+            continue
 
-def _paso_arranque(ev):
-    hall = [_limpio(h) for h in ev.get("hallazgos") or []]
-    servicios = []
-    for h in hall:
-        for nombre, demora in re.findall(
-                r"([A-Za-z0-9_.@-]+\.service)\s*\(([^)]+)\)", h):
-            if nombre not in [s[0] for s in servicios]:
-                servicios.append((nombre, demora))
-    if servicios:
-        evidencia = ["%s demora %s. %s." % (
-            n, d, CONSEJO_SERVICIO.get(
-                n, "revisamos por que tarda antes de tocarlo"))
-            for n, d in servicios]
-        texto = ("Tu arranque tarda por %d servicio(s): %s. No los "
-                 "desactives a ciegas: dime cual quieres revisar "
-                 "primero y te guio; pegame el resultado y seguimos."
-                 % (len(servicios), ", ".join(n for n, _ in servicios)))
-        return {"titulo": "Arranque lento: servicios con demora",
-                "texto": texto, "evidencia": evidencia,
-                "accion_ui": None, "pide_resultado": True}
-    return {"titulo": "Arranque con atencion",
-            "texto": "PrimeNodeX reviso el arranque y encontro: %s. "
-                     "Pegame el resultado de revisarlo y seguimos."
-                     % ("; ".join(hall[:2]) or "hallazgo sin detalle"),
-            "evidencia": hall[:3], "accion_ui": None,
-            "pide_resultado": True}
+        # Ignorar encabezados informativos de los sensores
+        if "Buscando sniffers o interfaces" in l_strip:
+            continue
 
-def _paso_discos(ev):
-    hall = [_limpio(h) for h in ev.get("hallazgos") or []]
-    discos = []
-    for h in hall:
-        for d in re.findall(r"/dev/[a-z0-9]+", h):
-            if d not in discos: discos.append(d)
-    if any("SMART" in h for h in hall):
-        return {"titulo": "SMART sin validar en %s"
-                % (", ".join(discos) or "tus discos"),
-                "texto": "Sin permiso no puedo leer atributos SMART de "
-                         "%s, asi que no afirmo que esten sanos ni "
-                         "danados. Pulsa SMART completo en este paso: "
-                         "una sola contrasena FIXER lee todos los "
-                         "discos y cierro el NO VALIDADO."
-                         % (", ".join(discos) or "tus discos"),
-                "evidencia": hall[:4], "accion_ui": "smart_full",
-                "accion_texto": "SMART completo (una clave)",
-                "pide_resultado": False}
-    return {"titulo": "Discos con atencion",
-            "texto": "PrimeNodeX reviso discos: %s. Pegame el "
-                     "resultado y seguimos."
-                     % ("; ".join(hall[:2]) or "hallazgo sin detalle"),
-            "evidencia": hall[:3], "accion_ui": None,
-            "pide_resultado": True}
+        # Detectar únicamente alertas reales emitidas por scs_lib.sh o hallazgos confirmados
+        if any(tag in l_strip for tag in ["[!!]", "🚨", "⚠️", "PUERTO ATÍPICO", "Dispositivo NUEVO", "promiscuo detectada", "Intrusión detectada"]):
+            if not l_strip.startswith("[!!] XentinelX detectó") and not l_strip.startswith("[!!] CypherX encontró"):
+                alertas.append(l_strip)
 
-def _paso_generico(ev):
-    hall = [_limpio(h) for h in ev.get("hallazgos") or []]
-    ia = NOMBRES.get(ev.get("ia"), ev.get("ia", "la manada"))
-    if ev.get("estado") == "no_validado":
-        texto = ("%s no pudo validar %s: %s. No cuenta como sano ni "
-                 "peligro. Cierra ese hueco y pegame el resultado."
-                 % (ia, str(ev.get("etiqueta", "")).lower(),
-                    "; ".join(hall[:2]) or "falta herramienta o dato"))
+        # Extraer puntaje de hardening si existe
+        m_score = re.search(r'Hardening Score\):\s*(\d+)/100', l_strip)
+        if m_score:
+            score_hardening = int(m_score.group(1))
+
+    # Mapear alertas detectadas a pasos concretos de remediación
+    texto_unido = " ".join(alertas).lower()
+    if "ufw inactivo" in texto_unido:
+        acciones.append("Activar el firewall local de inmediato: sudo ufw enable")
+    if "puertos tcp expuestos" in texto_unido:
+        acciones.append("Auditar servicios escuchando en 0.0.0.0 con 'sudo ss -tlnp' y restringir a 127.0.0.1.")
+    if "servicios systemd en estado fallido" in texto_unido:
+        acciones.append("Revisar unidades fallidas con 'systemctl --failed' y limpiar servicios residuales.")
+    if "puerto atípico" in texto_unido:
+        acciones.append("Inspeccionar el PID asociado a la conexión saliente atípica y bloquear IP destino si no es legítima.")
+    if "dispositivo nuevo" in texto_unido:
+        acciones.append("Verificar en el router la dirección MAC nueva detectada en la red local.")
+    if "tor no enruta" in texto_unido:
+        acciones.append("Reiniciar el servicio Tor ('sudo systemctl restart tor') antes de realizar consultas sensibles.")
+    if ".onion" in texto_unido and "desconocidas" not in texto_unido:
+        acciones.append("Revisar los archivos o procesos marcados por el sensor .onion y verificar persistencia.")
+
+    estado = "ALERTA" if alertas else "OK"
+    resultado = {
+        "agente": sensor["agente"],
+        "nombre": sensor["nombre"],
+        "estado": estado,
+        "alertas": list(dict.fromkeys(alertas)),
+        "acciones_sugeridas": list(dict.fromkeys(acciones))
+    }
+    if score_hardening is not None:
+        resultado["hardening_score"] = score_hardening
+
+    return resultado
+
+def main() -> int:
+    modo_json = "--json" in sys.argv
+    resultados = []
+    alertas_globales = []
+    plan_accion = []
+    hardening_final = None
+
+    if not modo_json:
+        print("=== BIGSHADOW LABS | PrimeNodeX | scs_plan_builder_primenodex.py ===")
+        print("        ╔══════════════════════════════════════════════════╗")
+        print("        ║    PrimeNodeX – Arquitectura y Plan de Acción    ║")
+        print("        ╚══════════════════════════════════════════════════╝\n")
+        print("[..] Consolidando telemetría de XentinelX y CypherX (ejecución secuencial)...")
+
+    for sensor in SENSORES:
+        if not modo_json:
+            print(f"     -> Consultando [{sensor['agente']}] {sensor['nombre']}...", flush=True)
+        res = ejecutar_sensor(sensor)
+        resultados.append(res)
+        alertas_globales.extend(res["alertas"])
+        plan_accion.extend(res["acciones_sugeridas"])
+        if "hardening_score" in res:
+            hardening_final = res["hardening_score"]
+
+    # Eliminar duplicados manteniendo el orden de prioridad
+    alertas_globales = list(dict.fromkeys(alertas_globales))
+    plan_accion = list(dict.fromkeys(plan_accion))
+
+    if not plan_accion:
+        plan_accion.append("Mantener monitoreo pasivo; no se requieren acciones correctivas inmediatas.")
+
+    nivel_riesgo = "ALTO" if len(alertas_globales) >= 3 else ("MEDIO" if alertas_globales else "BAJO")
+
+    consolidado = {
+        "modulo": "PrimeNodeX",
+        "script": "scs_plan_builder_primenodex.py",
+        "timestamp": datetime.now().isoformat(),
+        "nivel_riesgo_global": nivel_riesgo,
+        "hardening_score": hardening_final if hardening_final is not None else "N/A",
+        "total_alertas": len(alertas_globales),
+        "alertas_consolidadas": alertas_globales,
+        "plan_de_accion": plan_accion,
+        "detalle_modulos": resultados
+    }
+
+    if modo_json:
+        print(json.dumps(consolidado, indent=2, ensure_ascii=False))
     else:
-        texto = ("%s reviso %s y encontro: %s. Revisa el hallazgo, "
-                 "no borres a ciegas y pegame el resultado."
-                 % (ia, str(ev.get("etiqueta", "")).lower(),
-                    "; ".join(hall[:2]) or "atencion sin detalle"))
-    return {"titulo": "%s: %s" % (ev.get("etiqueta", "Chequeo"),
-            "sin validar" if ev.get("estado") == "no_validado"
-            else "atencion"),
-            "texto": texto, "evidencia": hall[:3],
-            "accion_ui": None, "pide_resultado": True}
+        print("\n------------------------------------------------------------")
+        print(f" ESTADO GLOBAL DEL SISTEMA | RIESGO: {nivel_riesgo} | HARDENING: {consolidado['hardening_score']}/100")
+        print("------------------------------------------------------------")
 
-def consolidar(evidencias, ahora=None):
-    ahora = ahora or datetime.now(); ultimos = {}
-    for ev in evidencias or []:
-        if not isinstance(ev, dict): continue
-        clave = ev.get("clave") or ev.get("script") or ev.get("etiqueta")
-        if not clave: continue
-        previo = ultimos.get(clave)
-        if previo is None or str(ev.get("timestamp", "")) >= str(
-                previo.get("timestamp", "")):
-            ultimos[clave] = dict(ev)
-    vigentes, vencidos = [], []
-    for clave, ev in ultimos.items():
-        ts = _ts(ev); limite = _vigencia(clave)
-        if ts is not None and limite > 0 and ahora - ts > timedelta(
-                minutes=limite): vencidos.append(ev)
-        else: vigentes.append(ev)
-    vigentes.sort(key=lambda e: (ORDEN.get(e.get("estado"), 4),
-                                 str(e.get("timestamp", ""))))
-    pasos = []
-    for ev in vigentes:
-        if ev.get("estado") == "ok": continue
-        if ev.get("clave") == "pnx_arranque": p = _paso_arranque(ev)
-        elif ev.get("clave") == "pnx_discos": p = _paso_discos(ev)
-        else: p = _paso_generico(ev)
-        p.update({"clave": ev.get("clave"), "estado": ev.get("estado"),
-                  "beneficio": ev.get("beneficio", "")})
-        pasos.append(p)
-    for ev in vencidos:
-        pasos.append({"titulo": "Evidencia vencida: %s"
-                      % ev.get("etiqueta", "chequeo"),
-                      "texto": "Corre ese chequeo con su IA duena para "
-                               "renovar el dictamen; no lo re-ejecuto "
-                               "escondido.",
-                      "evidencia": [], "accion_ui": None,
-                      "pide_resultado": True, "clave": ev.get("clave"),
-                      "estado": "no_validado", "beneficio": ""})
-    if not vigentes and not vencidos:
-        pasos = [{"titulo": "Aun sin evidencia",
-                  "texto": "Pulsa Salud de la manada y te armo el plan "
-                           "paso a paso, aqui en el panel.",
-                  "evidencia": [], "accion_ui": None,
-                  "pide_resultado": False, "clave": None,
-                  "estado": "no_validado", "beneficio": ""}]
-    elif not pasos:
-        pasos = [{"titulo": "Manada en orden",
-                  "texto": "Sin accion urgente. Mantener "
-                           "actualizaciones, copias y contrasenas "
-                           "unicas; yo sigo a tu lado.",
-                  "evidencia": [], "accion_ui": None,
-                  "pide_resultado": False, "clave": None,
-                  "estado": "ok", "beneficio": ""}]
-    atencion = any(e.get("estado") in ("atencion", "error")
-                   for e in vigentes)
-    no_val = [e for e in vigentes if e.get("estado") == "no_validado"]
-    estado = ("ATENCION" if atencion else
-              "NO_VALIDADO" if no_val or vencidos or not vigentes
-              else "OK")
-    # Indice solo validado: >=3 chequeos vigentes y ninguno sin validar.
-    indice = None; motivo = ""
-    if len(vigentes) >= 3 and not no_val and not vencidos:
-        ok = sum(1 for e in vigentes if e.get("estado") == "ok")
-        indice = round(100 * ok / len(vigentes))
-    elif no_val:
-        motivo = "falta validar %s" % ", ".join(
-            str(e.get("etiqueta", "")).lower() for e in no_val)
-    elif vigentes:
-        motivo = "evidencia insuficiente para un indice honesto"
-    else:
-        motivo = "aun no hay evidencia"
-    checklist = []
-    for i, p in enumerate(pasos):
-        item = dict(p); item["paso"] = i + 1; checklist.append(item)
-    resumen = []
-    for ev in vigentes:
-        marca = {"ok": "En orden", "atencion": "Atencion",
-                 "error": "Error", "no_validado": "Sin validar"}.get(
-                     ev.get("estado"), "Sin validar")
-        resumen.append({"clave": ev.get("clave"),
-                        "etiqueta": ev.get("etiqueta"),
-                        "estado": ev.get("estado"), "marca": marca,
-                        "beneficio": ev.get("beneficio", ""),
-                        "hallazgos": [_limpio(h) for h in
-                                      (ev.get("hallazgos") or [])[:4]]})
-    return {"modulo": "PrimeNodeX", "codename": "PLANWEAVER",
-            "timestamp": ahora.isoformat(timespec="seconds"),
-            "estado": estado, "atencion": atencion,
-            "indice": indice, "indice_motivo": motivo,
-            "evidencias": vigentes, "vencidos": vencidos,
-            "resumen": resumen, "plan": [p["texto"] for p in pasos],
-            "checklist": checklist}
+        if alertas_globales:
+            print("\n HALLAZGOS CONSOLIDADOS (XNX + CPX):")
+            for idx, al in enumerate(alertas_globales, 1):
+                print(f"   {idx}. {al}")
+        else:
+            print("\n SIN HALLAZGOS CRÍTICOS: Todos los sensores reportan normalidad.")
 
-def lineas_plan(datos):
-    out = ["=== PrimeNodeX | Plan de la manada ==="]
-    for r in datos["resumen"]:
-        out.append("[%s] %s. Ganaste: %s." % (
-            r["marca"], r["etiqueta"], r["beneficio"]))
-        for h in r["hallazgos"]: out.append("     - " + h)
-    if datos["indice"] is None:
-        out.append("Sin indice: %s." % datos["indice_motivo"])
-    out.append("--- CHECKLIST PRIMENODEX ---")
-    for item in datos["checklist"]:
-        out.append("PASO %d: %s" % (item["paso"], item["texto"]))
-    out.append("FIN: ATENCION" if datos["atencion"] else "FIN: OK")
-    return out
+        print("\n PLAN DE ACCIÓN RECOMENDADO (PrimeNodeX):")
+        for paso, acc in enumerate(plan_accion, 1):
+            print(f"   [Paso {paso}] {acc}")
 
-def _evidencia_bus():
-    try:
-        from core import pnx_bridge as bus; return bus.ultimos()
-    except Exception: return []
+        print("\nFIN: OK")
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if "--solo-plan" not in argv:
-        try:
-            from core import pnx_bridge as bus
-            for clave in SALUD_PNX:
-                bus.run_one(clave, root=ROOT, emitir_plan=False)
-        except Exception as exc:
-            print("[..] NO VALIDADO: bus PNX no disponible (%s)"
-                  % type(exc).__name__)
-    datos = consolidar(_evidencia_bus())
-    if "--json" in argv:
-        print(json.dumps(datos, ensure_ascii=False, indent=2,
-                         default=str))
-    else:
-        for linea in lineas_plan(datos): print(linea)
-    return 2 if datos["atencion"] else 0
+    return 1 if nivel_riesgo == "ALTO" else 0
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

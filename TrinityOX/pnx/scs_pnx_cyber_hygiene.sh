@@ -39,7 +39,7 @@ if [[ "$MODO_APP" == "1" ]]; then
 else
     scs_header "PrimeNodeX" "scs_pnx_cyber_hygiene.sh"
     echo -e "        ╔══════════════════════════════════════════════════╗"
-    echo -e "        ║   PrimeNodeX – Higiene Digital y Parches   ║"
+    echo -e "        ║       PrimeNodeX – Higiene Digital y Parches     ║"
     echo -e "        ╚══════════════════════════════════════════════════╝"
     echo
 fi

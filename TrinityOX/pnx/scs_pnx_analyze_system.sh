@@ -34,7 +34,7 @@ PLAN=()
 
 scs_header "PrimeNodeX" "scs_pnx_analyze_system.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                               PrimeNodeX – Analizando la tostadora.             ║"
+echo -e "        ║        PrimeNodeX – Analizando la tostadora.     ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 

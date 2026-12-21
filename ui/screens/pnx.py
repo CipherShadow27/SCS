@@ -5,7 +5,7 @@ PrimeNodeX Engine 0.1.0-beta "Genesis"
 Author: CypherWolf
 
 @Module: pnx.py
-@Description: Pantalla de PrimeNodeX (PRI) con terminal embebida.
+@Description: Pantalla de PrimeNodeX (PNX) con terminal embebida.
     Copia este archivo a ui/screens/pnx.py, reemplazando el
     esqueleto vacío. El dashboard lo importa como PrimeNodeXFrame
     (y también como PNXFrame, por compatibilidad).
@@ -198,7 +198,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                     except Exception:
                         pass
         ctk.CTkLabel(
-            encabezado, text="PrimeNodeX  [PRI]",
+            encabezado, text="PrimeNodeX  [PNX]",
             font=ctk.CTkFont(size=22, weight="bold"), text_color="#4dff88",
         ).pack()
         ctk.CTkLabel(
