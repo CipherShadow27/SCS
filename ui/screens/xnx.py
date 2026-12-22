@@ -260,7 +260,7 @@ class XentinelXFrame(ctk.CTkFrame):
         from ui.widgets.ia_4_secciones import IAPlanPanel, IADeckChat
         self.panel_plan=IAPlanPanel(self,nombre="XentinelX",color="#c86bff",
             on_plan=self.pedir_plan_pnx,
-            on_explicar=lambda: self.abrir_chat_deck())
+            on_explicar=lambda paso=None: self._explicar_plan_pnx(paso))
         self.panel_plan.grid(row=2,column=2,columnspan=2,rowspan=2,sticky="nsew",padx=(6,16))
         self.boton_plan_pnx=self.panel_plan.boton_plan
         self.chat_deck=IADeckChat(self,ia="xnx",nombre="XentinelX",
@@ -304,6 +304,49 @@ class XentinelXFrame(ctk.CTkFrame):
         except Exception:
             self.after(700, self._panel_control_personalidad)
         self.after(100, self._revisar_cola)
+
+    def _explicar_plan_pnx(self, paso=None):
+        # PLAN-FLOTANTE-PNX-V1 Explicar en chat del Plan Guiado
+        # abre el Deck flotante de PrimeNodeX con el contexto
+        # del paso, como en Genesis. El Deck fijo de esta
+        # pantalla es solo de XentinelX: no se abre ni se mezcla.
+        if not isinstance(paso, dict):
+            panel = getattr(self, "panel_plan", None)
+            chk = getattr(panel, "checklist", None)
+            paso = chk.actual() if chk is not None else None
+        if isinstance(paso, dict) and paso:
+            numero = paso.get("paso", "?")
+            titulo = str(paso.get("titulo", "")).strip()
+            texto = str(paso.get("texto", "")).strip()
+            contexto = "Plan Guiado PrimeNodeX · Paso %s%s. %s" % (
+                numero, (": " + titulo) if titulo else "", texto)
+        else:
+            contexto = ("Plan Guiado PrimeNodeX: explica el paso "
+                        "actual del plan.")
+        contexto = (contexto.strip() +
+                    " (desde la pantalla de XentinelX)")[:800]
+        # El flotante vive en el dashboard (main_area -> padre).
+        padre = getattr(self, "master", None)
+        for _ in range(5):
+            if padre is None:
+                break
+            abrir = getattr(padre, "abrir_chat_pnx_plan", None)
+            if callable(abrir):
+                try:
+                    if abrir(contexto, origen="xnx"):
+                        return
+                except Exception:
+                    break
+            padre = getattr(padre, "master", None)
+        # Sin flotante no se abre el Deck fijo: mezclar el plan
+        # de PNX en el historial de XentinelX es justo lo que se evita.
+        try:
+            self.estado.configure(
+                text="PrimeNodeX flotante no disponible; "
+                     "tu Deck no se tocó",
+                text_color="orange")
+        except Exception:
+            pass
 
     def abrir_chat_deck(self, contexto=""):
         # XNX-CPX-4-SECCIONES-V1 chat Deck con expediente redactado por IA.
@@ -541,10 +584,11 @@ class XentinelXFrame(ctk.CTkFrame):
             lineas=_bus.plan_pnx()
         except Exception:
             lineas=["PrimeNodeX contigo. Repite la revision para armar el plan."]
-        # XNX-CPX-4-SECCIONES-V1 plan visible zona 2 y contexto en Deck.
+        # PLAN-FLOTANTE-PNX-V1 plan visible en su panel; el
+        # Deck fijo es solo de esta IA y ya no recibe el plan
+        # de PNX. Explicar en chat abre el flotante PrimeNodeX.
         if getattr(self, "panel_plan", None) is not None:
             self.panel_plan.mostrar_plan(lineas)
-        self.abrir_chat_deck("Plan de PrimeNodeX: " + " ".join(lineas)[:800])
         self.estado.configure(text="Plan PNX listo",text_color="green")
 
     def _revisar_cola(self):

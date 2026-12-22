@@ -1325,6 +1325,21 @@ class DashboardFrame(ctk.CTkFrame):
         else:
             self.show_ai_frame(clave)
 
+    def abrir_chat_pnx_plan(self, contexto="", origen="plan"):
+        """PLAN-FLOTANTE-PNX-V1 Deck flotante de PrimeNodeX con
+        contexto del Plan Guiado, desde XNX/CPX. Mismo overlay
+        de Genesis, misma ventana, identidad y expediente de
+        PNX; el Deck fijo de la IA visitada no se toca. Al
+        navegar a otro sector show_ai_frame lo cierra."""
+        chat = getattr(self, "chat", None)
+        if chat is None:
+            return False
+        try:
+            chat.abrir("pnx", contexto or "", origen=origen)
+        except Exception:
+            return False
+        return True
+
     def _abrir_plan_pnx(self):
         # PNX-PLAN-VISIBLE-V1 tarjeta abre el plan, sin re-ejecutar.
         self.show_ai_frame("pnx")
