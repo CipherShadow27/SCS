@@ -29,7 +29,31 @@
     "La seguridad física es real; un dispositivo robado es un sistema perdido.",
     "Prueba tus procedimientos de restauración; un backup fallido no sirve de nada.",
     "Aplica el Principio de Menor Privilegio: entrega solo lo estrictamente necesario.",
-    "La seguridad no es un producto que se compra, es un proceso que se vive."
+    "La seguridad no es un producto que se compra, es un proceso que se vive.",
+    "Nunca guardes llaves API ni contraseñas en texto plano dentro de un repositorio.",
+    "Revisa tus puertos en escucha con ss o netstat; cada puerto abierto es una invitación.",
+    "Los metadatos de una imagen o PDF pueden revelar tu ruta local y hasta tu ubicación.",
+    "Un enlace .onion activo sin tu autorización suele indicar tráfico encubierto o malware.",
+    "Verifica los hashes SHA256 antes de instalar binarios fuera de los repositorios oficiales.",
+    "En Linux, revisar /proc y los procesos hijos delata persistencia oculta en segundos.",
+    "El modo solo lectura evita desastres; eleva privilegios únicamente cuando sea indispensable.",
+    "Desconfía de las extensiones de navegador innecesarias: leen todo lo que escribes.",
+    "Una dirección MAC aleatoria en redes públicas dificulta el rastreo de tu equipo.",
+    "Audita los permisos SUID/SGID en tu sistema; son el escalón favorito para escalar a root.",
+    "El tráfico DNS sin cifrar revela cada dominio que visitas, incluso si usas HTTPS.",
+    "Separa tus entornos de laboratorio y pruebas de tu sistema operativo principal.",
+    "Los picos silenciosos de CPU o RAM en reposo suelen esconder procesos en segundo plano.",
+    "Configura tiempos de expiración cortos para sesiones administrativas y tokens de acceso.",
+    "Aprende a leer la salida cruda de la terminal; las interfaces gráficas no siempre lo muestran todo.",
+    "Un kill switch en tu VPN evita fugas de IP real si el túnel llega a caerse.",
+    "Revisa los demonios activos en systemd; menos procesos corriendo significa menos riesgo.",
+    "La oscuridad no es seguridad: protege tus servicios como si todos conocieran su ubicación.",
+    "Desactiva la ejecución automática en medios extraíbles antes de conectar cualquier USB.",
+    "Comprueba los certificados TLS; un aviso de certificado inválido puede ser un ataque MitM.",
+    "El historial de comandos (~/.bash_history) también puede filtrar rutas y credenciales.",
+    "Bloquea el acceso remoto directo como root; obliga siempre a pasar por un usuario auditado.",
+    "Observa las conexiones establecidas hacia IPs desconocidas; el malware siempre llama a casa.",
+    "Entender cómo funciona un ataque es el primer paso real para saber cómo detenerlo.",
+    "La mejor herramienta de ciberseguridad sigue siendo un operador que lee antes de confirmar."
   ]
 }
-

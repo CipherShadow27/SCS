@@ -39,6 +39,8 @@ Author: CypherWolf
     Cerberus queda así en segundo plano.
 """
 
+import json
+import random
 import math
 import os
 import random
@@ -48,6 +50,7 @@ import tkinter as tk
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+from core.resource_manager import Data
 
 import customtkinter as ctk
 try:
@@ -204,6 +207,7 @@ try:
 except Exception:
     VigilanteOnion = None
 
+# Tip random
 try:
     from core.phrases_manager import PhraseManager
 except Exception:
@@ -582,7 +586,7 @@ class DashboardFrame(ctk.CTkFrame):
         )
         dock.pack(fill="x", padx=18, pady=(0, 10))
         ctk.CTkLabel(
-            dock, text="■  DOCK  //  CONTROL",
+            dock, text="■ [OPS // VECTORES]",
             font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
         ).pack(anchor="w", padx=8, pady=(8, 4))
         self._botones_sidebar = {}
@@ -636,7 +640,7 @@ class DashboardFrame(ctk.CTkFrame):
         )
         self.lbl_sys_led.pack(side="left")
         ctk.CTkLabel(
-            fila_sys, text="SISTEMA  //  EN VIVO",
+            fila_sys, text="[HOST // CARGA]",
             font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
         ).pack(side="left", padx=(4, 0))
         self._sys_led_encendido = True
@@ -663,10 +667,10 @@ class DashboardFrame(ctk.CTkFrame):
         panel_red.pack(fill="x",padx=18,pady=(0,4))
         fila_red=ctk.CTkFrame(panel_red,fg_color="transparent"); fila_red.pack(fill="x",padx=6,pady=(6,2))
         self.lbl_red_led=ctk.CTkLabel(fila_red,text="●",font=ctk.CTkFont(size=12,weight="bold"),text_color="#22ff66"); self.lbl_red_led.pack(side="left")
-        self.lbl_red_titulo=ctk.CTkLabel(fila_red,text="RED  //  --",font=ctk.CTkFont(family="JetBrains Mono",size=9),text_color=GRIS); self.lbl_red_titulo.pack(side="left",padx=(4,0))
+        self.lbl_red_titulo=ctk.CTkLabel(fila_red,text="[UPLINK  //  --]",font=ctk.CTkFont(family="JetBrains Mono",size=9),text_color=GRIS); self.lbl_red_titulo.pack(side="left",padx=(4,0))
         self.lbl_red_estado=ctk.CTkLabel(panel_red,text="SUPERFICIE",font=ctk.CTkFont(family="JetBrains Mono",size=10,weight="bold"),text_color="#22ff66"); self.lbl_red_estado.pack(anchor="w",padx=6)
-        self.lbl_red_rx=ctk.CTkLabel(panel_red,text="↓ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#22ff66"); self.lbl_red_rx.pack(anchor="w",padx=6)
-        self.lbl_red_tx=ctk.CTkLabel(panel_red,text="↑ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#b366ff"); self.lbl_red_tx.pack(anchor="w",padx=6,pady=(0,6))
+        self.lbl_red_rx=ctk.CTkLabel(panel_red,text="Rx ↓ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#22ff66"); self.lbl_red_rx.pack(anchor="w",padx=6)
+        self.lbl_red_tx=ctk.CTkLabel(panel_red,text="Tx ↑ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#b366ff"); self.lbl_red_tx.pack(anchor="w",padx=6,pady=(0,6))
         self.after(1000,self._actualizar_red)
         self.after(500, self._actualizar_sistema)
 
@@ -678,13 +682,27 @@ class DashboardFrame(ctk.CTkFrame):
 
         self.footer = ctk.CTkFrame(self.main_area, height=30, fg_color="#050505", corner_radius=0)
         self.footer.grid(row=1, column=0, sticky="ew")
+        self.footer_inner = ctk.CTkFrame(self.footer, fg_color="transparent")
+        self.footer_inner.pack(expand=True)
         # Ticker centrado, no a la izquierda.
-        self.footer_label = ctk.CTkLabel(
-            self.footer, text="System Ready | BigShadow Labs",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#aaaaaa",
-            anchor="center", justify="center",
+        self.footer_dot = ctk.CTkLabel(
+            self.footer_inner,
+            text="●",
+            width=12,
+            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+            text_color="#00ff66",
         )
-        self.footer_label.pack(fill="x", padx=10)
+        self.footer_dot.pack(side="left", padx=(0, 6))
+
+        self.footer_label = ctk.CTkLabel(
+            self.footer_inner,
+            text="TrinityOX | SYSTEM ONLINE",
+              width=660,
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color="#aaaaaa",
+            anchor="w",
+        )
+        self.footer_label.pack(side="left")
 
         # Asistente Trinity, Fase 1. Tarjeta abajo a la derecha,
         # sobre main_area. PNX primero, XNX para CPU/RAM.
@@ -729,7 +747,7 @@ class DashboardFrame(ctk.CTkFrame):
 
         # Ticker del pie + IP pública (en hilo, sin bloquear).
         self._ip_publica = "consultando…"
-        self._ticker_texto = "TRINITYOX | SYSTEM ONLINE  ·  "
+        self._ticker_texto = "SCS | SYSTEM ONLINE  ·  "
         self._ticker_pos = 0
         self.after(150, self._desplazar_footer)
 
@@ -1006,12 +1024,12 @@ class DashboardFrame(ctk.CTkFrame):
                     pass
         try:
             self.lbl_pantalla.configure(
-                text=f"PANTALLA: {dict(trinity='GÉNESIS', extras='KERNEL', settings='CONFIGURACIÓN').get(ai_name, ai_name.upper())}")
+                text=f"[SECTOR: {dict(trinity='GÉNESIS', extras='KERNEL', settings='CONFIGURACIÓN').get(ai_name, ai_name.upper())}]")
         except Exception:
             pass
 
     def _parpadear_pantalla(self):
-        """PANTALLA: parpadeo muy lento, gris ↔ gris oscuro."""
+        """SECTOR: parpadeo muy lento, gris ↔ gris oscuro."""
         if not self.winfo_exists():
             return
         try:
@@ -1029,9 +1047,9 @@ class DashboardFrame(ctk.CTkFrame):
             self._red_rx_hist.append(vrx); self._red_rx_hist.pop(0)
             self._red_tx_hist.append(vtx); self._red_tx_hist.pop(0)
             registrar(vrx,vtx)
-            self.lbl_red_titulo.configure(text=f"RED  //  {interfaz_fisica()}")
-            self.lbl_red_rx.configure(text=f"↓ {formato(vrx)}")
-            self.lbl_red_tx.configure(text=f"↑ {formato(vtx)}")
+            self.lbl_red_titulo.configure(text=f"[UPLINK  //  {interfaz_fisica()}]")
+            self.lbl_red_rx.configure(text=f"Rx↓ {formato(vrx)}")
+            self.lbl_red_tx.configure(text=f"Tx↑ {formato(vtx)}")
             # Tor/VPN cada 4 s (lanza subprocesos); velocidades cada 1 s.
             self._red_tick=getattr(self,"_red_tick",3)+1
             if self._red_tick>=4:
@@ -1129,22 +1147,26 @@ class DashboardFrame(ctk.CTkFrame):
         frame.grid(row=0, column=0, sticky="nsew")
         self.update_footer(ai_name)
 
-    def update_footer(self, ai_name):
-        """Arma el texto del ticker, que luego camina solo."""
+    def _construir_bloque_footer(self, ai_name):
+        """Genera un bloque único con estado, frase de IA y tip de seguridad."""
         textos = {
             "pnx": "PrimeNodeX | System Online",
             "xnx": "XentinelX | System Online",
             "cpx": "CypherX | System Online",
             "trinity": "TrinityOX | System Online",
             "extras": "KERNEL | BigShadow Labs",
-            "settings": "Configuración | BigShadow Labs",
         }
         texto = textos.get(ai_name, "System Ready | BigShadow Labs")
         texto += f"  ·  {getattr(self, '_nombre_turno', '')} {getattr(self, '_ia_turno', '').upper()} EN GUARDIA"
         try:
             if PhraseManager is not None:
-                frase = PhraseManager.get_random_phrase(ai_name)
-                if frase:
+                ia_objetivo = (
+                    getattr(self, "_ia_turno", "PrimeNodeX")
+                    if ai_name in ("trinity", "genesis", "extras")
+                    else ai_name
+                )
+                frase = PhraseManager.get_random_phrase(ia_objetivo)
+                if frase and frase != "...":
                     texto += "  ·  " + str(frase)
         except Exception:
             pass
@@ -1154,24 +1176,34 @@ class DashboardFrame(ctk.CTkFrame):
                 texto += "  ·  TIP: " + str(tip)
         except Exception:
             pass
-        # Repetido, para que el desplazamiento sea continuo.
-        texto = re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "", texto)  # _ticker_sin_ip
-        self._ticker_texto = (texto + "   ·   ") * 3
+        return re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "", texto)
+
+    def update_footer(self, ai_name):
+        """Arma una tira continua de 3 bloques distintos para el ticker."""
+        self._current_footer_ai = ai_name
+        bloques = [self._construir_bloque_footer(ai_name) for _ in range(3)]
+        self._ticker_texto = "   ·   ".join(bloques) + "   ·   "
         self._ticker_pos = 0
 
     def _desplazar_footer(self):
-        """Letras caminando, como pantalla de LEDs."""
+        """Letras caminando, como pantalla de LEDs, renovando mensajes al completar el ciclo."""
         if not self.winfo_exists():
             return
         try:
-            texto = getattr(self, "_ticker_texto", "") or "TRINITYOX | SYSTEM ONLINE  ·  "
-            pos = getattr(self, "_ticker_pos", 0) % len(texto)
+            texto = getattr(self, "_ticker_texto", "") or "TrinityOX | SYSTEM ONLINE  ·  "
+            pos = getattr(self, "_ticker_pos", 0)
+
+            if pos >= len(texto):
+                self.update_footer(getattr(self, "_current_footer_ai", "trinity"))
+                texto = self._ticker_texto
+                pos = 0
+
             ventana = (texto + texto)[pos:pos + 110]
             self.footer_label.configure(text=ventana)
             self._ticker_pos = pos + 1
         except Exception:
             pass
-        self.after(150, self._desplazar_footer)
+        self.after(250, self._desplazar_footer)
 
     def _revisar_seguridad(self):
         if getattr(self, "_salida_confirmada", False):

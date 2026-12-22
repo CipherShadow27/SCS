@@ -78,8 +78,8 @@ class Config:
 # ... Para futuros archivos de configuración estilo JSON o YAML ...
       THEMES = ROOT_DIR / "config" / "themes.json"
       SETTINGS = ROOT_DIR / "config" / "settings.py"
-      
-class Data:       
+
+class Data:
       PHRASES = ROOT_DIR / "data" / "phrases.json"
       NETWORK_TIPS = ROOT_DIR / "data" / "network_tips.json"
       USERS_DB = ROOT_DIR / "data" / "users.json"
