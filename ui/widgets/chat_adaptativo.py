@@ -445,13 +445,50 @@ if ctk is not None:
                                 lambda _e: self._bajar())
             fila = ctk.CTkFrame(self, fg_color="transparent")
             fila.grid(row=3, column=0, sticky="ew")
+            # PLAN-POR-PANTALLA-V3 fila como el grafico de
+            # Adamska: circulo logo PNX + input recortado +
+            # enviar. El circulo solo existe en el Deck fijo
+            # de XNX/CPX y nace oculto: aparece al minimizar
+            # el flotante de PrimeNodeX, sin tapar el input.
+            fila.grid_columnconfigure(1, weight=1)
+            self._slot_pnx = None
+            self._slot_pnx_etiqueta = None
+            self._slot_pnx_comando = None
+            if not compacto and self.ia in ("xnx", "cpx"):
+                self._slot_pnx = ctk.CTkFrame(
+                    fila, width=42, height=42, corner_radius=21,
+                    fg_color="#0d1c14", border_width=2,
+                    border_color="#4dff88", cursor="hand2")
+                self._slot_pnx.pack_propagate(False)
+                self._slot_pnx_etiqueta = ctk.CTkLabel(
+                    self._slot_pnx, text="PNX",
+                    text_color="#4dff88",
+                    font=ctk.CTkFont(family="JetBrains Mono",
+                                     size=10, weight="bold"),
+                    cursor="hand2")
+                self._slot_pnx_etiqueta.pack(expand=True)
+                def _enlazar_logo(_w):
+                    # CTkFrame/CTkLabel tienen widgets internos
+                    # que interceptan el clic: enlazar todos.
+                    try:
+                        _w.bind("<Button-1>", lambda _e: (
+                            self._slot_pnx_comando
+                            and self._slot_pnx_comando()))
+                    except Exception:
+                        pass
+                    for _h in _w.winfo_children():
+                        _enlazar_logo(_h)
+                _enlazar_logo(self._slot_pnx)
+                self._slot_pnx.grid(row=0, column=0,
+                                    padx=(0, 6), sticky="w")
+                self._slot_pnx.grid_remove()
             self.entrada = ctk.CTkTextbox(
                 fila, height=48 if compacto else 42,
                 fg_color="#111111", text_color="gray",
                 font=ctk.CTkFont(size=12 if compacto else 10),
                 wrap="word", border_width=1,
                 border_color=self.color)
-            self.entrada.pack(side="left", fill="both", expand=True,
+            self.entrada.grid(row=0, column=1, sticky="nsew",
                               padx=(0, 6 if compacto else 5))
             self.btn = ctk.CTkButton(
                 fila, text=self.tema["envio"],
@@ -463,10 +500,7 @@ if ctk is not None:
                                  size=12 if compacto else 10,
                                  weight="bold"),
                 command=self._enviar)
-            if compacto:  # Genesis conserva su boton de la v1
-                self.btn.pack(side="right", fill="y")
-            else:
-                self.btn.pack(side="right")
+            self.btn.grid(row=0, column=2, sticky="ns")
             self.entrada.bind("<FocusIn>", self._foco)
             self.entrada.bind("<FocusOut>", self._sin_foco)
             self.entrada.bind("<Return>", self._enter)
@@ -475,6 +509,33 @@ if ctk is not None:
             self._poner_placeholder()
             self._after_turno = self.after(60000, self._revisar_turno)
             self.bind("<Destroy>", self._al_destruir)
+
+        def mostrar_logo_pnx(self, imagen, comando):
+            # PLAN-POR-PANTALLA-V3 PrimeNodeX minimizado vive
+            # en la fila de escritura de este Deck (XNX/CPX):
+            # el input se recorta y sigue visible, el enviar
+            # de la IA visitada no se mueve de sitio.
+            if getattr(self, "_slot_pnx", None) is None:
+                return False
+            self._slot_pnx_comando = comando
+            try:
+                self._slot_pnx_etiqueta.configure(
+                    text="" if imagen is not None else "PNX",
+                    image=imagen)
+                self._slot_pnx.grid()
+                self._slot_pnx.lift()
+            except Exception:
+                return False
+            return True
+
+        def ocultar_logo_pnx(self):
+            if getattr(self, "_slot_pnx", None) is None:
+                return
+            self._slot_pnx_comando = None
+            try:
+                self._slot_pnx.grid_remove()
+            except Exception:
+                pass
 
         # ------------------------------------------------ identidad
         def _aplicar_identidad(self):
@@ -1046,10 +1107,14 @@ if ctk is not None:
             self._btn_minimizar = None
             self._btn_restaurar = None
             self._foto_pnx = None
+            # PLAN-POR-PANTALLA-V3 Deck fijo XNX/CPX donde el
+            # logo minimizado se sienta junto al input.
+            self._deck_fijo = None
+            self._foto_pnx_chica = None
 
         def abrir(self, ia="pnx", contexto="", expediente=None,
                   origen="genesis", posicion=None,
-                  minimizable=False):
+                  minimizable=False, deck_fijo=None):
             self.ia = ia if ia in IDENTIDADES else "pnx"
             self.contexto = contexto or ""
             # PLAN-FLOTANTE-PNX-V2 sin posicion se conserva la
@@ -1057,6 +1122,12 @@ if ctk is not None:
             if posicion in ("izquierda", "derecha"):
                 self._posicion = posicion
             self._minimizable = bool(minimizable)
+            # PLAN-POR-PANTALLA-V3 si cambia la pantalla duena,
+            # el logo sale de la fila anterior antes de entrar
+            # en la nueva; Genesis/PNX no llevan logo en input.
+            if getattr(self, "_deck_fijo", None) is not deck_fijo:
+                self._ocultar_logo_fijo()
+            self._deck_fijo = deck_fijo
             if self._panel is None or not self._panel.winfo_exists():
                 self._crear()
             self._restaurar_panel()
@@ -1086,6 +1157,10 @@ if ctk is not None:
             self._deck.entrada.focus_set()
 
         def cerrar(self):
+            # PLAN-POR-PANTALLA-V3 cerrar retira el logo de la
+            # fila del Deck fijo: el input recupera su ancho.
+            self._ocultar_logo_fijo()
+            self._deck_fijo = None
             if self._panel is not None and self._panel.winfo_exists():
                 self._panel.destroy()
             if self._btn_restaurar is not None:
@@ -1113,14 +1188,36 @@ if ctk is not None:
                 self._panel.place(relx=1.0, rely=1.0, x=-12,
                                   y=-48, anchor="se")
 
+        def _ocultar_logo_fijo(self):
+            deck = getattr(self, "_deck_fijo", None)
+            ocultar = getattr(deck, "ocultar_logo_pnx", None)
+            if callable(ocultar):
+                try:
+                    ocultar()
+                except Exception:
+                    pass
+
         def minimizar(self):
             # PLAN-FLOTANTE-PNX-V2 recoge el panel a un boton
             # redondo con el lobo PNX; la conversacion y el
             # expediente quedan intactos en el Deck oculto.
+            # PLAN-POR-PANTALLA-V3 en XNX/CPX ese circulo va
+            # en la fila de escritura del Deck fijo (grafico
+            # de Adamska): input recortado y visible, enviar
+            # a la derecha. Sin Deck fijo, respaldo flotante.
             if self._panel is None or not self._panel.winfo_exists():
                 return
             self._panel.place_forget()
             self._minimizado = True
+            deck = getattr(self, "_deck_fijo", None)
+            mostrar = getattr(deck, "mostrar_logo_pnx", None)
+            if callable(mostrar):
+                try:
+                    if mostrar(self._logo_pnx(tam=30),
+                               self.restaurar):
+                        return
+                except Exception:
+                    pass
             if self._btn_restaurar is None or \
                     not self._btn_restaurar.winfo_exists():
                 self._crear_restaurar()
@@ -1129,6 +1226,9 @@ if ctk is not None:
             self._btn_restaurar.lift()
 
         def _restaurar_panel(self):
+            # PLAN-POR-PANTALLA-V3 restaurar retira el logo de
+            # la fila: el input del Deck fijo vuelve a su ancho.
+            self._ocultar_logo_fijo()
             if self._btn_restaurar is not None:
                 try:
                     self._btn_restaurar.place_forget()
@@ -1163,15 +1263,27 @@ if ctk is not None:
                                  weight="bold"),
                 cursor="hand2")
             etiqueta.pack(expand=True)
-            for widget in (self._btn_restaurar, etiqueta):
-                widget.bind("<Button-1>",
+            # PLAN-POR-PANTALLA-V3 los widgets internos de
+            # CTkFrame/CTkLabel interceptan el clic.
+            def _enlazar_restaurar(_w):
+                try:
+                    _w.bind("<Button-1>",
                             lambda _e: self.restaurar())
+                except Exception:
+                    pass
+                for _h in _w.winfo_children():
+                    _enlazar_restaurar(_h)
+            _enlazar_restaurar(self._btn_restaurar)
 
-        def _logo_pnx(self):
+        def _logo_pnx(self, tam=44):
             # Lobo PNX de Cerberus/login, miniatura en memoria
             # para no cargar la imagen completa en el Core2Quad.
-            if self._foto_pnx is not None:
-                return self._foto_pnx
+            # PLAN-POR-PANTALLA-V3 tam=30 para el circulo de la
+            # fila de escritura; 44 para el respaldo flotante.
+            cache = ("_foto_pnx" if tam >= 44
+                     else "_foto_pnx_chica")
+            if getattr(self, cache, None) is not None:
+                return getattr(self, cache)
             try:
                 from pathlib import Path
                 from PIL import Image
@@ -1185,11 +1297,12 @@ if ctk is not None:
                                 "trinityox" / "pnx" / nombre)
                         if ruta.is_file():
                             img = Image.open(ruta).convert("RGBA")
-                            img.thumbnail((88, 88))
-                            self._foto_pnx = ctk.CTkImage(
+                            img.thumbnail((tam * 2, tam * 2))
+                            foto = ctk.CTkImage(
                                 light_image=img, dark_image=img,
-                                size=(44, 44))
-                            return self._foto_pnx
+                                size=(tam, tam))
+                            setattr(self, cache, foto)
+                            return foto
             except Exception:
                 pass
             return None

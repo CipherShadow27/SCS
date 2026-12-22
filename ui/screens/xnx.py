@@ -644,18 +644,32 @@ class XentinelXFrame(ctk.CTkFrame):
             self.cola.put(("error","NO VALIDADO: "+type(error).__name__))
 
     def pedir_plan_pnx(self):
-        # Puente siempre tras hallazgo XNX/CPX; PNX checklist visible.
+        # PLAN-POR-PANTALLA-V3 solo hallazgos de XentinelX en esta
+        # pantalla, checklist estructurado y renumerado. La
+        # herencia de otras IA llega en su fase, no ahora.
+        # El Deck fijo sigue siendo solo de XentinelX.
+        datos = None
         try:
             from core import pnx_bridge as _bus
-            lineas=_bus.plan_pnx()
+            datos = _bus.plan_datos(ia="xnx")
         except Exception:
-            lineas=["PrimeNodeX contigo. Repite la revision para armar el plan."]
-        # PLAN-FLOTANTE-PNX-V1 plan visible en su panel; el
-        # Deck fijo es solo de esta IA y ya no recibe el plan
-        # de PNX. Explicar en chat abre el flotante PrimeNodeX.
+            datos = None
         if getattr(self, "panel_plan", None) is not None:
-            self.panel_plan.mostrar_plan(lineas)
-        self.estado.configure(text="Plan PNX listo",text_color="green")
+            if datos is not None:
+                pasos = datos.get("checklist") or []
+                self.panel_plan.mostrar_plan(
+                    pasos, _bus.ultimos("xnx"),
+                    ("Plan listo: solo hallazgos de XentinelX, "
+                     "paso a paso.") if pasos else
+                    "Sin hallazgos de XentinelX en esta sesion.",
+                    datos=datos)
+            else:
+                self.panel_plan.mostrar_plan(
+                    [{"texto": "PrimeNodeX contigo. Repite la "
+                               "revision para armar el plan."}],
+                    [], "NO VALIDADO: plan no disponible.")
+        self.estado.configure(text="Plan PNX listo",
+                              text_color="green")
 
     def _revisar_cola(self):
         try:

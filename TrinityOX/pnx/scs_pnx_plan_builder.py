@@ -40,7 +40,11 @@ def consolidar(eventos: list) -> dict:
             "etiqueta": etiqueta,
             "estado": estado,
             "marca": marca,
-            "beneficio": beneficio
+            "beneficio": beneficio,
+            # PLAN-POR-PANTALLA-V3 origen del hallazgo: la
+            # pantalla duena se reconoce sin adivinar textos.
+            "ia": ev.get("ia"),
+            "clave": clave
         })
 
         if estado in ("atencion", "error"):
@@ -53,7 +57,9 @@ def consolidar(eventos: list) -> dict:
                 "texto": f"PrimeNodeX detectó un punto que requiere revisión en {etiqueta.lower()}.",
                 "evidencia": [h.replace("[!!]", "").strip() for h in hallazgos],
                 "accion_ui": accion_ui,
-                "pide_resultado": False
+                "pide_resultado": False,
+                "ia": ev.get("ia"),
+                "clave": clave
             })
             paso_num += 1
 
@@ -67,7 +73,9 @@ def consolidar(eventos: list) -> dict:
                 "texto": "No es un fallo confirmado; falta permiso o lectura directa para cerrar el dictamen.",
                 "evidencia": [h.replace("[..]", "").strip() for h in hallazgos],
                 "accion_ui": "smart_full" if es_smart else None,
-                "pide_resultado": True
+                "pide_resultado": True,
+                "ia": ev.get("ia"),
+                "clave": clave
             })
             paso_num += 1
 
@@ -79,7 +87,9 @@ def consolidar(eventos: list) -> dict:
             "texto": "Todos los chequeos evaluados están limpios. PrimeNodeX no detecta tareas urgentes.",
             "evidencia": ["Sin alertas activas ni pendientes críticos en esta sesión."],
             "accion_ui": None,
-            "pide_resultado": False
+            "pide_resultado": False,
+            "ia": eventos[0].get("ia") if eventos else None,
+            "clave": None
         })
 
     # Calcular índice solo si hubo evidencia validada

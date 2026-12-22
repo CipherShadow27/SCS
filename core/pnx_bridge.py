@@ -109,8 +109,29 @@ def evento(clave, estado, hallazgos, codigo=0, duracion_ms=0,
     return ev
 
 
-def ultimos():
+def ultimos(ia=None):
+    # PLAN-POR-PANTALLA-V3 eventos de una sola IA duena.
+    if ia in NOMBRES:
+        return [e for e in _ULTIMOS if e.get("ia") == ia]
     return list(_ULTIMOS)
+
+
+def _eventos_pantalla(eventos, ia=None):
+    """PLAN-POR-PANTALLA-V3 fase actual: cada pantalla ve
+    solo las alertas de su IA. La herencia entre IA se
+    activa en las fases de comunicacion, no aqui. Ademas
+    deduplica por chequeo (queda el evento mas reciente):
+    repetir una revision no duplica pasos del plan."""
+    salida = {}
+    for ev in eventos or []:
+        if ia in NOMBRES and ev.get("ia") != ia:
+            continue
+        clave = (ev.get("ia"), ev.get("clave")
+                 or ev.get("etiqueta") or id(ev))
+        if clave in salida:
+            del salida[clave]
+        salida[clave] = ev
+    return list(salida.values())
 
 
 def _consolidar(eventos):
@@ -126,9 +147,15 @@ def _consolidar(eventos):
         return None, None
 
 
-def plan_pnx(eventos=None):
-    eventos = list(eventos if eventos is not None else _ULTIMOS)
+def plan_pnx(eventos=None, ia=None):
+    eventos = _eventos_pantalla(
+        eventos if eventos is not None else _ULTIMOS, ia)
     if not eventos:
+        if ia in NOMBRES:
+            return ["PrimeNodeX contigo. Sin hallazgos de %s "
+                    "en esta sesion." % NOMBRES[ia],
+                    "Ejecuta una revision en su pantalla y te "
+                    "armo el plan paso a paso."]
         return ["PrimeNodeX contigo. Aun no hay analisis en esta sesion.",
                 "Pulsa Salud de la manada o pide /salud y te armo el plan."]
     datos, lineas = _consolidar(eventos)
@@ -139,22 +166,35 @@ def plan_pnx(eventos=None):
             "FIN: OK"]
 
 
-def plan_datos(eventos=None):
+def plan_datos(eventos=None, ia=None):
     # PNX-PLAN-VISIBLE-V1 consolidado completo para panel guiado.
-    eventos = list(eventos if eventos is not None else _ULTIMOS)
+    # PLAN-POR-PANTALLA-V3 con ia, solo alertas de esa IA y
+    # sin pasos duplicados; el plan lleva su pantalla duena.
+    eventos = _eventos_pantalla(
+        eventos if eventos is not None else _ULTIMOS, ia)
+    if ia in NOMBRES and not eventos:
+        return {"checklist": [], "resumen": [], "indice": None,
+                "indice_motivo": "sin revision propia en sesion",
+                "estado": "SIN_HALLAZGOS", "atencion": False,
+                "ia_pantalla": ia}
     datos, _ = _consolidar(eventos)
     if datos is None:
         return {"checklist": [{"paso": 1, "titulo": "Sin plan",
                 "texto": "Pulsa Salud de la manada.", "evidencia": [],
-                "accion_ui": None, "pide_resultado": True}],
+                "accion_ui": None, "pide_resultado": True,
+                "ia": ia, "clave": None}],
                 "resumen": [], "indice": None,
                 "indice_motivo": "aun no hay evidencia",
-                "estado": "NO_VALIDADO", "atencion": False}
+                "estado": "NO_VALIDADO", "atencion": False,
+                "ia_pantalla": ia}
+    datos = dict(datos)
+    datos["ia_pantalla"] = ia
     return datos
 
 
-def checklist_pnx(eventos=None):
-    eventos = list(eventos if eventos is not None else _ULTIMOS)
+def checklist_pnx(eventos=None, ia=None):
+    eventos = _eventos_pantalla(
+        eventos if eventos is not None else _ULTIMOS, ia)
     datos, _ = _consolidar(eventos)
     if datos is None:
         return [{"paso": 1, "texto": "Pulsa Salud de la manada.",
@@ -162,9 +202,12 @@ def checklist_pnx(eventos=None):
     return datos["checklist"]
 
 
-def briefing(eventos=None):
-    """3 lineas para Genesis; silencio de tarjeta si todo limpio."""
-    eventos = list(eventos if eventos is not None else _ULTIMOS)
+def briefing(eventos=None, ia=None):
+    """3 lineas para Genesis; silencio de tarjeta si todo limpio.
+    PLAN-POR-PANTALLA-V3 con ia, solo esa zona: una alerta de
+    XNX/CPX no se anuncia como salud de PrimeNodeX."""
+    eventos = _eventos_pantalla(
+        eventos if eventos is not None else _ULTIMOS, ia)
     att = [e for e in eventos if e.get("estado") in ("atencion", "error")]
     nv = [e for e in eventos if e.get("estado") == "no_validado"]
     if att:
@@ -183,9 +226,10 @@ def briefing(eventos=None):
             "Pide /salud o Salud de la manada cuando quieras."]
 
 
-def prompt_plan_redactado(eventos=None):
+def prompt_plan_redactado(eventos=None, ia=None):
     """Prompt para Groq: solo evidencia estructurada redactada."""
-    eventos = list(eventos if eventos is not None else _ULTIMOS)
+    eventos = _eventos_pantalla(
+        eventos if eventos is not None else _ULTIMOS, ia)
     resumen = [{"ia": e.get("ia"), "etiqueta": e.get("etiqueta"),
                 "estado": e.get("estado"),
                 "hallazgos": [redact(h) for h in e.get("hallazgos", [])],
@@ -403,7 +447,10 @@ def responder_comando(ia, mensaje, puede_ejecutar=True, root=None):
             return {"respuesta": "PrimeNodeX: tu rol observa; la salud "
                                  "la ejecuta RUNNER+. Mi plan sigue "
                                  "visible con /plan.", "delega": "pnx"}
-        return {"respuesta": "\n".join(briefing() + plan_pnx()),
+        # PLAN-POR-PANTALLA-V3 /plan delega a PrimeNodeX:
+        # solo su zona, sin pasos heredados todavia.
+        return {"respuesta": "\n".join(
+                    briefing(ia="pnx") + plan_pnx(ia="pnx")),
                 "delega": "pnx",
                 "accion": "pnx_salud" if cmd == "salud" else None}
     if cmd in ("estado", "malware", "persistencia"):

@@ -1338,8 +1338,15 @@ class DashboardFrame(ctk.CTkFrame):
             # PLAN-FLOTANTE-PNX-V2 a la izquierda, sin tapar el
             # Plan Guiado de la derecha, y minimizable al
             # boton con el lobo PNX.
+            # PLAN-POR-PANTALLA-V3 al minimizar, el logo va a
+            # la fila de escritura del Deck fijo de XNX/CPX
+            # (grafico de Adamska), no flotando sobre el input.
+            _frame = self.ai_frames.get(origen)
+            _deck_fijo = (getattr(_frame, "chat_deck", None)
+                          if origen in ("xnx", "cpx") else None)
             chat.abrir("pnx", contexto or "", origen=origen,
-                       posicion="izquierda", minimizable=True)
+                       posicion="izquierda", minimizable=True,
+                       deck_fijo=_deck_fijo)
         except Exception:
             return False
         return True
@@ -1429,7 +1436,10 @@ class DashboardFrame(ctk.CTkFrame):
             # IA-COLECTIVA-V2 briefing PNX 3 lineas, sin tarjeta si limpio.
             try:
                 from core import pnx_bridge as _bus
-                self._briefing_pnx="\n".join(_bus.briefing())
+                # PLAN-POR-PANTALLA-V3 briefing de salud PNX:
+                # solo su zona en esta fase.
+                self._briefing_pnx="\n".join(
+                    _bus.briefing(ia="pnx"))
                 def _fondo():
                     try:
                         r=_bus.fondo_diario_si_toca()

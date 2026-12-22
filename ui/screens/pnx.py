@@ -754,14 +754,15 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         # Sin evidencia en sesion, corre Salud una sola vez.
         try:
             from core import pnx_bridge as _bus
-            datos = _bus.plan_datos()
+            # PLAN-POR-PANTALLA-V3 PNX solo ve lo suyo.
+            datos = _bus.plan_datos(ia="pnx")
             # PLAN-CIERRE-V1 sin esto _guardar_expediente no guardaba.
             self._plan_actual = datos
             if datos.get("resumen"):
                 self._ocultar_detalle()
                 if getattr(self, "panel_guiado", None) is not None:
                     self.panel_guiado.mostrar_plan(
-                        datos["checklist"], _bus.ultimos(),
+                        datos["checklist"], _bus.ultimos("pnx"),
                         "Plan listo: empieza en el paso 1", datos=datos)
                 self.estado.configure(text="Plan PNX listo",
                                       text_color="green")
@@ -811,12 +812,33 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 exp=Expediente(usuario,"pnx",h["plan"],"general")
                 guardado=exp.cargar_plan()
                 if guardado and guardado.get("datos"):
-                    self._plan_actual=guardado["datos"]
+                    datos=dict(guardado["datos"])
+                    # PLAN-POR-PANTALLA-V3 un plan guardado de
+                    # antes podia venir mezclado (pasos de XNX/
+                    # CPX en PNX) y sin origen no se puede
+                    # separar: no se reanuda mezclado, queda en
+                    # el expediente y Salud lo reconstruye.
+                    if datos.get("ia_pantalla") not in (None, "pnx"):
+                        continue
+                    pasos=[p for p in datos.get("checklist",[])
+                           if isinstance(p, dict)
+                           and p.get("ia") == "pnx"]
+                    if datos.get("checklist") and not pasos:
+                        continue
+                    for _i, _p in enumerate(pasos):
+                        _p["paso"]=_i+1
+                    datos["checklist"]=pasos
+                    datos["resumen"]=[
+                        r for r in datos.get("resumen",[])
+                        if isinstance(r, dict)
+                        and r.get("ia") == "pnx"]
+                    datos["ia_pantalla"]="pnx"
+                    self._plan_actual=datos
                     if self.panel_guiado is not None:
-                        datos=self._plan_actual
-                        self.panel_guiado.mostrar_plan(datos.get("checklist",[]),[],
+                        self.panel_guiado.mostrar_plan(pasos,[],
                             "Plan reanudado: seguimiento guardado",datos=datos,
-                            indice=guardado.get("paso_actual",0))
+                            indice=min(guardado.get("paso_actual",0),
+                                       len(pasos)))
                     return
         except Exception:
             pass
@@ -983,10 +1005,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                             from core import pnx_bridge as _bus3
                             self._ocultar_detalle()
                             if getattr(self, "panel_guiado", None) is not None:
-                                datos = _bus3.plan_datos()
+                                datos = _bus3.plan_datos(ia="pnx")
                                 self._plan_actual = datos
                                 self.panel_guiado.mostrar_plan(
-                                    datos["checklist"], _bus3.ultimos(),
+                                    datos["checklist"],
+                                    _bus3.ultimos("pnx"),
                                     texto, datos=datos)
                         except Exception:
                             pass
