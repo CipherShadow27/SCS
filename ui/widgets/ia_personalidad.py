@@ -1,3 +1,4 @@
+# CHAT-ADAPTATIVO-V1 Deck adaptativo
 # CORRECCIONES-PERSONALIDAD-IA-V4
 """Plan Guiado PrimeNodeX carpeta y Deck con personalidad por IA.
 
@@ -431,151 +432,14 @@ if ctk is not None:
         def _retomar(self):
             self.estado_plan.retomar(); self._pintar()
 
-    class DeckPersonalidad(ctk.CTkFrame):
-        """Chat fijo en su zona; personalidad en borde y microtexto."""
-        def __init__(self, master, ia="pnx", nombre=None, deck=None,
-                     color=None, on_volver=None, usuario=None, **kw):
-            super().__init__(master, fg_color="transparent", **kw)
-            p = PERSONALIDAD.get(ia, PERSONALIDAD["pnx"])
-            self.ia = ia; self.p = p
-            self.nombre = nombre or p["nombre"]; self.deck = deck or p["deck"]
-            self.color = color or p["color"]; self.on_volver = on_volver
-            self.usuario = usuario; self.expediente = None
-            self.contexto = ""; self._ocupado = False
-            self.grid_columnconfigure(0, weight=1)
-            self.grid_rowconfigure(1, weight=1)
-            cab = ctk.CTkFrame(self, fg_color="transparent")
-            cab.grid(row=0, column=0, sticky="ew")
-            self.lbl = ctk.CTkLabel(cab, text=self.deck,
-                font=ctk.CTkFont(size=13, weight="bold"), text_color=self.color)
-            self.lbl.pack(side="left")
-            self.lbl_estado = ctk.CTkLabel(cab,
-                text="● " + p["estado"] + "  ·  " + p["micro"],
-                font=ctk.CTkFont(family="JetBrains Mono", size=9),
-                text_color=p["acento"])
-            self.lbl_estado.pack(side="left", padx=10)
-            # Sin boton de regreso: el plan siempre esta visible.
-            self.salida = ctk.CTkTextbox(self, height=120, fg_color="#0d0d14",
-                text_color="white", font=ctk.CTkFont(size=12), wrap="word",
-                border_width=1, border_color=self.color)
-            self.salida.grid(row=1, column=0, sticky="nsew", pady=(6, 6))
-            self.salida.configure(state="disabled")
-            self.lbl_marca = ctk.CTkLabel(self, text="", height=14,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9),
-                text_color="gray")
-            self.lbl_marca.grid(row=2, column=0, sticky="w")
-            fila = ctk.CTkFrame(self, fg_color="transparent")
-            fila.grid(row=3, column=0, sticky="ew")
-            self.entrada = ctk.CTkTextbox(fila, height=64, fg_color="#111111",
-                text_color="gray", font=ctk.CTkFont(size=12), wrap="word",
-                border_width=1, border_color=self.color)
-            self.entrada.pack(side="left", fill="both", expand=True, padx=(0, 6))
-            self.entrada.insert("0.0", p["placeholder"])
-            self.btn = ctk.CTkButton(fila, text=p["envio"], width=130,
-                fg_color=self.color, text_color="black",
-                font=ctk.CTkFont(family="JetBrains Mono", size=12,
-                                 weight="bold"), command=self._enviar)
-            self.btn.pack(side="right", fill="y")
-            self.entrada.bind("<FocusIn>", self._foco)
-            self.entrada.bind("<FocusOut>", self._sin_foco)
-            self.entrada.bind("<Return>", self._enter)
-            self.entrada.bind("<Shift-Return>", lambda e: None)
+    # CHAT-ADAPTATIVO-V1 Deck adaptativo: identidad de la IA activa,
+    # turno horario solo ambiente, burbujas chamfer con animacion
+    # ligera y cola de respuestas en orden.
+    from ui.widgets.chat_adaptativo import DeckAdaptativo as _DeckAdaptativo
 
-        def _foco(self, _e=None):
-            if self.entrada.get("0.0", "end-1c").strip() == self.p["placeholder"]:
-                self.entrada.delete("0.0", "end")
-                self.entrada.configure(text_color="white")
-            # Micro-glitch breve de borde, una vez por foco.
-            self.entrada.configure(border_color=self.p["acento"])
-            self.after(120, lambda: self.entrada.configure(
-                border_color=self.color))
-
-        def _sin_foco(self, _e=None):
-            if not self.entrada.get("0.0", "end-1c").strip():
-                self.entrada.insert("0.0", self.p["placeholder"])
-                self.entrada.configure(text_color="gray")
-
-        def abrir(self, expediente, contexto="", titulo=""):
-            self.expediente = expediente
-            if contexto:
-                self.contexto = contexto
-            self.lbl.configure(text=self.deck)
-            self._pintar_historial()
-            if contexto:
-                self._escribir(self.nombre, contexto, guardar=False)
-            self.entrada.configure(state="normal")
-            self.btn.configure(state="normal", text=self.p["envio"])
-            self.entrada.focus_set()
-
-        def _enter(self, _e=None):
-            self._enviar(); return "break"
-
-        def _pintar_historial(self):
-            self.salida.configure(state="normal")
-            self.salida.delete("0.0", "end")
-            hist = self.expediente.historial() if self.expediente else []
-            for m in hist:
-                quien = {"usuario": "Tú", "sistema": "Sistema"}.get(
-                    m.get("autor"), self.nombre)
-                self.salida.insert("end", "%s: %s\n\n" % (quien, m.get("texto", "")))
-            if hist:
-                self.salida.insert("end", "— reanudado —\n\n")
-            self.salida.see("end"); self.salida.configure(state="disabled")
-
-        def _escribir(self, quien, texto, guardar=True, autor=None):
-            texto = str(texto).replace("**", "")
-            if guardar and self.expediente:
-                try:
-                    self.expediente.guardar_mensaje(autor or self.ia, texto)
-                except Exception:
-                    pass
-            self.salida.configure(state="normal")
-            self.salida.insert("end", "%s: %s\n\n" % (quien, texto))
-            self.salida.see("end"); self.salida.configure(state="disabled")
-
-        def _enviar(self):
-            if self._ocupado:
-                return
-            mensaje = self.entrada.get("0.0", "end-1c").strip()
-            if not mensaje or mensaje == self.p["placeholder"]:
-                return
-            self.entrada.delete("0.0", "end")
-            self._escribir("Tú", mensaje, autor="usuario")
-            self.lbl_marca.configure(text=self.p["marca"])
-            if mensaje.startswith("/"):
-                try:
-                    from core import pnx_bridge as _bus
-                    from core import sesion as _ses
-                    r = _bus.responder_comando(self.ia, mensaje,
-                        puede_ejecutar=_ses.tiene_permiso("modules.run"))
-                except Exception:
-                    r = None
-                if r:
-                    self._escribir(self.nombre, r["respuesta"]); return
-            self._ocupado = True
-            self.btn.configure(state="disabled", text=self.p["escribiendo"])
-            self.lbl_estado.configure(text="● " + self.p["escribiendo"])
-            contexto = self.contexto
-            def trabajar():
-                try:
-                    from brain.chat_brain import ChatTrinity
-                    resp = ChatTrinity().responder(self.ia, mensaje, contexto)
-                except Exception:
-                    resp = ("NO VALIDADO: no pude consultar el cerebro %s; "
-                            "tu mensaje quedó guardado." % self.nombre)
-                try:
-                    self.after(0, lambda: self._recibir(resp))
-                except Exception:
-                    pass
-            threading.Thread(target=trabajar, daemon=True).start()
-
-        def _recibir(self, resp):
-            self._ocupado = False
-            self.btn.configure(state="normal", text=self.p["envio"])
-            self.lbl_estado.configure(
-                text="● " + self.p["estado"] + "  ·  " + self.p["micro"])
-            self.entrada.configure(state="normal"); self.entrada.focus_set()
-            self._escribir(self.nombre, resp)
+    class DeckPersonalidad(_DeckAdaptativo):
+        """Deck de PNX/XNX/CPX en su zona de siempre."""
+        pass
 else:
     PlanGuiadoPNX = None
     DeckPersonalidad = None

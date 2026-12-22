@@ -1,3 +1,4 @@
+# CHAT-ADAPTATIVO-V1 Genesis: chat desde tarjeta de guardia
 # PNX-AJUSTE-FINAL-VISUAL-V3 dock sin Salud/plan PNX
 """
 BIGSHADOW LABS | Shadow Core Security
@@ -240,8 +241,10 @@ class _TrinityFrame(ctk.CTkFrame):
       login), con el nombre en el color de cada IA.
     """
 
-    def __init__(self, master, theme=None, ir_a=None, **kwargs):
+    def __init__(self, master, theme=None, ir_a=None,
+                 abrir_chat=None, **kwargs):
         self.ir_a = kwargs.pop("ir_a", None)
+        self.abrir_chat = abrir_chat  # CHAT-ADAPTATIVO-V1
         kwargs.pop("theme", None)
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
         self.ir_a = ir_a
@@ -306,7 +309,7 @@ class _TrinityFrame(ctk.CTkFrame):
                 ruta = f"assets/images/trinityox/{clave}/bnr_{clave}.png"
                 # 140px: sin botón Abrir en esta tarjeta, cabe
                 # bien y la de guardia se ve más grande.
-                foto = self._foto(ruta, 140)
+                foto = self._foto(ruta, 140)  # CHAT-ADAPTATIVO-V4
                 etiqueta = "★ EN GUARDIA"
             else:
                 ruta = f"assets/images/trinityox/{clave}/main_{clave}.png"
@@ -350,6 +353,10 @@ class _TrinityFrame(ctk.CTkFrame):
                     font=ctk.CTkFont(family="JetBrains Mono", size=9),
                     text_color=color,
                 ).pack(pady=(8, 4))
+                # CHAT-ADAPTATIVO-V4 sin boton en la tarjeta:
+                # quedaba encimado y quitaba estetica. El chat
+                # se abre desde Preguntar en la notificacion
+                # de la IA en guardia, directo a este panel.
             elif ir_a is not None:
                 # Botón de Génesis: entra al módulo Y ejecuta su
                 # análisis completo. El dock solo entra, para
@@ -684,13 +691,18 @@ class DashboardFrame(ctk.CTkFrame):
         self.asistente = None
         self._cpu_alto_consecutivo = 0
         self._ram_alta_avisada = False
+        # CHAT-ADAPTATIVO-V1 el chat existe aunque el asistente
+        # no cargue: Genesis lo abre desde la tarjeta en guardia.
+        self.chat = None
+        if ChatOverlay is not None:
+            try:
+                self.chat = ChatOverlay(self.main_area)
+            except Exception:
+                self.chat = None
         if AsistenteTrinity is not None:
             try:
                 self.asistente = AsistenteTrinity(self.main_area)
-                # Fase 2: Preguntar abre el chat en la misma ventana,
-                # con el contexto del aviso. Ollama Cloud por defecto.
-                if ChatOverlay is not None:
-                    self.chat = ChatOverlay(self.main_area)
+                if self.chat is not None:
                     self.asistente.al_preguntar = (
                         lambda clave, texto: self.chat.abrir(clave, texto))
             except Exception:
@@ -792,6 +804,15 @@ class DashboardFrame(ctk.CTkFrame):
 
     # -- Cambio de pantalla dentro de la misma ventana ----------------------
     def show_ai_frame(self, ai_name, ejecutar=False):
+        # CHAT-ADAPTATIVO-V1 el panel de Genesis no flota sobre
+        # los modulos: al entrar a uno, se cierra.
+        if ai_name != "trinity":
+            _chat = getattr(self, "chat", None)
+            if _chat is not None:
+                try:
+                    _chat.cerrar()
+                except Exception:
+                    pass
         # Al cambiar de módulo, los LEDs se aceleran 2s en el
         # color de ese módulo, como señal visual de carga.
         if hasattr(self, "_leds"):
@@ -820,7 +841,7 @@ class DashboardFrame(ctk.CTkFrame):
             return
         if ai_name not in self.ai_frames:
             if ai_name == "trinity":
-                frame = _TrinityFrame(self.main_area, theme=self.theme, ir_a=self.show_ai_frame)
+                frame = _TrinityFrame(self.main_area, theme=self.theme, ir_a=self.show_ai_frame, abrir_chat=self._abrir_chat_guardia)  # CHAT-ADAPTATIVO-V1
             elif ai_name == "pnx" and PrimeNodeXFrame is not None:
                 frame = PrimeNodeXFrame(self.main_area, theme=self.theme, show_frame_callback=self.show_frame_callback, asistente=getattr(self, "asistente", None))
             elif ai_name == "xnx" and XentinelXFrame is not None:
@@ -858,6 +879,20 @@ class DashboardFrame(ctk.CTkFrame):
             chat.abrir("pnx", getattr(self,"_briefing_pnx",""))  # IA-COLECTIVA-V2 briefing Genesis
         else:
             self.show_ai_frame("pnx")
+
+    def _abrir_chat_guardia(self, clave=None):
+        """CHAT-ADAPTATIVO-V1 Genesis: abre el chat de la IA en
+        guardia desde su tarjeta. No fijo, misma ventana, con
+        su identidad y su expediente chat_libre."""
+        if clave not in ("pnx", "xnx", "cpx"):
+            _n, ia_turno, _c = _turno_actual()
+            clave = {"PrimeNodeX": "pnx", "XentinelX": "xnx",
+                     "CypherX": "cpx"}[ia_turno]
+        chat = getattr(self, "chat", None)
+        if chat is not None:
+            chat.abrir(clave, origen="genesis")
+        else:
+            self.show_ai_frame(clave)
 
     def _abrir_plan_pnx(self):
         # PNX-PLAN-VISIBLE-V1 tarjeta abre el plan, sin re-ejecutar.
