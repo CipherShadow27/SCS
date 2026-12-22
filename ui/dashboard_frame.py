@@ -1,4 +1,6 @@
 # CHAT-ADAPTATIVO-V1 Genesis: chat desde tarjeta de guardia
+# DOCK-GUARDIA-V1 marco segun IA en guardia, destinos literales
+# DOCK-GUARDIA-V2 sin anclas SISTEMA/RED, solo cabecera de guardia
 # PNX-AJUSTE-FINAL-VISUAL-V3 dock sin Salud/plan PNX
 """
 BIGSHADOW LABS | Shadow Core Security
@@ -109,10 +111,63 @@ def _turno_actual():
     """(nombre, ia, color) según la hora, igual que en Cerberus."""
     hora = datetime.now().hour
     if 6 <= hora < 12:
-        return ("TURNO DIURNO", "PrimeNodeX", VERDE)
+        return ("TURNO MATUTINO", "PrimeNodeX", VERDE)
     if 12 <= hora < 19:
         return ("TURNO VESPERTINO", "XentinelX", MORADO)
     return ("TURNO NOCTURNO", "CypherX", ROJO)
+
+
+# DOCK-GUARDIA-V1 nombres por turno de Adamska. La guardia
+# re-etiqueta el marco, nunca el destino: los botones del
+# dock quedan GENESIS/PNX/XNX/CPX/KERNEL y SALIR literales.
+_GUARDIA = {
+    "PrimeNodeX": {
+        "encabezado": "TURNO MATUTINO \u00b7 PRIMENODEX AL MANDO",
+        "dock": "\u25a0 ROOT // ZONAS",
+        "sistema": "PULSO // HARDWARE",
+        "red": "T\u00daNEL // {iface}",
+        "tarjetas": {
+            "pnx": ("\u25cf AL MANDO // MODO MENTOR",
+                    "PROTEGIENDO \u00b7 SIN FILTROS"),
+            "xnx": ("DESCANSANDO // TURNO VESPERTINO",
+                    "Entra desde el dock \u00b7 XNX"),
+            "cpx": ("EN CUARTEL // GUARDIA NOCTURNA",
+                    "Entra desde el dock \u00b7 CPX"),
+        },
+    },
+    "XentinelX": {
+        "encabezado": "TURNO VESPERTINO \u00b7 XENTINELX VIGILANDO",
+        "dock": "\u25a0 RED // SECTORES",
+        "sistema": "LATIDO // INTRUSOS",
+        "red": "SE\u00d1AL // SUSURROS",
+        "tarjetas": {
+            "pnx": ("FUERA DE L\u00cdNEA // NOS VEMOS MA\u00d1ANA",
+                    "Entra desde el dock \u00b7 PNX"),
+            "xnx": ("\u25cf OBSERV\u00c1NDOTE // LECTURA PROFUNDA",
+                    "BUSCANDO INFILTRADOS \u00b7 \u00bfOCULTAS ALGO?"),
+            "cpx": ("EN ACECHO // DEMASIADO SERIO A\u00daN",
+                    "Entra desde el dock \u00b7 CPX"),
+        },
+    },
+    "CypherX": {
+        "encabezado": "TURNO NOCTURNO \u00b7 CYPHERX EN GUARDIA",
+        "dock": "\u25a0 CMD // VECTORES",
+        "sistema": "SYS // CARGA_CR\u00cdTICA",
+        "red": "UPLINK // {iface}",
+        "tarjetas": {
+            "pnx": ("OFFLINE // STANDBY",
+                    "Entra desde el dock \u00b7 PNX"),
+            "xnx": ("OFFLINE // STANDBY",
+                    "Entra desde el dock \u00b7 XNX"),
+            "cpx": ("\u25cf EN GUARDIA // PER\u00cdMETRO SELLADO",
+                    "EJECUCI\u00d3N AUT\u00d3NOMA \u00b7 CERO TOLERANCIA"),
+        },
+    },
+}
+
+
+def _datos_guardia(ia):
+    return _GUARDIA.get(ia, _GUARDIA["PrimeNodeX"])
 
 
 _ESTADO_CPU = {"total": None, "idle": None}
@@ -253,6 +308,7 @@ class _TrinityFrame(ctk.CTkFrame):
         super().__init__(master, fg_color="#0a0a0a", **kwargs)
         self.ir_a = ir_a
         self._fotos = {}
+        self._tarjetas_guardia = {}  # DOCK-GUARDIA-V1
         _nombre_turno, ia_turno, self.color_turno = _turno_actual()
         self._ia_turno = ia_turno
         self._clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
@@ -313,12 +369,11 @@ class _TrinityFrame(ctk.CTkFrame):
                 ruta = f"assets/images/trinityox/{clave}/bnr_{clave}.png"
                 # 140px: sin botón Abrir en esta tarjeta, cabe
                 # bien y la de guardia se ve más grande.
-                foto = self._foto(ruta, 140)  # CHAT-ADAPTATIVO-V4
-                etiqueta = "★ EN GUARDIA"
+                foto = self._foto(ruta, 128)  # DOCK-GUARDIA-V1
             else:
                 ruta = f"assets/images/trinityox/{clave}/main_{clave}.png"
-                foto = self._foto(ruta, 110)
-                etiqueta = "EN ESPERA"
+                foto = self._foto(ruta, 100)
+            etiqueta, subtexto = _datos_guardia(ia_turno)["tarjetas"][clave]
             img = ctk.CTkLabel(tarjeta, text="●", font=ctk.CTkFont(size=40, weight="bold"), text_color=color)
             img.pack(pady=(8, 2))
             if foto is not None:
@@ -331,11 +386,19 @@ class _TrinityFrame(ctk.CTkFrame):
                 tarjeta, text=f"{rol}  ·  {desc}",
                 font=ctk.CTkFont(size=11), text_color="gray",
             ).pack()
-            ctk.CTkLabel(
+            lbl_estado = ctk.CTkLabel(
                 tarjeta, text=etiqueta,
-                font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
                 text_color=color if es_turno else GRIS,
-            ).pack(pady=(2, 1))
+            )
+            lbl_estado.pack(pady=(2, 0))
+            lbl_sub = ctk.CTkLabel(
+                tarjeta, text=subtexto,
+                font=ctk.CTkFont(family="JetBrains Mono", size=8),
+                text_color=color if es_turno else GRIS,
+            )
+            lbl_sub.pack(pady=(0, 1))
+            self._tarjetas_guardia[clave] = (tarjeta, img, lbl_estado, lbl_sub, color)
             if es_turno:
                 # Barra de monitoreo bajo la IA en turno.
                 ctk.CTkLabel(
@@ -430,13 +493,36 @@ class _TrinityFrame(ctk.CTkFrame):
                     return None
         return None
 
+    def actualizar_guardia(self, ia_turno):
+        """DOCK-GUARDIA-V1 estados de tarjeta segun guardia."""
+        self._ia_turno = ia_turno
+        self._clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[ia_turno]
+        datos = _datos_guardia(ia_turno)
+        for clave, (tarjeta, img, lbl_estado, lbl_sub, color) in getattr(self, "_tarjetas_guardia", {}).items():
+            es_turno = clave == self._clave_turno
+            etiqueta, subtexto = datos["tarjetas"][clave]
+            try:
+                tarjeta.configure(border_width=2 if es_turno else 1,
+                                  border_color=color if es_turno else "#222222")
+                lbl_estado.configure(text=etiqueta, text_color=color if es_turno else GRIS)
+                lbl_sub.configure(text=subtexto, text_color=color if es_turno else GRIS)
+                ruta = (f"assets/images/trinityox/{clave}/bnr_{clave}.png" if es_turno
+                        else f"assets/images/trinityox/{clave}/main_{clave}.png")
+                foto = self._foto(ruta, 128 if es_turno else 100)
+                if foto is not None:
+                    img.configure(image=foto, text="")
+            except Exception:
+                pass
+
     def _actualizar_turno(self):
         if not self.winfo_exists():
             return
         try:
-            nombre_turno, ia_turno, _c = _turno_actual()
+            _nombre_turno, ia_turno, _c = _turno_actual()
+            if ia_turno != getattr(self, "_ia_turno", None):
+                self.actualizar_guardia(ia_turno)
             self.lbl_turno.configure(
-                text=f"{nombre_turno}  ·  {ia_turno.upper()} EN GUARDIA  ·  {datetime.now().strftime('%H:%M:%S')}")
+                text=f"{_datos_guardia(ia_turno)['encabezado']}  ·  {datetime.now().strftime('%H:%M:%S')}")
         except Exception:
             pass
         self.after(1000, self._actualizar_turno)
@@ -548,10 +634,12 @@ class DashboardFrame(ctk.CTkFrame):
                     except Exception:
                         pass
         _n_turno, ia_turno, color_turno = _turno_actual()
-        ctk.CTkLabel(
+        self._ia_guardia_actual = ia_turno  # DOCK-GUARDIA-V1
+        self.lbl_guardia_sidebar = ctk.CTkLabel(
             self.sidebar, text=f"● {ia_turno.upper()} EN GUARDIA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=color_turno,
-        ).pack(pady=(0, 4))
+        )
+        self.lbl_guardia_sidebar.pack(pady=(0, 4))
         # QUITAR-BOTON-PNX-DOCK-V1 sin boton de presencia.
 
         # Salir como paro de emergencia rectangular, empaquetado
@@ -585,11 +673,13 @@ class DashboardFrame(ctk.CTkFrame):
             border_width=1, border_color=color_turno,
         )
         dock.pack(fill="x", padx=18, pady=(0, 10))
-        ctk.CTkLabel(
-            dock, text="■ [OPS // VECTORES]",
+        self.lbl_dock_titulo = ctk.CTkLabel(
+            dock, text=_datos_guardia(ia_turno)["dock"],
             font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
-        ).pack(anchor="w", padx=8, pady=(8, 4))
+        )
+        self.lbl_dock_titulo.pack(anchor="w", padx=8, pady=(8, 4))
         self._botones_sidebar = {}
+        self._dock_botones = {}  # DOCK-BOTONES-FLECHA
         for texto, clave, color_btn in [
             ("GÉNESIS", "trinity", color_turno),
             ("PNX", "pnx", VERDE),
@@ -597,17 +687,56 @@ class DashboardFrame(ctk.CTkFrame):
             ("CPX", "cpx", ROJO),
             ("KERNEL", "extras", GRIS),
         ]:
+            # DOCK-BOTONES-FLECHA-V3 flecha fuera del boton +
+            # boton con marco completo y puro texto centrado.
+            # GENESIS en el color de la guardia; el resto,
+            # color de destino. Ancho total 128, como antes.
+            color_dock = color_turno if clave == "trinity" else color_btn
+            fila_btn = ctk.CTkFrame(
+                dock, width=128, height=30, corner_radius=0,
+                fg_color="transparent",
+            )
+            fila_btn.pack(padx=8, pady=2)
+            fila_btn.pack_propagate(False)
+            flecha_btn = ctk.CTkLabel(
+                fila_btn, text="➤", width=14, height=30,
+                fg_color="transparent", text_color=color_dock,
+                font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+                anchor="center",
+            )
+            flecha_btn.place(x=0, y=0)
+            flecha_btn.configure(cursor="hand2")
             btn = ctk.CTkButton(
-                dock, text=f"■  {texto}", width=128, height=30,
+                fila_btn, text=texto, width=110, height=30,
                 fg_color="#181818", hover_color="#242424",
-                border_width=1, border_color=color_btn,
-                text_color=color_btn,
+                border_width=1, border_color=color_dock,
+                corner_radius=6,
+                text_color=color_dock,
                 font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"),
-                anchor="w",
+                anchor="center",
                 command=lambda k=clave: self.show_ai_frame(k),
             )
-            btn.pack(padx=8, pady=2)
+            btn.place(x=18, y=0)
+
+            def _clic_flecha(_e=None, k=clave, b=btn):
+                if str(b.cget("state")) != "disabled":
+                    self.show_ai_frame(k)
+
+            def _hover_flecha(entrar, b=btn):
+                if str(b.cget("state")) != "disabled":
+                    b.configure(fg_color="#242424" if entrar else "#181818")
+
+            flecha_btn.bind("<Button-1>", _clic_flecha)
+            for _hijo in flecha_btn.winfo_children():
+                _hijo.bind("<Button-1>", _clic_flecha)
+                _hijo.configure(cursor="hand2")
+            for _w in (flecha_btn, *flecha_btn.winfo_children()):
+                _w.bind("<Enter>", lambda _e, h=_hover_flecha: h(True), add="+")
+                _w.bind("<Leave>", lambda _e, h=_hover_flecha: h(False), add="+")
             self._botones_sidebar[clave] = btn
+            # (boton, boton, flecha): _vigilar_guardia actualiza
+            # borde y texto de GENESIS sobre el mismo boton.
+            self._dock_botones[clave] = (btn, btn, flecha_btn)
         # Centrada, y parpadeando muy lento (cada 1.2s, entre
         # gris y gris oscuro), para que no canse la vista.
         self.lbl_pantalla = ctk.CTkLabel(
@@ -639,10 +768,11 @@ class DashboardFrame(ctk.CTkFrame):
             text_color=color_turno,
         )
         self.lbl_sys_led.pack(side="left")
-        ctk.CTkLabel(
-            fila_sys, text="[HOST // CARGA]",
+        self.lbl_sys_titulo = ctk.CTkLabel(
+            fila_sys, text=_datos_guardia(ia_turno)["sistema"],
             font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
-        ).pack(side="left", padx=(4, 0))
+        )
+        self.lbl_sys_titulo.pack(side="left", padx=(4, 0))
         self._sys_led_encendido = True
         self.lbl_cpu = ctk.CTkLabel(
             panel_sys, text="CPU:  --%", font=ctk.CTkFont(family="JetBrains Mono", size=10),
@@ -667,11 +797,12 @@ class DashboardFrame(ctk.CTkFrame):
         panel_red.pack(fill="x",padx=18,pady=(0,4))
         fila_red=ctk.CTkFrame(panel_red,fg_color="transparent"); fila_red.pack(fill="x",padx=6,pady=(6,2))
         self.lbl_red_led=ctk.CTkLabel(fila_red,text="●",font=ctk.CTkFont(size=12,weight="bold"),text_color="#22ff66"); self.lbl_red_led.pack(side="left")
-        self.lbl_red_titulo=ctk.CTkLabel(fila_red,text="[UPLINK  //  --]",font=ctk.CTkFont(family="JetBrains Mono",size=9),text_color=GRIS); self.lbl_red_titulo.pack(side="left",padx=(4,0))
+        self.lbl_red_titulo=ctk.CTkLabel(fila_red,text=_datos_guardia(ia_turno)["red"].format(iface=interfaz_fisica()),font=ctk.CTkFont(family="JetBrains Mono",size=9),text_color=GRIS); self.lbl_red_titulo.pack(side="left",padx=(4,0))
         self.lbl_red_estado=ctk.CTkLabel(panel_red,text="SUPERFICIE",font=ctk.CTkFont(family="JetBrains Mono",size=10,weight="bold"),text_color="#22ff66"); self.lbl_red_estado.pack(anchor="w",padx=6)
         self.lbl_red_rx=ctk.CTkLabel(panel_red,text="Rx ↓ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#22ff66"); self.lbl_red_rx.pack(anchor="w",padx=6)
         self.lbl_red_tx=ctk.CTkLabel(panel_red,text="Tx ↑ -- KiBps",font=ctk.CTkFont(family="JetBrains Mono",size=10),text_color="#b366ff"); self.lbl_red_tx.pack(anchor="w",padx=6,pady=(0,6))
         self.after(1000,self._actualizar_red)
+        self.after(30000, self._vigilar_guardia)  # DOCK-GUARDIA-V1
         self.after(500, self._actualizar_sistema)
 
         # Área principal + pie
@@ -680,29 +811,66 @@ class DashboardFrame(ctk.CTkFrame):
         self.main_area.grid_columnconfigure(0, weight=1)
         self.main_area.grid_rowconfigure(0, weight=1)
 
-        self.footer = ctk.CTkFrame(self.main_area, height=30, fg_color="#050505", corner_radius=0)
-        self.footer.grid(row=1, column=0, sticky="ew")
+        # PIE-GENESIS-V1 barra fija: LED + guardia + frase/tip
+        # con fundido, marco en color de guardia, sin marquesina
+        # y sin repetir sector/turno (ya viven en dock/encabezado).
+        _nombre_pie, _ia_pie, _color_pie = _turno_actual()
+        self._pie_guardia = _ia_pie
+        self._pie_color = _color_pie
+        self._pie_tipo = "frase"
+        self._pie_pausa = False
+        self._pie_after = None
+        self._pie_fundido_after = None
+        self._pie_hover_after = None
+        self._pie_ultimo = ""
+        self.footer = ctk.CTkFrame(
+            self.main_area, height=34, fg_color="#050505",
+            corner_radius=8, border_width=1, border_color=_color_pie,
+        )
+        # PIE-GENESIS-V2 marco centrado: margenes simetricos
+        # para no abarcar el LED PWR de la esquina del HUD.
+        self.footer.grid(row=1, column=0, sticky="ew", padx=110, pady=(4, 8))
+        self.footer.grid_propagate(False)
         self.footer_inner = ctk.CTkFrame(self.footer, fg_color="transparent")
-        self.footer_inner.pack(expand=True)
-        # Ticker centrado, no a la izquierda.
+        self.footer_inner.pack(fill="both", expand=True, padx=10, pady=2)
         self.footer_dot = ctk.CTkLabel(
+            self.footer_inner, text="●", width=14,
+            font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"),
+            text_color=_color_pie, anchor="center",
+        )
+        self.footer_dot.pack(side="left", padx=(2, 6))
+        self.footer_guardia = ctk.CTkLabel(
             self.footer_inner,
-            text="●",
-            width=12,
+            text=f"{self._pie_codigo(_ia_pie)} EN GUARDIA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
-            text_color="#00ff66",
+            text_color=_color_pie, anchor="w",
         )
-        self.footer_dot.pack(side="left", padx=(0, 6))
-
-        self.footer_label = ctk.CTkLabel(
-            self.footer_inner,
-            text="TrinityOX | SYSTEM ONLINE",
-              width=660,
+        self.footer_guardia.pack(side="left")
+        ctk.CTkLabel(
+            self.footer_inner, text="·", width=14,
             font=ctk.CTkFont(family="JetBrains Mono", size=10),
-            text_color="#aaaaaa",
-            anchor="w",
+            text_color="#666666", anchor="center",
+        ).pack(side="left", padx=(4, 2))
+        self.footer_label = ctk.CTkLabel(
+            self.footer_inner, text="",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color="#aaaaaa", anchor="w",
         )
-        self.footer_label.pack(side="left")
+        self.footer_label.pack(side="left", fill="x", expand=True, padx=(2, 8))
+        self.footer_tip_btn = ctk.CTkButton(
+            self.footer_inner, text="TIP ›", width=54, height=20,
+            fg_color="#050505", hover_color="#161616",
+            border_width=1, border_color=_color_pie, corner_radius=6,
+            text_color=_color_pie,
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            anchor="center", command=self._pie_pedir_tip,
+        )
+        self.footer_tip_btn.pack(side="right")
+        for _w in (self.footer, self.footer_inner, self.footer_dot,
+                   self.footer_guardia, self.footer_label,
+                   self.footer_tip_btn):
+            _w.bind("<Enter>", lambda _e: self._pie_hover(True), add="+")
+            _w.bind("<Leave>", lambda _e: self._pie_hover(False), add="+")
 
         # Asistente Trinity, Fase 1. Tarjeta abajo a la derecha,
         # sobre main_area. PNX primero, XNX para CPU/RAM.
@@ -745,11 +913,9 @@ class DashboardFrame(ctk.CTkFrame):
             except Exception:
                 self._vigilante_onion = None
 
-        # Ticker del pie + IP pública (en hilo, sin bloquear).
+        # PIE-GENESIS-V1 pie fijo: primera frase y rotacion.
         self._ip_publica = "consultando…"
-        self._ticker_texto = "SCS | SYSTEM ONLINE  ·  "
-        self._ticker_pos = 0
-        self.after(150, self._desplazar_footer)
+        self.after(150, lambda: self.update_footer("trinity"))
 
         self.show_ai_frame("trinity")
 
@@ -1040,6 +1206,38 @@ class DashboardFrame(ctk.CTkFrame):
             pass
         self.after(1200, self._parpadear_pantalla)
 
+    def _vigilar_guardia(self):
+        """DOCK-GUARDIA-V1 al cambiar el turno, el marco
+        toma los nombres de la nueva guardia. Destinos del
+        dock y pie/ticker no se tocan."""
+        if not self.winfo_exists():
+            return
+        try:
+            nombre_turno, ia_turno, color_turno = _turno_actual()
+            if ia_turno != getattr(self, "_ia_guardia_actual", None):
+                self._ia_guardia_actual = ia_turno
+                self._nombre_turno, self._ia_turno = nombre_turno, ia_turno
+                datos = _datos_guardia(ia_turno)
+                self.lbl_guardia_sidebar.configure(
+                    text=f"● {ia_turno.upper()} EN GUARDIA", text_color=color_turno)
+                # DOCK-BOTONES-FLECHA GENESIS sigue a la guardia
+                _gen = getattr(self, "_dock_botones", {}).get("trinity")
+                if _gen is not None:
+                    _gen[0].configure(border_color=color_turno)
+                    _gen[1].configure(text_color=color_turno)
+                    _gen[2].configure(text_color=color_turno)
+                self.lbl_dock_titulo.configure(text=datos["dock"])
+                self.lbl_sys_titulo.configure(text=datos["sistema"])
+                self.lbl_red_titulo.configure(
+                    text=datos["red"].format(iface=interfaz_fisica()))
+                frame = self.ai_frames.get("trinity")
+                if frame is not None and hasattr(frame, "actualizar_guardia"):
+                    frame.actualizar_guardia(ia_turno)
+                self.update_footer(getattr(self, "_current_footer_ai", "trinity"))
+        except Exception:
+            pass
+        self.after(30000, self._vigilar_guardia)
+
     def _actualizar_red(self):
         if not self.winfo_exists() or getattr(self,"_red",None) is None: return
         try:
@@ -1047,7 +1245,8 @@ class DashboardFrame(ctk.CTkFrame):
             self._red_rx_hist.append(vrx); self._red_rx_hist.pop(0)
             self._red_tx_hist.append(vtx); self._red_tx_hist.pop(0)
             registrar(vrx,vtx)
-            self.lbl_red_titulo.configure(text=f"[UPLINK  //  {interfaz_fisica()}]")
+            _iface = interfaz_fisica()
+            self.lbl_red_titulo.configure(text=_datos_guardia(getattr(self, "_ia_guardia_actual", "PrimeNodeX"))["red"].format(iface=_iface))
             self.lbl_red_rx.configure(text=f"Rx↓ {formato(vrx)}")
             self.lbl_red_tx.configure(text=f"Tx↑ {formato(vtx)}")
             # Tor/VPN cada 4 s (lanza subprocesos); velocidades cada 1 s.
@@ -1147,63 +1346,170 @@ class DashboardFrame(ctk.CTkFrame):
         frame.grid(row=0, column=0, sticky="nsew")
         self.update_footer(ai_name)
 
-    def _construir_bloque_footer(self, ai_name):
-        """Genera un bloque único con estado, frase de IA y tip de seguridad."""
-        textos = {
-            "pnx": "PrimeNodeX | System Online",
-            "xnx": "XentinelX | System Online",
-            "cpx": "CypherX | System Online",
-            "trinity": "TrinityOX | System Online",
-            "extras": "KERNEL | BigShadow Labs",
-        }
-        texto = textos.get(ai_name, "System Ready | BigShadow Labs")
-        texto += f"  ·  {getattr(self, '_nombre_turno', '')} {getattr(self, '_ia_turno', '').upper()} EN GUARDIA"
+    # PIE-GENESIS-V1 pie fijo frase/tip con fundido. La guardia
+    # manda en LED/marco/etiqueta; el mensaje alterna frase de
+    # la guardia y tip. Sin sector ni turno: ya estan en el dock.
+    @staticmethod
+    def _pie_codigo(ia):
+        return {"PrimeNodeX": "PNX", "XentinelX": "XNX",
+                "CypherX": "CPX"}.get(ia, "PNX")
+
+    def _pie_aplicar_guardia(self):
+        """LED/marco/etiqueta al color de la guardia actual.
+        Devuelve True si la guardia cambio."""
+        _nombre, ia, color = _turno_actual()
+        cambio = ia != getattr(self, "_pie_guardia", None)
+        self._pie_guardia = ia
+        self._pie_color = color
+        self._nombre_turno, self._ia_turno = _nombre, ia
         try:
-            if PhraseManager is not None:
-                ia_objetivo = (
-                    getattr(self, "_ia_turno", "PrimeNodeX")
-                    if ai_name in ("trinity", "genesis", "extras")
-                    else ai_name
-                )
-                frase = PhraseManager.get_random_phrase(ia_objetivo)
-                if frase and frase != "...":
-                    texto += "  ·  " + str(frase)
+            self.footer.configure(border_color=color)
+            self.footer_dot.configure(text_color=color)
+            self.footer_guardia.configure(
+                text=f"{self._pie_codigo(ia)} EN GUARDIA",
+                text_color=color)
+            self.footer_tip_btn.configure(
+                border_color=color, text_color=color)
         except Exception:
             pass
+        return cambio
+
+    def _pie_texto(self, tipo):
+        guardia = getattr(self, "_pie_guardia", "PrimeNodeX")
+        texto = ""
+        for _intento in range(3):
+            try:
+                if tipo == "tip":
+                    texto = str(get_random_tip() or "").strip()
+                elif PhraseManager is not None:
+                    frase = PhraseManager.get_random_phrase(guardia)
+                    texto = str(frase or "").strip()
+                    if texto == "...":
+                        texto = ""
+            except Exception:
+                texto = ""
+            if texto and texto != getattr(self, "_pie_ultimo", ""):
+                break
+        if not texto:
+            texto = ("Protegiendo la manada con garras digitales."
+                     if tipo == "frase" else
+                     "El acceso root es un privilegio de emergencia, "
+                     "no una rutina de trabajo.")
+        self._pie_ultimo = texto
+        texto = re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "", texto).strip()
+        if tipo == "tip":
+            texto = "TIP · " + texto
+        # Una linea: recorte segun ancho real de la barra.
         try:
-            tip = get_random_tip()
-            if tip:
-                texto += "  ·  TIP: " + str(tip)
+            ancho = self.footer.winfo_width()
         except Exception:
-            pass
-        return re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "", texto)
+            ancho = 0
+        max_chars = max(60, (ancho - 250) // 6) if ancho > 400 else 120
+        if len(texto) > max_chars:
+            texto = texto[:max_chars - 1].rstrip() + "…"
+        return texto
 
-    def update_footer(self, ai_name):
-        """Arma una tira continua de 3 bloques distintos para el ticker."""
-        self._current_footer_ai = ai_name
-        bloques = [self._construir_bloque_footer(ai_name) for _ in range(3)]
-        self._ticker_texto = "   ·   ".join(bloques) + "   ·   "
-        self._ticker_pos = 0
-
-    def _desplazar_footer(self):
-        """Letras caminando, como pantalla de LEDs, renovando mensajes al completar el ciclo."""
+    def _pie_fundir(self, texto, paso=0):
+        colores = ("#aaaaaa", "#888888", "#555555", "#2a2a2a",
+                   "#050505", "#2a2a2a", "#555555", "#888888",
+                   "#aaaaaa")
         if not self.winfo_exists():
             return
+        if paso == 4:
+            try:
+                self.footer_label.configure(text=texto)
+            except Exception:
+                pass
+        if paso >= len(colores):
+            self._pie_fundido_after = None
+            try:
+                self.footer_label.configure(text_color="#aaaaaa")
+            except Exception:
+                pass
+            return
         try:
-            texto = getattr(self, "_ticker_texto", "") or "TrinityOX | SYSTEM ONLINE  ·  "
-            pos = getattr(self, "_ticker_pos", 0)
-
-            if pos >= len(texto):
-                self.update_footer(getattr(self, "_current_footer_ai", "trinity"))
-                texto = self._ticker_texto
-                pos = 0
-
-            ventana = (texto + texto)[pos:pos + 110]
-            self.footer_label.configure(text=ventana)
-            self._ticker_pos = pos + 1
+            self.footer_label.configure(text_color=colores[paso])
         except Exception:
             pass
-        self.after(250, self._desplazar_footer)
+        self._pie_fundido_after = self.after(
+            45, lambda: self._pie_fundir(texto, paso + 1))
+
+    def _pie_mostrar(self, tipo, fundido=True):
+        self._pie_tipo = tipo
+        texto = self._pie_texto(tipo)
+        if getattr(self, "_pie_fundido_after", None) is not None:
+            try:
+                self.after_cancel(self._pie_fundido_after)
+            except Exception:
+                pass
+            self._pie_fundido_after = None
+        if fundido:
+            self._pie_fundir(texto)
+        else:
+            try:
+                self.footer_label.configure(
+                    text=texto, text_color="#aaaaaa")
+            except Exception:
+                pass
+
+    def _pie_programar(self, ms=9000):
+        if getattr(self, "_pie_after", None) is not None:
+            try:
+                self.after_cancel(self._pie_after)
+            except Exception:
+                pass
+        self._pie_after = self.after(ms, self._pie_rotar)
+
+    def _pie_rotar(self):
+        self._pie_after = None
+        if not self.winfo_exists():
+            return
+        if getattr(self, "_pie_pausa", False):
+            self._pie_programar(1500)
+            return
+        cambio = self._pie_aplicar_guardia()
+        if cambio:
+            tipo = "frase"
+        else:
+            tipo = "tip" if getattr(self, "_pie_tipo", "frase") == "frase" else "frase"
+        self._pie_mostrar(tipo, fundido=True)
+        self._pie_programar(9000)
+
+    def _pie_pedir_tip(self):
+        self._pie_aplicar_guardia()
+        self._pie_mostrar("tip", fundido=True)
+        self._pie_programar(9000)
+
+    def _pie_hover(self, entrar):
+        if entrar:
+            if getattr(self, "_pie_hover_after", None) is not None:
+                try:
+                    self.after_cancel(self._pie_hover_after)
+                except Exception:
+                    pass
+                self._pie_hover_after = None
+            self._pie_pausa = True
+        else:
+            # Margen al cruzar entre hijos de la barra.
+            self._pie_hover_after = self.after(
+                250, lambda: setattr(self, "_pie_pausa", False))
+
+    def update_footer(self, ai_name):
+        """PIE-GENESIS-V1: la guardia manda, no la pantalla.
+        Cambiar de sector no reinicia el mensaje; cambiar de
+        guardia si (LED/marco/etiqueta/frase nuevos)."""
+        self._current_footer_ai = ai_name
+        if not hasattr(self, "footer_label"):
+            return
+        cambio = self._pie_aplicar_guardia()
+        try:
+            vacio = not str(self.footer_label.cget("text")).strip()
+        except Exception:
+            vacio = True
+        if cambio or vacio:
+            self._pie_mostrar("frase", fundido=not vacio)
+        if getattr(self, "_pie_after", None) is None:
+            self._pie_programar(9000)
 
     def _revisar_seguridad(self):
         if getattr(self, "_salida_confirmada", False):
