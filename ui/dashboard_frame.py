@@ -1,6 +1,7 @@
 # CHAT-ADAPTATIVO-V1 Genesis: chat desde tarjeta de guardia
 # DOCK-GUARDIA-V1 marco segun IA en guardia, destinos literales
 # DOCK-GUARDIA-V2 sin anclas SISTEMA/RED, solo cabecera de guardia
+# TARJETAS-GENESIS-V2 sin notas de dock, roles del README
 # PNX-AJUSTE-FINAL-VISUAL-V3 dock sin Salud/plan PNX
 """
 BIGSHADOW LABS | Shadow Core Security
@@ -130,9 +131,9 @@ _GUARDIA = {
             "pnx": ("\u25cf AL MANDO // MODO MENTOR",
                     "PROTEGIENDO \u00b7 SIN FILTROS"),
             "xnx": ("DESCANSANDO // TURNO VESPERTINO",
-                    "Entra desde el dock \u00b7 XNX"),
+                    ""),
             "cpx": ("EN CUARTEL // GUARDIA NOCTURNA",
-                    "Entra desde el dock \u00b7 CPX"),
+                    ""),
         },
     },
     "XentinelX": {
@@ -142,11 +143,11 @@ _GUARDIA = {
         "red": "SE\u00d1AL // SUSURROS",
         "tarjetas": {
             "pnx": ("FUERA DE L\u00cdNEA // NOS VEMOS MA\u00d1ANA",
-                    "Entra desde el dock \u00b7 PNX"),
+                    ""),
             "xnx": ("\u25cf OBSERV\u00c1NDOTE // LECTURA PROFUNDA",
                     "BUSCANDO INFILTRADOS \u00b7 \u00bfOCULTAS ALGO?"),
             "cpx": ("EN ACECHO // DEMASIADO SERIO A\u00daN",
-                    "Entra desde el dock \u00b7 CPX"),
+                    ""),
         },
     },
     "CypherX": {
@@ -156,9 +157,9 @@ _GUARDIA = {
         "red": "UPLINK // {iface}",
         "tarjetas": {
             "pnx": ("OFFLINE // STANDBY",
-                    "Entra desde el dock \u00b7 PNX"),
+                    ""),
             "xnx": ("OFFLINE // STANDBY",
-                    "Entra desde el dock \u00b7 XNX"),
+                    ""),
             "cpx": ("\u25cf EN GUARDIA // PER\u00cdMETRO SELLADO",
                     "EJECUCI\u00d3N AUT\u00d3NOMA \u00b7 CERO TOLERANCIA"),
         },
@@ -351,9 +352,9 @@ class _TrinityFrame(ctk.CTkFrame):
         self._barra_monitoreo = None
         self._valor_monitoreo = 0.8
         for nombre, color, clave, rol, desc in [
-            ("PrimeNodeX", VERDE, "pnx", "Lógica", "Prime piensa."),
-            ("XentinelX", MORADO, "xnx", "Visión", "Xentinel ve."),
-            ("CypherX", ROJO, "cpx", "Defensa", "Cypher protege."),
+            ("PrimeNodeX", VERDE, "pnx", "Lógica, líder y arquitecto", "Contacto directo · siempre deja un plan"),
+            ("XentinelX", MORADO, "xnx", "Visión y centinela", "Vigilancia · ingeniería social"),
+            ("CypherX", ROJO, "cpx", "Defensa y guardián", "Respuesta inmediata ante riesgo alto"),
         ]:
             es_turno = clave == self._clave_turno
             tarjeta = ctk.CTkFrame(
@@ -382,9 +383,10 @@ class _TrinityFrame(ctk.CTkFrame):
                 tarjeta, text=nombre, font=ctk.CTkFont(size=15, weight="bold"),
                 text_color=color,
             ).pack()
+            # TARJETAS-GENESIS-V2 rol del README en dos lineas.
             ctk.CTkLabel(
-                tarjeta, text=f"{rol}  ·  {desc}",
-                font=ctk.CTkFont(size=11), text_color="gray",
+                tarjeta, text=f"{rol}\n{desc}",
+                font=ctk.CTkFont(size=10), text_color="gray",
             ).pack()
             lbl_estado = ctk.CTkLabel(
                 tarjeta, text=etiqueta,
@@ -415,11 +417,9 @@ class _TrinityFrame(ctk.CTkFrame):
                 # Sin botón Abrir en la de guardia, para que no
                 # se vea amontonada: se entra por su botón del
                 # dock lateral, que ya queda habilitado.
-                ctk.CTkLabel(
-                    tarjeta, text=f"▶ ENTRAR DESDE EL DOCK · {clave.upper()}",
-                    font=ctk.CTkFont(family="JetBrains Mono", size=9),
-                    text_color=color,
-                ).pack(pady=(8, 4))
+                # TARJETAS-GENESIS-V2 sin nota de desarrollo:
+                # la tarjeta en guardia no explica el dock.
+                pass
                 # CHAT-ADAPTATIVO-V4 sin boton en la tarjeta:
                 # quedaba encimado y quitaba estetica. El chat
                 # se abre desde Preguntar en la notificacion
