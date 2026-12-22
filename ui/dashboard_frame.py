@@ -1021,6 +1021,15 @@ class DashboardFrame(ctk.CTkFrame):
         # CHAT-ADAPTATIVO-V1 el panel de Genesis no flota sobre
         # los modulos: al entrar a uno, se cierra.
         if ai_name != "trinity":
+            # CARGA-EXPLICAR-PNX-V1 navegar cancela la carga de
+            # Explicar: nada se muestra a medias en otro sector.
+            _cancelar_carga = getattr(
+                self, "_cancelar_carga_explicar", None)
+            if callable(_cancelar_carga):
+                try:
+                    _cancelar_carga()
+                except Exception:
+                    pass
             _chat = getattr(self, "chat", None)
             if _chat is not None:
                 try:
@@ -1325,15 +1334,212 @@ class DashboardFrame(ctk.CTkFrame):
         else:
             self.show_ai_frame(clave)
 
-    def abrir_chat_pnx_plan(self, contexto="", origen="plan"):
+    # CARGA-EXPLICAR-PNX-V1 carga Cerberus al Explicar en chat
+    # desde XNX/CPX: panel a la izquierda, mismo sitio/tamano
+    # que el flotante, Plan Guiado visible a la derecha.
+    _EXPLICAR_NOMBRES = {"xnx": ("XentinelX", MORADO),
+                         "cpx": ("CypherX", ROJO)}
+    _EXPLICAR_BARRAS = ("[ \u25b0\u25b1\u25b1\u25b1 ]",
+                        "[ \u25b0\u25b0\u25b1\u25b1 ]",
+                        "[ \u25b0\u25b0\u25b0\u25b1 ]",
+                        "[ \u25b0\u25b0\u25b0\u25b0 ]",
+                        "[ \u25b1\u25b0\u25b0\u25b1 ]",
+                        "[ \u25b1\u25b1\u25b0\u25b0 ]",
+                        "[ \u25b1\u25b1\u25b1\u25b0 ]")
+
+    def _explicar_pasos(self, origen):
+        # CARGA-EXPLICAR-PNX-V2 solo instrucciones claras en
+        # pantalla: sin notas de desarrollo ni nombres internos.
+        return ("Revisando el paso…",
+                "Preparando la explicación…",
+                "Preparando la explicación…",
+                "Ya casi…")
+
+    def _cancelar_carga_explicar(self):
+        self._carga_explicar_token = \
+            getattr(self, "_carga_explicar_token", 0) + 1
+        overlay = getattr(self, "_carga_explicar_overlay", None)
+        self._carga_explicar_overlay = None
+        if overlay is not None:
+            try:
+                overlay.destroy()
+            except Exception:
+                pass
+
+    def _carga_explicar_marcar(self, completados, actual=None,
+                               detalle=""):
+        # CARGA-EXPLICAR-PNX-V2 una sola linea clara; el detalle
+        # interno (conteos) no se muestra en pantalla.
+        pasos = getattr(self, "_carga_explicar_pasos", ())
+        if not pasos:
+            return
+        indice = actual if actual is not None else completados
+        indice = max(0, min(indice, len(pasos) - 1))
+        try:
+            self._carga_explicar_estado.configure(
+                text=pasos[indice])
+        except Exception:
+            pass
+
+    def _carga_explicar_animar(self, token):
+        # Barras del prototipo de Adamska mientras un paso
+        # trabaja; se detienen al terminar o cancelar. El
+        # avance real lo marcan los pasos, no las barras.
+        if token != getattr(self, "_carga_explicar_token", None):
+            return
+        overlay = getattr(self, "_carga_explicar_overlay", None)
+        if overlay is None or not overlay.winfo_exists():
+            return
+        indice = getattr(self, "_carga_explicar_barra", 0)
+        try:
+            self._carga_explicar_barras.configure(
+                text=self._EXPLICAR_BARRAS[
+                    indice % len(self._EXPLICAR_BARRAS)])
+        except Exception:
+            return
+        self._carga_explicar_barra = indice + 1
+        self.after(140, lambda: self._carga_explicar_animar(token))
+
+    def _iniciar_carga_explicar(self, contexto, origen):
+        chat = getattr(self, "chat", None)
+        if chat is None or origen not in self._EXPLICAR_NOMBRES:
+            return False
+        if getattr(self, "_carga_explicar_overlay", None) \
+                is not None:
+            return True  # ya cargando: doble clic no duplica
+        nombre, color_ia = self._EXPLICAR_NOMBRES[origen]
+        self._carga_explicar_token = \
+            getattr(self, "_carga_explicar_token", 0) + 1
+        token = self._carga_explicar_token
+        self._carga_explicar_pasos = self._explicar_pasos(origen)
+        self._carga_explicar_barra = 0
+
+        overlay = ctk.CTkFrame(
+            self.main_area, width=400, height=500,
+            fg_color="#050505", corner_radius=10,
+            border_width=1, border_color=VERDE)
+        overlay.pack_propagate(False)
+        overlay.place(relx=0.0, rely=1.0, x=12, y=-48,
+                      anchor="sw")
+        overlay.lift()
+        self._carga_explicar_overlay = overlay
+        centro = ctk.CTkFrame(overlay, fg_color="transparent")
+        centro.place(relx=0.5, rely=0.5, anchor="center")
+
+        # Lobo Cerberus de PrimeNodeX: su sitio es la carga.
+        if getattr(self, "_carga_explicar_foto", None) is None \
+                and Image is not None:
+            for base in (Path(__file__).resolve().parents[2],
+                         Path.cwd()):
+                ruta = (base / "assets/images/trinityox/pnx"
+                        / "wolf_pnx.png")
+                if ruta.is_file():
+                    try:
+                        img = Image.open(ruta).convert("RGBA")
+                        img.thumbnail((220, 220))
+                        self._carga_explicar_foto = ctk.CTkImage(
+                            light_image=img, dark_image=img,
+                            size=(110, 110))
+                    except Exception:
+                        self._carga_explicar_foto = None
+                    break
+        foto = getattr(self, "_carga_explicar_foto", None)
+        if foto is not None:
+            ctk.CTkLabel(centro, text="", image=foto).pack(
+                pady=(0, 6))
+        ctk.CTkLabel(
+            centro, text="CERBERUS // PRIMENODEX",
+            font=ctk.CTkFont(family="JetBrains Mono", size=11,
+                             weight="bold"),
+            text_color=VERDE).pack()
+        ctk.CTkLabel(
+            centro,
+            text="PrimeNodeX está checando los datos",
+            font=ctk.CTkFont(family="JetBrains Mono", size=13,
+                             weight="bold"),
+            text_color="#e8e8e8").pack(pady=(4, 0))
+        ctk.CTkLabel(
+            centro, text="con %s" % nombre,
+            font=ctk.CTkFont(family="JetBrains Mono", size=13,
+                             weight="bold"),
+            text_color=color_ia).pack(pady=(0, 2))
+        ctk.CTkLabel(
+            centro,
+            text="Un momento. Enseguida te explico este paso.",
+            font=ctk.CTkFont(family="JetBrains Mono", size=11),
+            text_color=GRIS).pack(pady=(2, 14))
+        self._carga_explicar_barras = ctk.CTkLabel(
+            centro, text=self._EXPLICAR_BARRAS[0],
+            font=ctk.CTkFont(family="JetBrains Mono", size=14,
+                             weight="bold"),
+            text_color=VERDE)
+        self._carga_explicar_barras.pack(pady=(0, 10))
+        self._carga_explicar_estado = ctk.CTkLabel(
+            centro, text=self._carga_explicar_pasos[0],
+            font=ctk.CTkFont(family="JetBrains Mono", size=11),
+            text_color="#e8e8e8")
+        self._carga_explicar_estado.pack()
+        self._carga_explicar_marcar(0, actual=0)
+        self.update_idletasks()
+        self._carga_explicar_animar(token)
+
+        _frame = self.ai_frames.get(origen)
+        _deck_fijo = getattr(_frame, "chat_deck", None)
+
+        def _al_paso(paso, fase, detalle=""):
+            if token != getattr(self, "_carga_explicar_token",
+                                None):
+                return
+            if fase == "actual":
+                self._carga_explicar_marcar(paso - 1,
+                                            actual=paso - 1)
+            elif fase == "progreso":
+                self._carga_explicar_marcar(
+                    paso - 1, actual=paso - 1,
+                    detalle=detalle)
+            elif fase == "hecho":
+                self._carga_explicar_marcar(paso)
+
+        def _al_terminar(ok):
+            if token != getattr(self, "_carga_explicar_token",
+                                None):
+                return
+            self._cancelar_carga_explicar()
+            if not ok:
+                try:
+                    _frame.estado.configure(
+                        text="PrimeNodeX no pudo abrir la "
+                             "explicación. Inténtalo de nuevo.",
+                        text_color="orange")
+                except Exception:
+                    pass
+
+        try:
+            chat.abrir_por_pasos(
+                "pnx", contexto or "", origen=origen,
+                posicion="izquierda", minimizable=True,
+                deck_fijo=_deck_fijo, al_paso=_al_paso,
+                al_terminar=_al_terminar)
+        except Exception:
+            self._cancelar_carga_explicar()
+            return False
+        return True
+
+    def abrir_chat_pnx_plan(self, contexto="", origen="plan",
+                            con_carga=True):
         """PLAN-FLOTANTE-PNX-V1 Deck flotante de PrimeNodeX con
         contexto del Plan Guiado, desde XNX/CPX. Mismo overlay
         de Genesis, misma ventana, identidad y expediente de
         PNX; el Deck fijo de la IA visitada no se toca. Al
-        navegar a otro sector show_ai_frame lo cierra."""
+        navegar a otro sector show_ai_frame lo cierra.
+        CARGA-EXPLICAR-PNX-V1 Explicar abre con carga Cerberus
+        por pasos reales a la izquierda; el acuse de Confirmar
+        hecho sigue sincrono como en la v3."""
         chat = getattr(self, "chat", None)
         if chat is None:
             return False
+        if con_carga and origen in ("xnx", "cpx"):
+            return self._iniciar_carga_explicar(contexto, origen)
         try:
             # PLAN-FLOTANTE-PNX-V2 a la izquierda, sin tapar el
             # Plan Guiado de la derecha, y minimizable al
@@ -1361,7 +1567,11 @@ class DashboardFrame(ctk.CTkFrame):
         chat = getattr(self, "chat", None)
         if chat is None or not texto:
             return False
-        if not self.abrir_chat_pnx_plan(contexto, origen=origen):
+        # CARGA-EXPLICAR-PNX-V1 confirmar durante la carga la
+        # cancela y el acuse sale sincrono, como en la v3.
+        self._cancelar_carga_explicar()
+        if not self.abrir_chat_pnx_plan(contexto, origen=origen,
+                                        con_carga=False):
             return False
         try:
             return bool(chat.acuse(texto))

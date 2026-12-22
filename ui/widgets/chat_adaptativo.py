@@ -392,6 +392,10 @@ if ctk is not None:
             self._after_carga = None
             self._frase_carga = ""
             self._paso_carga = 0
+            # CARGA-EXPLICAR-PNX-V1 pintado del historial por
+            # lotes al abrir el flotante desde XNX/CPX: la
+            # interfaz no se congela repintando 60 burbujas.
+            self._pintado_token = 0
             self._bajar_token = 0
             self.grid_columnconfigure(0, weight=1)
             self.grid_rowconfigure(1, weight=1)
@@ -629,9 +633,12 @@ if ctk is not None:
             self._after_turno = self.after(60000, self._revisar_turno)
 
         def cambiar_ia(self, ia, expediente=None, contexto="",
-                       origen=""):
+                       origen="", al_terminar=None,
+                       al_progreso=None):
             """Adopta otra IA (Genesis/guardia o delegacion). La
-            conversacion es la de su expediente, no una paralela."""
+            conversacion es la de su expediente, no una paralela.
+            CARGA-EXPLICAR-PNX-V1 con al_terminar, el historial
+            se pinta por lotes y avisa al completar."""
             if ia not in IDENTIDADES:
                 ia = "pnx"
             cambio = ia != self.ia
@@ -643,13 +650,23 @@ if ctk is not None:
             self.color = self.tema["color"]
             self._aplicar_identidad()
             self._poner_placeholder(forzar=True)
-            self.abrir(expediente, contexto, origen=origen)
-            if cambio and origen == "genesis":
+
+            def _listo():
+                if cambio and origen == "genesis":
+                    self._separador("Guardia: %s" % self.nombre)
+                if al_terminar is not None:
+                    al_terminar()
+
+            self.abrir(expediente, contexto, origen=origen,
+                       al_terminar=_listo if al_terminar else None,
+                       al_progreso=al_progreso)
+            if al_terminar is None and cambio and \
+                    origen == "genesis":
                 self._separador("Guardia: %s" % self.nombre)
 
         # ------------------------------------------------ apertura
         def abrir(self, expediente, contexto="", titulo="",
-                  origen=""):
+                  origen="", al_terminar=None, al_progreso=None):
             self.expediente = expediente
             self.origen = origen or self.origen
             # PLAN-CIERRE-V1 contexto siempre el de esta apertura:
@@ -660,7 +677,25 @@ if ctk is not None:
                 self.lbl.configure(text=titulo)
             else:
                 self.lbl.configure(text=self.deck)
-            self._pintar_historial()
+            if al_terminar is None:
+                self._pintar_historial()
+                self._terminar_apertura(contexto)
+                return
+            # CARGA-EXPLICAR-PNX-V1 apertura por lotes tras la
+            # carga Cerberus: escribir queda bloqueado hasta
+            # que historial y contexto esten completos.
+            try:
+                self.entrada.configure(state="disabled")
+                self.btn.configure(state="disabled")
+            except Exception:
+                pass
+            self._pintar_historial(
+                al_terminar=lambda: (
+                    self._terminar_apertura(contexto),
+                    al_terminar()),
+                al_progreso=al_progreso)
+
+        def _terminar_apertura(self, contexto):
             if contexto:
                 # Chip de contexto, no mensaje falso de la IA.
                 self._separador("Contexto · " + contexto[:120])
@@ -671,7 +706,28 @@ if ctk is not None:
             self.btn.configure(state="normal", text=self.tema["envio"])
             self.entrada.focus_set()
 
-        def _pintar_historial(self):
+        def cancelar_pintado(self):
+            # CARGA-EXPLICAR-PNX-V1 un pintado por lotes en
+            # curso deja de tocar el Deck (cierre, navegacion
+            # o apertura sincrona del acuse).
+            self._pintado_token = \
+                getattr(self, "_pintado_token", 0) + 1
+
+        def _pintar_mensaje(self, m):
+            autor = m.get("autor")
+            if autor == "usuario":
+                self._burbuja(m.get("texto", ""), "usuario",
+                              animar=False)
+            elif autor == "sistema":
+                self._separador(m.get("texto", ""))
+            else:
+                self._burbuja(m.get("texto", ""), "ia",
+                              animar=False)
+
+        def _pintar_historial(self, al_terminar=None,
+                              al_progreso=None):
+            self.cancelar_pintado()
+            token = self._pintado_token
             for w in list(self.historial.winfo_children()):
                 w.destroy()
             self._burbujas = []
@@ -682,19 +738,48 @@ if ctk is not None:
                     hist = self.expediente.historial() or []
                 except Exception:
                     hist = []
-            for m in hist[-self.MAX_BURBUJAS:]:
-                autor = m.get("autor")
-                if autor == "usuario":
-                    self._burbuja(m.get("texto", ""), "usuario",
-                                  animar=False)
-                elif autor == "sistema":
-                    self._separador(m.get("texto", ""))
-                else:
-                    self._burbuja(m.get("texto", ""), "ia",
-                                  animar=False)
-            if hist:
-                self._separador("— reanudado —")
-            self._bajar()
+            mensajes = hist[-self.MAX_BURBUJAS:]
+            if al_terminar is None:
+                for m in mensajes:
+                    self._pintar_mensaje(m)
+                if hist:
+                    self._separador("— reanudado —")
+                self._bajar()
+                return
+            # CARGA-EXPLICAR-PNX-V1 lotes cortos entre
+            # repintados: la carga Cerberus se mueve, el dock
+            # responde y el conteo es real, sin % falso.
+            estado = {"i": 0, "total": len(mensajes)}
+
+            def _lote():
+                if token != self._pintado_token or \
+                        not self.winfo_exists():
+                    return
+                fin = min(estado["i"] + 6, estado["total"])
+                while estado["i"] < fin:
+                    self._pintar_mensaje(
+                        mensajes[estado["i"]])
+                    estado["i"] += 1
+                if al_progreso is not None:
+                    try:
+                        al_progreso(estado["i"],
+                                    estado["total"])
+                    except Exception:
+                        pass
+                if estado["i"] < estado["total"]:
+                    self.after(10, _lote)
+                    return
+                if hist:
+                    self._separador("— reanudado —")
+                self._bajar()
+                al_terminar()
+
+            if al_progreso is not None:
+                try:
+                    al_progreso(0, estado["total"])
+                except Exception:
+                    pass
+            self.after(10, _lote)
 
         # ------------------------------------------------ burbujas
         def _ancho_burbuja(self):
@@ -1111,10 +1196,12 @@ if ctk is not None:
             # logo minimizado se sienta junto al input.
             self._deck_fijo = None
             self._foto_pnx_chica = None
+            # CARGA-EXPLICAR-PNX-V1 apertura por pasos tras la
+            # carga Cerberus; cerrar o abrir sincrono la anula.
+            self._pasos_token = 0
 
-        def abrir(self, ia="pnx", contexto="", expediente=None,
-                  origen="genesis", posicion=None,
-                  minimizable=False, deck_fijo=None):
+        def _preparar_apertura(self, ia, contexto, posicion,
+                               minimizable, deck_fijo):
             self.ia = ia if ia in IDENTIDADES else "pnx"
             self.contexto = contexto or ""
             # PLAN-FLOTANTE-PNX-V2 sin posicion se conserva la
@@ -1128,7 +1215,10 @@ if ctk is not None:
             if getattr(self, "_deck_fijo", None) is not deck_fijo:
                 self._ocultar_logo_fijo()
             self._deck_fijo = deck_fijo
-            if self._panel is None or not self._panel.winfo_exists():
+
+        def _panel_listo(self, mostrar=True):
+            if self._panel is None or \
+                    not self._panel.winfo_exists():
                 self._crear()
             self._restaurar_panel()
             self._colocar()
@@ -1140,11 +1230,13 @@ if ctk is not None:
                     self._btn_minimizar.lift()
                 else:
                     self._btn_minimizar.place_forget()
-            if expediente is None:
-                expediente = self._deck._expediente_para(self.ia)
-            self._deck.cambiar_ia(self.ia, expediente,
-                                  contexto=self.contexto,
-                                  origen=origen)
+            if not mostrar:
+                # CARGA-EXPLICAR-PNX-V1 se construye oculto tras
+                # la carga Cerberus y se revela ya completo.
+                self._panel.place_forget()
+
+        def _revelar_panel(self):
+            self._colocar()
             self._panel.lift()
             if self._btn_cerrar is not None:
                 tema = tema_para(self.ia)
@@ -1154,9 +1246,149 @@ if ctk is not None:
                     border_color=tema["color"],
                     text_color=tema["color"])
                 self._btn_cerrar.lift()
+            if self._btn_minimizar is not None and \
+                    self._minimizable:
+                self._btn_minimizar.lift()
             self._deck.entrada.focus_set()
 
+        def abrir(self, ia="pnx", contexto="", expediente=None,
+                  origen="genesis", posicion=None,
+                  minimizable=False, deck_fijo=None):
+            # CARGA-EXPLICAR-PNX-V1 apertura sincrona de siempre
+            # (Genesis, acuse): anula cualquier pasos en curso.
+            self._pasos_token = \
+                getattr(self, "_pasos_token", 0) + 1
+            if self._deck is not None:
+                self._deck.cancelar_pintado()
+            self._preparar_apertura(ia, contexto, posicion,
+                                    minimizable, deck_fijo)
+            self._panel_listo()
+            if expediente is None:
+                expediente = self._deck._expediente_para(self.ia)
+            self._deck.cambiar_ia(self.ia, expediente,
+                                  contexto=self.contexto,
+                                  origen=origen)
+            self._revelar_panel()
+
+        def abrir_por_pasos(self, ia="pnx", contexto="",
+                            origen="plan", posicion="izquierda",
+                            minimizable=True, deck_fijo=None,
+                            al_paso=None, al_terminar=None):
+            """CARGA-EXPLICAR-PNX-V1 apertura del flotante por
+            pasos reales tras la carga Cerberus del dashboard:
+            1 enlace/contexto, 2 Deck, 3 expediente, 4 historial
+            por lotes. Cada paso se avisa al completarse; el
+            panel se revela solo al final, ya completo. Cerrar
+            o abrir sincrono (acuse) anula los pasos pendientes
+            sin mostrar nada a medias."""
+            self._pasos_token = \
+                getattr(self, "_pasos_token", 0) + 1
+            token = self._pasos_token
+            estado = {"expediente": None}
+
+            def _vigente():
+                return token == self._pasos_token
+
+            def _avisar(paso, fase, detalle=""):
+                if al_paso is not None and _vigente():
+                    try:
+                        al_paso(paso, fase, detalle)
+                    except Exception:
+                        pass
+
+            def _fallo():
+                if _vigente() and al_terminar is not None:
+                    al_terminar(False)
+
+            def _paso4():
+                if not _vigente():
+                    return
+                _avisar(4, "actual")
+
+                def _progreso(n, total):
+                    if _vigente():
+                        _avisar(4, "progreso",
+                                "%d/%d" % (n, total))
+
+                def _listo():
+                    if not _vigente():
+                        return
+                    try:
+                        self._revelar_panel()
+                    except Exception:
+                        _fallo()
+                        return
+                    _avisar(4, "hecho")
+                    if al_terminar is not None:
+                        al_terminar(True)
+
+                try:
+                    self._deck.cambiar_ia(
+                        self.ia, estado["expediente"],
+                        contexto=self.contexto, origen=origen,
+                        al_terminar=_listo,
+                        al_progreso=_progreso)
+                except Exception:
+                    _fallo()
+
+            def _paso3():
+                if not _vigente():
+                    return
+                _avisar(3, "actual")
+                try:
+                    estado["expediente"] = \
+                        self._deck._expediente_para(self.ia)
+                except Exception:
+                    _fallo()
+                    return
+                _avisar(3, "hecho")
+                self.master.after(10, _paso4)
+
+            def _paso2():
+                if not _vigente():
+                    return
+                _avisar(2, "actual")
+                try:
+                    self._panel_listo(mostrar=False)
+                except Exception:
+                    _fallo()
+                    return
+                _avisar(2, "hecho")
+                self.master.after(10, _paso3)
+
+            def _paso1():
+                if not _vigente():
+                    return
+                _avisar(1, "actual")
+                try:
+                    self._preparar_apertura(
+                        ia, contexto, posicion, minimizable,
+                        deck_fijo)
+                    # Si estaba minimizado, el logo sale de la
+                    # fila: la carga ocupa su sitio a la
+                    # izquierda y el input recupera su ancho.
+                    self._ocultar_logo_fijo()
+                except Exception:
+                    _fallo()
+                    return
+                _avisar(1, "hecho")
+                self.master.after(10, _paso2)
+
+            # 30 ms para que la carga Cerberus se pinte antes
+            # del primer paso pesado.
+            self.master.after(30, _paso1)
+            return True
+
         def cerrar(self):
+            # CARGA-EXPLICAR-PNX-V1 cerrar anula la apertura
+            # por pasos y el pintado por lotes en curso.
+            self._pasos_token = \
+                getattr(self, "_pasos_token", 0) + 1
+            if self._deck is not None:
+                try:
+                    self._deck.cancelar_pintado()
+                except Exception:
+                    pass
             # PLAN-POR-PANTALLA-V3 cerrar retira el logo de la
             # fila del Deck fijo: el input recupera su ancho.
             self._ocultar_logo_fijo()
