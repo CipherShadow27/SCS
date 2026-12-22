@@ -17,6 +17,32 @@ coherencia: la seguridad no tiene por qué ser siempre cuadrada.
 
 Detalle completo: [Interfaz de las IA](docs/interfaz_ia.md).
 <!-- actualizacion-2026-12-21:fin -->
+
+<!-- readme-screenshots-scs:inicio -->
+## Capturas
+
+SCS en una sola ventana: Génesis, las tres IA con su Plan Guiado PrimeNodeX y Deck, y KERNEL con roles y registro de eventos. Pulsa una captura para verla en tamaño completo.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/01-genesis-alerta-tor.png"><img src="docs/screenshots/01-genesis-alerta-tor.png" alt="Génesis con CypherX en guardia y aviso de sesión Tor aislada." width="100%"></a><br><strong>Génesis — alerta Tor.</strong> Génesis con CypherX en guardia y aviso de sesión Tor aislada.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/02-primenodex-plan-guiado.png"><img src="docs/screenshots/02-primenodex-plan-guiado.png" alt="PrimeNodeX traduce un hallazgo SMART a precaución y plan guiado sin forzar al operador." width="100%"></a><br><strong>PrimeNodeX — Plan Guiado.</strong> PrimeNodeX traduce un hallazgo SMART a precaución y plan guiado sin forzar al operador.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/03-xentinelx-intrusiones.png"><img src="docs/screenshots/03-xentinelx-intrusiones.png" alt="XentinelX revisa dispositivos e intrusiones y deja el dictamen en su Deck." width="100%"></a><br><strong>XentinelX — intrusiones.</strong> XentinelX revisa dispositivos e intrusiones y deja el dictamen en su Deck.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/04-cypherx-auditoria.png"><img src="docs/screenshots/04-cypherx-auditoria.png" alt="CypherX audita persistencia y arranque; Plan Guiado PrimeNodeX confirma que no hay pasos pendientes." width="100%"></a><br><strong>CypherX — auditoría.</strong> CypherX audita persistencia y arranque; Plan Guiado PrimeNodeX confirma que no hay pasos pendientes.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/05-genesis-atajos-chat.png"><img src="docs/screenshots/05-genesis-atajos-chat.png" alt="Chat de la IA en guardia con atajos /clear, /historial, /ayuda y /cerrar." width="100%"></a><br><strong>Chat — atajos del Deck.</strong> Chat de la IA en guardia con atajos /clear, /historial, /ayuda y /cerrar.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/06-kernel-roles-permisos.png"><img src="docs/screenshots/06-kernel-roles-permisos.png" alt="KERNEL administra roles FIXER, RUNNER, VIGÍA y GHOST con permisos auditados." width="100%"></a><br><strong>KERNEL — roles y permisos.</strong> KERNEL administra roles FIXER, RUNNER, VIGÍA y GHOST con permisos auditados.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/07-kernel-registro-eventos.png"><img src="docs/screenshots/07-kernel-registro-eventos.png" alt="Registro estructurado de eventos por categoría y nivel dentro de KERNEL." width="100%"></a><br><strong>KERNEL — registro de eventos.</strong> Registro estructurado de eventos por categoría y nivel dentro de KERNEL.</td>
+<td width="50%"></td>
+</tr>
+</table>
+<!-- readme-screenshots-scs:fin -->
+
 **TrinityOX · Core System**
 *Protegiendo la manada con garras digitales.*
 
