@@ -553,6 +553,22 @@ def _texto_plano(respuesta):
 # --- Guardia Trinity v2 (fin) ---
 
 
+
+# FASE1-PNX-PROMPTS-V1: presupuesto de salida PNX por intención.
+# Respuesta corta por defecto; el detalle técnico se pide, no se impone.
+def _presupuesto_respuesta_pnx(mensaje, contexto=""):
+    texto = (mensaje or "").lower()
+    if any(p in texto for p in ("detalle técnico", "detalle tecnico",
+                                "explica a fondo", "paso a paso completo")):
+        return 800
+    if contexto or any(p in texto for p in (
+            "plan", "alerta", "error", "fallo", "falla", "disco",
+            "smart", "salud", "riesgo", "qué hago", "que hago")):
+        return 550
+    if len(texto) <= 60:
+        return 180
+    return 350
+
 # ----------------------------------------------------------------- chat
 class ChatTrinity:
     """Una conversación por IA. historial corto para no gastar tokens."""
@@ -579,7 +595,10 @@ class ChatTrinity:
         if (ia == "cpx" and not cfg["cpx_nube"]) or (not cfg["llave"] and not es_local):
             return self._local(ia, analisis, mensaje=mensaje)
 
-        mensajes = [{"role": "system", "content": PROMPTS[ia]}]
+        # FASE1-PNX-PROMPTS-V1: PNX lee prompts_modulares (fuente
+        # única); PROMPTS embebido queda de respaldo si faltan.
+        sistema = _prompt_actual(ia) if ia == "pnx" else PROMPTS[ia]
+        mensajes = [{"role": "system", "content": sistema}]
         if contexto:
             mensajes.append({"role": "system",
                              "content": "Contexto del aviso: " + limpiar_sensibles(contexto)})
@@ -592,7 +611,10 @@ class ChatTrinity:
         mensajes.append({"role": "user", "content": limpiar_sensibles(mensaje)})
 
         try:
-            respuesta = self._llamar_nube(cfg, ia, mensajes)
+            respuesta = self._llamar_nube(
+                cfg, ia, mensajes,
+                max_tokens=(_presupuesto_respuesta_pnx(mensaje, contexto)
+                            if ia == "pnx" else 1200))
         except Exception:
             return self._local(ia, analisis, sin_nube=True, mensaje=mensaje)
         if not respuesta:
@@ -614,12 +636,12 @@ class ChatTrinity:
             base += " (La nube no respondió; esto es mi respaldo local.)"
         return base
 
-    def _llamar_nube(self, cfg, ia, mensajes):
+    def _llamar_nube(self, cfg, ia, mensajes, max_tokens=1200):
         datos_peticion = {
             "model": cfg["modelo"],
             "messages": mensajes,
             "temperature": TEMPERATURAS[ia],
-            "max_tokens": 1200,
+            "max_tokens": max_tokens,
         }
         if "groq.com" in cfg["base"]:
             # gpt-oss razona antes de responder; esfuerzo bajo = respuesta

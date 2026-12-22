@@ -287,6 +287,9 @@ if ctk is not None:
                 pasos = [{"texto": p} for p in pasos]
             self.estado_plan.cargar(pasos, indice=indice)
             self._solo_texto = False
+            # PLAN-CIERRE-V1 reanudado completo = cierre, no paso 1.
+            if self.estado_plan.pasos and self.estado_plan.terminado():
+                estado = "Todo en orden: plan completado, paso a paso."
             self.lbl_estado.configure(text=estado or "Plan listo: paso a paso.",
                                       text_color=VERDE)
             self._pintar()
@@ -353,7 +356,12 @@ if ctk is not None:
                     wraplength=max(240, self._ancho - 36),
                     justify="left").pack(anchor="w", padx=10, pady=8)
                 if tipo == "orden":
-                    ctk.CTkLabel(caja, text="✓ Paso 1 · ✓ Paso 2 · ✓ Paso 3",
+                    # PLAN-CIERRE-V1 pasos reales confirmados, no 1-2-3 fijo.
+                    _hechos = " · ".join(
+                        "✓ Paso %s" % p.get("paso", i + 1)
+                        for i, p in enumerate(self.estado_plan.pasos)
+                        if i in self.estado_plan.hechos)
+                    ctk.CTkLabel(caja, text=_hechos,
                         font=ctk.CTkFont(size=11, weight="bold"),
                         text_color=VERDE).pack(anchor="w", padx=10, pady=(0, 8))
                 else:
@@ -421,16 +429,45 @@ if ctk is not None:
             except (TypeError, ValueError):
                 self.on_explicar()
 
+        def _sincronizar_estado(self):
+            # PLAN-CIERRE-V1 la etiqueta dice donde va el plan: paso
+            # en curso, precaucion o cierre todo en orden. Antes
+            # quedaba el texto de la revision ("revisa mi plan")
+            # aunque los 3 pasos ya estuvieran confirmados.
+            est = self.estado_plan
+            if est.pasos and est.terminado():
+                self.lbl_estado.configure(
+                    text="Todo en orden: plan completado, paso a paso.",
+                    text_color=VERDE)
+            elif est.pausado:
+                self.lbl_estado.configure(
+                    text="Plan en pausa: se retoma cuando tú decidas.",
+                    text_color=AMBAR)
+            elif est.actual() is not None:
+                self.lbl_estado.configure(
+                    text="Plan en curso: vas en el paso %s de %s." % (
+                        est.actual().get("paso", est.indice + 1),
+                        len(est.pasos)), text_color=VERDE)
+
         def _confirmar(self):
+            if self.estado_plan.actual() is None:
+                return
             self.estado_plan.confirmar(); self._pintar()
+            self._sincronizar_estado()
             if self.on_accion:
                 self.on_accion("paso_hecho")
 
         def _pausar(self):
             self.estado_plan.pausar(); self._pintar()
+            self._sincronizar_estado()
+            if self.on_accion:
+                self.on_accion("plan_pausado")
 
         def _retomar(self):
             self.estado_plan.retomar(); self._pintar()
+            self._sincronizar_estado()
+            if self.on_accion:
+                self.on_accion("plan_retomado")
 
     # CHAT-ADAPTATIVO-V1 Deck adaptativo: identidad de la IA activa,
     # turno horario solo ambiente, burbujas chamfer con animacion

@@ -645,6 +645,105 @@ class PrimeNodeXFrame(ctk.CTkFrame):
     def _ocultar_detalle(self):
         self._ver_detalle()
     def _accion_plan_pnx(self, accion):
+        # PLAN-CIERRE-V1 Confirmar hecho / pausa / retomar: guardar
+        # el avance y sincronizar el Deck. Antes "paso_hecho" caia
+        # en vacio y el chat seguia en el contexto del paso 1.
+        # ACUSE-CONFIRMAR-PLAN-V1 ademas, al confirmar PrimeNodeX
+        # responde en su Deck que recibio la instruccion.
+        if accion in ("paso_hecho", "plan_pausado", "plan_retomado"):
+            self._guardar_expediente()
+            panel = getattr(self, "panel_guiado", None)
+            if panel is not None and panel.checklist.terminado() \
+                    and panel.checklist.pasos:
+                self.estado.configure(
+                    text="Todo en orden: plan completado",
+                    text_color="green")
+                try:
+                    self.lbl_chip_estado.configure(
+                        text="● LISTO ✓", text_color="green")
+                except Exception:
+                    pass
+                if getattr(self, "_paso_chat", None) is not None \
+                        or accion == "paso_hecho":
+                    # Deck a contexto de cierre, sin numero de paso.
+                    self.abrir_chat_pnx()
+            elif panel is not None \
+                    and getattr(self, "_paso_chat", None) is not None:
+                # El Deck sigue al paso actual, no se queda en el
+                # paso que el operador acaba de confirmar.
+                self.abrir_chat_pnx(panel.checklist.actual())
+            elif accion == "paso_hecho" and panel is not None \
+                    and panel.checklist.pasos:
+                # Deck aun sin paso del plan: abrirlo en el paso
+                # actual para que el acuse se vea y se guarde en
+                # el expediente de ese paso, no en un hilo ajeno.
+                self.abrir_chat_pnx(panel.checklist.actual())
+            if accion == "paso_hecho" and panel is not None:
+                self._acuse_confirmar_plan_pnx(panel)
+            return
+
+    def _acuse_confirmar_plan_pnx(self, panel):
+        # ACUSE-CONFIRMAR-PLAN-V1 acuse local y determinista de
+        # PrimeNodeX en su Deck, sin Groq: confirma el paso
+        # recien hecho y nombra el siguiente o el cierre. Se
+        # escribe tras mover el Deck, asi queda visible al
+        # final y guardado en el expediente del paso siguiente
+        # (general al cerrar). Reabrir/reiniciar solo repinta
+        # el historial: no se duplica.
+        chk = panel.checklist
+        indice = getattr(chk, "indice", 0)
+        if not chk.pasos or indice < 1:
+            return
+        hecho = chk.pasos[indice - 1]
+        num = hecho.get("paso", indice) \
+            if isinstance(hecho, dict) else indice
+        siguiente = chk.actual()
+        if siguiente is None:
+            texto = ("Recibido. Paso %s confirmado. "
+                     "Todo en orden: plan completado." % num)
+            esperado = "general"
+        else:
+            num_sig = siguiente.get("paso", indice + 1) \
+                if isinstance(siguiente, dict) else indice + 1
+            titulo = ""
+            if isinstance(siguiente, dict):
+                titulo = str(siguiente.get("titulo", "")).strip()
+                titulo = titulo.rstrip(".")
+            texto = ("Recibido. Paso %s confirmado. "
+                     "Seguimos con el paso %s%s." % (
+                         num, num_sig,
+                         (": " + titulo) if titulo else ""))
+            esperado = str(num_sig)
+        deck = getattr(self, "chat_amplio", None)
+        escribir = getattr(deck, "_escribir", None)
+        if deck is None or not callable(escribir):
+            return
+        # Mismo aviso dos veces en la sesion: un solo acuse.
+        if getattr(self, "_ultimo_acuse_plan", None) == (indice, texto):
+            return
+        self._ultimo_acuse_plan = (indice, texto)
+        exp = getattr(deck, "expediente", None)
+        try:
+            if exp is not None \
+                    and str(getattr(exp, "paso", "")) == esperado:
+                hist = []
+                try:
+                    hist = exp.historial() or []
+                except Exception:
+                    hist = []
+                if hist and hist[-1].get("texto") == texto:
+                    return  # ya estaba guardado, no duplicar
+                escribir("PrimeNodeX", texto,
+                         guardar=True, autor="ia")
+            else:
+                # Sin expediente de ese paso (sin sesion): acuse
+                # visible, sin guardarlo en un hilo ajeno.
+                escribir("PrimeNodeX", texto,
+                         guardar=False, autor="ia")
+        except Exception:
+            # El avance ya quedo guardado y la etiqueta lo dice;
+            # un fallo al pintar el acuse no rompe Confirmar.
+            pass
         # Boton dentro del paso: SMART completo con su doble
         # confirmacion y permiso FIXER de ejecutar_salud.
         if accion == "smart_full":
@@ -656,6 +755,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         try:
             from core import pnx_bridge as _bus
             datos = _bus.plan_datos()
+            # PLAN-CIERRE-V1 sin esto _guardar_expediente no guardaba.
+            self._plan_actual = datos
             if datos.get("resumen"):
                 self._ocultar_detalle()
                 if getattr(self, "panel_guiado", None) is not None:
@@ -728,11 +829,25 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 except Exception: pass
     def abrir_chat_pnx(self, paso=None):
         # Deck con contexto del paso y su expediente.
+        # PLAN-CIERRE-V1 sin paso explicito: paso actual del plan, o
+        # contexto de cierre si ya se confirmaron todos. Nunca el
+        # paso 1 por inercia.
+        panel=getattr(self,"panel_guiado",None)
+        cierre=False
+        if paso is None and panel is not None and panel.checklist.pasos:
+            if panel.checklist.terminado():
+                cierre=True
+            else:
+                paso=panel.checklist.actual()
         self._paso_chat=paso
         numero=paso.get("paso","general") if isinstance(paso,dict) else "general"
         exp=self._expediente(numero)
         contexto=""
-        if isinstance(paso,dict):
+        if cierre:
+            contexto=("Plan Guiado PrimeNodeX completado: los %d pasos "
+                      "quedaron confirmados. Todo en orden; no repitas "
+                      "ningun paso ya hecho." % len(panel.checklist.pasos))
+        elif isinstance(paso,dict):
             contexto=("Paso %s: %s. %s"%(numero,paso.get("titulo",""),paso.get("texto","")))
         if self.chat_amplio is not None and exp is not None:
             self._mostrar_zona(chat=True)
@@ -869,6 +984,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                             self._ocultar_detalle()
                             if getattr(self, "panel_guiado", None) is not None:
                                 datos = _bus3.plan_datos()
+                                self._plan_actual = datos
                                 self.panel_guiado.mostrar_plan(
                                     datos["checklist"], _bus3.ultimos(),
                                     texto, datos=datos)

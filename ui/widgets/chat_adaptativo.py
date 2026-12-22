@@ -591,8 +591,10 @@ if ctk is not None:
                   origen=""):
             self.expediente = expediente
             self.origen = origen or self.origen
-            if contexto:
-                self.contexto = contexto
+            # PLAN-CIERRE-V1 contexto siempre el de esta apertura:
+            # vacio limpia el anterior (antes el Deck conservaba el
+            # paso 1 ya confirmado y PNX lo seguia respondiendo).
+            self.contexto = contexto or ""
             if titulo:
                 self.lbl.configure(text=titulo)
             else:
