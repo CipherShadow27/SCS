@@ -1335,10 +1335,31 @@ class DashboardFrame(ctk.CTkFrame):
         if chat is None:
             return False
         try:
-            chat.abrir("pnx", contexto or "", origen=origen)
+            # PLAN-FLOTANTE-PNX-V2 a la izquierda, sin tapar el
+            # Plan Guiado de la derecha, y minimizable al
+            # boton con el lobo PNX.
+            chat.abrir("pnx", contexto or "", origen=origen,
+                       posicion="izquierda", minimizable=True)
         except Exception:
             return False
         return True
+
+    def acuse_chat_pnx_plan(self, texto, contexto="",
+                            origen="plan"):
+        """PLAN-FLOTANTE-PNX-V2 acuse de Confirmar hecho desde
+        XNX/CPX en el flotante de PrimeNodeX, como en su
+        pantalla. Reabre/restaura a la izquierda con el
+        contexto del paso siguiente o del cierre y escribe el
+        acuse en su expediente; el Deck fijo no se toca."""
+        chat = getattr(self, "chat", None)
+        if chat is None or not texto:
+            return False
+        if not self.abrir_chat_pnx_plan(contexto, origen=origen):
+            return False
+        try:
+            return bool(chat.acuse(texto))
+        except Exception:
+            return False
 
     def _abrir_plan_pnx(self):
         # PNX-PLAN-VISIBLE-V1 tarjeta abre el plan, sin re-ejecutar.

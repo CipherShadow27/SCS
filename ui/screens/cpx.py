@@ -336,7 +336,8 @@ class CypherXFrame(ctk.CTkFrame):
         from ui.widgets.ia_4_secciones import IAPlanPanel, IADeckChat
         self.panel_plan=IAPlanPanel(self,nombre="CypherX",color="#ff6b60",
             on_plan=self.pedir_plan_pnx,
-            on_explicar=lambda paso=None: self._explicar_plan_pnx(paso))
+            on_explicar=lambda paso=None: self._explicar_plan_pnx(paso),
+            on_accion=lambda accion: self._accion_plan_pnx_flotante(accion))
         self.panel_plan.grid(row=2,column=2,columnspan=2,rowspan=2,sticky="nsew",padx=(6,16))
         self.boton_plan_pnx=self.panel_plan.boton_plan
         self.chat_deck=IADeckChat(self,ia="cpx",nombre="CypherX",
@@ -380,6 +381,71 @@ class CypherXFrame(ctk.CTkFrame):
         except Exception:
             self.after(700, self._panel_control_personalidad)
         self.after(100, self._revisar_cola)
+
+    def _accion_plan_pnx_flotante(self, accion):
+        # PLAN-FLOTANTE-PNX-V2 Confirmar hecho en CypherX: PrimeNodeX
+        # acusa recibo en su flotante, como en su pantalla. El
+        # Deck fijo de CypherX no se abre ni se mezcla.
+        if accion != "paso_hecho":
+            return
+        panel = getattr(self, "panel_plan", None)
+        chk = getattr(panel, "checklist", None)
+        if chk is None or not getattr(chk, "pasos", None):
+            return
+        indice = getattr(chk, "indice", 0)
+        if indice < 1:
+            return
+        hecho = chk.pasos[indice - 1]
+        num = hecho.get("paso", indice) \
+            if isinstance(hecho, dict) else indice
+        siguiente = chk.actual()
+        if siguiente is None:
+            texto = ("Recibido. Paso %s confirmado. "
+                     "Todo en orden: plan completado." % num)
+            contexto = ("Plan Guiado PrimeNodeX completado: "
+                        "todo en orden, no repitas ningun paso "
+                        "ya hecho (desde la pantalla de CypherX).")
+        else:
+            num_sig = siguiente.get("paso", indice + 1) \
+                if isinstance(siguiente, dict) else indice + 1
+            titulo = ""
+            cuerpo = ""
+            if isinstance(siguiente, dict):
+                titulo = str(siguiente.get("titulo", "")).strip()
+                cuerpo = str(siguiente.get("texto", "")).strip()
+            texto = ("Recibido. Paso %s confirmado. "
+                     "Seguimos con el paso %s%s." % (
+                         num, num_sig,
+                         (": " + titulo.rstrip(".")) if titulo else ""))
+            contexto = ("Plan Guiado PrimeNodeX · Paso %s%s. %s "
+                        "(desde la pantalla de CypherX)" % (
+                            num_sig,
+                            (": " + titulo) if titulo else "",
+                            cuerpo))
+        contexto = contexto.strip()[:800]
+        clave_acuse = (id(chk.pasos), indice, texto)
+        if getattr(self, "_ultimo_acuse_flotante", None) == clave_acuse:
+            return
+        padre = getattr(self, "master", None)
+        for _ in range(5):
+            if padre is None:
+                break
+            acuse = getattr(padre, "acuse_chat_pnx_plan", None)
+            if callable(acuse):
+                try:
+                    if acuse(texto, contexto, origen="cpx"):
+                        self._ultimo_acuse_flotante = clave_acuse
+                        return
+                except Exception:
+                    break
+            padre = getattr(padre, "master", None)
+        try:
+            self.estado.configure(
+                text="PrimeNodeX flotante no disponible; "
+                     "tu Deck no se tocó",
+                text_color="orange")
+        except Exception:
+            pass
 
     def _explicar_plan_pnx(self, paso=None):
         # PLAN-FLOTANTE-PNX-V1 Explicar en chat del Plan Guiado

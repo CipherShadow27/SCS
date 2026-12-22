@@ -1038,13 +1038,37 @@ if ctk is not None:
             self._deck = None
             self._btn_cerrar = None
             self._responder = responder
+            # PLAN-FLOTANTE-PNX-V2 Genesis a la derecha; plan
+            # desde XNX/CPX a la izquierda y minimizable.
+            self._posicion = "derecha"
+            self._minimizable = False
+            self._minimizado = False
+            self._btn_minimizar = None
+            self._btn_restaurar = None
+            self._foto_pnx = None
 
         def abrir(self, ia="pnx", contexto="", expediente=None,
-                  origen="genesis"):
+                  origen="genesis", posicion=None,
+                  minimizable=False):
             self.ia = ia if ia in IDENTIDADES else "pnx"
             self.contexto = contexto or ""
+            # PLAN-FLOTANTE-PNX-V2 sin posicion se conserva la
+            # de Genesis (derecha); el plan pide izquierda.
+            if posicion in ("izquierda", "derecha"):
+                self._posicion = posicion
+            self._minimizable = bool(minimizable)
             if self._panel is None or not self._panel.winfo_exists():
                 self._crear()
+            self._restaurar_panel()
+            self._colocar()
+            if self._btn_minimizar is not None:
+                if self._minimizable:
+                    self._btn_minimizar.place(
+                        relx=1.0, rely=0.0, x=-98, y=8,
+                        anchor="ne")
+                    self._btn_minimizar.lift()
+                else:
+                    self._btn_minimizar.place_forget()
             if expediente is None:
                 expediente = self._deck._expediente_para(self.ia)
             self._deck.cambiar_ia(self.ia, expediente,
@@ -1064,8 +1088,125 @@ if ctk is not None:
         def cerrar(self):
             if self._panel is not None and self._panel.winfo_exists():
                 self._panel.destroy()
+            if self._btn_restaurar is not None:
+                try:
+                    if self._btn_restaurar.winfo_exists():
+                        self._btn_restaurar.destroy()
+                except Exception:
+                    pass
             self._panel = None
             self._deck = None
+            self._btn_cerrar = None
+            self._btn_minimizar = None
+            self._btn_restaurar = None
+            self._minimizado = False
+
+        def _colocar(self):
+            # PLAN-FLOTANTE-PNX-V2 izquierda deja libre el Plan
+            # Guiado (derecha) en XNX/CPX; Genesis a la derecha.
+            if self._panel is None or not self._panel.winfo_exists():
+                return
+            if self._posicion == "izquierda":
+                self._panel.place(relx=0.0, rely=1.0, x=12,
+                                  y=-48, anchor="sw")
+            else:
+                self._panel.place(relx=1.0, rely=1.0, x=-12,
+                                  y=-48, anchor="se")
+
+        def minimizar(self):
+            # PLAN-FLOTANTE-PNX-V2 recoge el panel a un boton
+            # redondo con el lobo PNX; la conversacion y el
+            # expediente quedan intactos en el Deck oculto.
+            if self._panel is None or not self._panel.winfo_exists():
+                return
+            self._panel.place_forget()
+            self._minimizado = True
+            if self._btn_restaurar is None or \
+                    not self._btn_restaurar.winfo_exists():
+                self._crear_restaurar()
+            self._btn_restaurar.place(relx=0.0, rely=1.0, x=12,
+                                      y=-48, anchor="sw")
+            self._btn_restaurar.lift()
+
+        def _restaurar_panel(self):
+            if self._btn_restaurar is not None:
+                try:
+                    self._btn_restaurar.place_forget()
+                except Exception:
+                    pass
+            self._minimizado = False
+
+        def restaurar(self):
+            self._restaurar_panel()
+            self._colocar()
+            if self._panel is not None and self._panel.winfo_exists():
+                self._panel.lift()
+                if self._deck is not None:
+                    self._deck.entrada.focus_set()
+
+        def _crear_restaurar(self):
+            tema = tema_para("pnx")
+            imagen = self._logo_pnx()
+            # Marco redondo clicable con el logo centrado:
+            # CTkButton/CTkLabel con imagen se ensanchan de mas.
+            self._btn_restaurar = ctk.CTkFrame(
+                self.master, width=58, height=58,
+                corner_radius=29, fg_color=tema["fondo"],
+                border_width=2, border_color=tema["color"],
+                cursor="hand2")
+            self._btn_restaurar.pack_propagate(False)
+            etiqueta = ctk.CTkLabel(
+                self._btn_restaurar,
+                text="" if imagen is not None else "PNX",
+                image=imagen, text_color=tema["color"],
+                font=ctk.CTkFont(family="JetBrains Mono", size=13,
+                                 weight="bold"),
+                cursor="hand2")
+            etiqueta.pack(expand=True)
+            for widget in (self._btn_restaurar, etiqueta):
+                widget.bind("<Button-1>",
+                            lambda _e: self.restaurar())
+
+        def _logo_pnx(self):
+            # Lobo PNX de Cerberus/login, miniatura en memoria
+            # para no cargar la imagen completa en el Core2Quad.
+            if self._foto_pnx is not None:
+                return self._foto_pnx
+            try:
+                from pathlib import Path
+                from PIL import Image
+                bases = [Path(__file__).resolve().parents[2],
+                         Path.cwd()]
+                nombres = ("wolf_pnx.png", "pnx.png",
+                           "main_pnx.png")
+                for base in bases:
+                    for nombre in nombres:
+                        ruta = (base / "assets" / "images" /
+                                "trinityox" / "pnx" / nombre)
+                        if ruta.is_file():
+                            img = Image.open(ruta).convert("RGBA")
+                            img.thumbnail((88, 88))
+                            self._foto_pnx = ctk.CTkImage(
+                                light_image=img, dark_image=img,
+                                size=(44, 44))
+                            return self._foto_pnx
+            except Exception:
+                pass
+            return None
+
+        def acuse(self, texto):
+            # PLAN-FLOTANTE-PNX-V2 acuse de PrimeNodeX en su
+            # flotante, guardado en su expediente. Si estaba
+            # minimizado reaparece a la izquierda: se ve sin
+            # tapar el Plan Guiado de la derecha.
+            if self._panel is None or not self._panel.winfo_exists() \
+                    or self._deck is None:
+                return False
+            self.restaurar()
+            self._deck._escribir("PrimeNodeX", texto,
+                                 guardar=True, autor="ia")
+            self._panel.lift()
+            return True
 
         def _crear(self):
             tema = tema_para(self.ia)
@@ -1073,7 +1214,8 @@ if ctk is not None:
                                  fg_color="#0d0d0d", corner_radius=10,
                                  border_width=1,
                                  border_color=tema["color"])
-            # Sobre el banner inferior y el LED PWR, una ventana.
+            # Sobre el banner inferior, una ventana. La
+            # posicion final la fija _colocar() en abrir().
             panel.place(relx=1.0, rely=1.0, x=-12, y=-48, anchor="se")
             panel.pack_propagate(False)
             self._panel = panel
@@ -1095,6 +1237,16 @@ if ctk is not None:
             self._btn_cerrar.place(relx=1.0, rely=0.0,
                                    x=-8, y=8, anchor="ne")
             self._btn_cerrar.lift()
+            # PLAN-FLOTANTE-PNX-V2 minimizar solo en el plan
+            # desde XNX/CPX; abrir() lo muestra u oculta.
+            self._btn_minimizar = ctk.CTkButton(
+                panel, text="−", width=28, height=28,
+                fg_color=tema["fondo"], hover_color=tema["hover"],
+                border_width=1, border_color=tema["color"],
+                text_color=tema["color"],
+                font=ctk.CTkFont(family="JetBrains Mono", size=14,
+                                 weight="bold"),
+                command=self.minimizar)
 else:
     BurbujaTactica = None
     IndicadorDecodificacion = None
