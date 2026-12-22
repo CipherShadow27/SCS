@@ -117,6 +117,7 @@ class LoginFrame(ctk.CTkFrame):
             if ruta.is_file():
                 try:
                     img = Image.open(ruta).convert("RGBA")
+                    img.thumbnail((size[0] * 2, size[1] * 2))  # OPT-P2-V1
                     foto = ctk.CTkImage(light_image=img, dark_image=img, size=size)
                     self._imagenes.append(foto)
                     return foto

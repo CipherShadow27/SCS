@@ -93,7 +93,7 @@ try:
         def registrar(vrx,vtx):
             HIST_RX.append(vrx); HIST_RX.pop(0); HIST_TX.append(vtx); HIST_TX.pop(0)
 except Exception as e:
-    print("RED // EN VIVO no cargo:", e)
+    pass  # OPT-P2-V1 sin print a consola
     RedEnVivo = None
 
 try:
@@ -404,7 +404,7 @@ class _TrinityFrame(ctk.CTkFrame):
             if es_turno:
                 # Barra de monitoreo bajo la IA en turno.
                 ctk.CTkLabel(
-                    tarjeta, text="MONITOREO  ·  RED ACTIVA",
+                    tarjeta, text="MONITOREO  ·  CPU EN VIVO",
                     font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
                 ).pack(pady=(2, 1))
                 self._barra_monitoreo = ctk.CTkProgressBar(
@@ -486,6 +486,7 @@ class _TrinityFrame(ctk.CTkFrame):
             if ruta.is_file():
                 try:
                     img = Image.open(ruta).convert("RGBA")
+                    img.thumbnail((size * 2, size * 2))  # OPT-P2-V1
                     foto = ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
                     self._fotos[llave] = foto
                     return foto
@@ -514,7 +515,27 @@ class _TrinityFrame(ctk.CTkFrame):
             except Exception:
                 pass
 
-    def _actualizar_turno(self):
+    # OPT-P0-V1 visibilidad: oculta duerme, visible despierta.
+    def activar_opt(self):
+        if getattr(self, "_opt_activa", True):
+            self._opt_activa = True
+            return
+        self._opt_activa = True
+        self._opt_gen = getattr(self, "_opt_gen", 0) + 1
+        self._actualizar_turno()
+        if getattr(self, "_barra_monitoreo", None) is not None:
+            self._animar_monitoreo()
+        self._animar_pulso()
+
+    def desactivar_opt(self):
+        self._opt_activa = False
+        self._opt_gen = getattr(self, "_opt_gen", 0) + 1
+
+    def _actualizar_turno(self, _gen=None):
+        if _gen is not None and _gen != getattr(self, "_opt_gen", 0):
+            return
+        if not getattr(self, "_opt_activa", True):
+            return
         if not self.winfo_exists():
             return
         try:
@@ -525,21 +546,29 @@ class _TrinityFrame(ctk.CTkFrame):
                 text=f"{_datos_guardia(ia_turno)['encabezado']}  ·  {datetime.now().strftime('%H:%M:%S')}")
         except Exception:
             pass
-        self.after(1000, self._actualizar_turno)
+        self.after(1000, lambda g=getattr(self, '_opt_gen', 0): self._actualizar_turno(g))
 
-    def _animar_monitoreo(self):
+    def _animar_monitoreo(self, _gen=None):
+        if _gen is not None and _gen != getattr(self, "_opt_gen", 0):
+            return
+        if not getattr(self, "_opt_activa", True):
+            return
         if not self.winfo_exists() or self._barra_monitoreo is None:
             return
         try:
-            self._valor_monitoreo += 0.05 if self._valor_monitoreo < 0.75 else -0.05
-            self._valor_monitoreo = max(0.65, min(0.95, self._valor_monitoreo))
+            _cpu, _ram_u, _ram_t = _leer_sistema()  # OPT-P2-V1 dato real
+            self._valor_monitoreo = max(0.0, min(1.0, _cpu / 100.0))
             self._barra_monitoreo.set(self._valor_monitoreo)
         except Exception:
             pass
-        self.after(600, self._animar_monitoreo)
+        self.after(600, lambda g=getattr(self, '_opt_gen', 0): self._animar_monitoreo(g))
 
 
-    def _animar_pulso(self):
+    def _animar_pulso(self, _gen=None):
+        if _gen is not None and _gen != getattr(self, "_opt_gen", 0):
+            return
+        if not getattr(self, "_opt_activa", True):
+            return
         try:
             if hasattr(self,"canvas_pulso") and self.canvas_pulso.winfo_exists():
                 rx=HIST_RX; tx=HIST_TX
@@ -553,7 +582,7 @@ class _TrinityFrame(ctk.CTkFrame):
                         coords += [i*5.6, 68-min(math.log1p(v)/maximo,1.0)*64]
                     self.canvas_pulso.create_line(coords,fill=color,width=1)
         except Exception: pass
-        self.after(500,self._animar_pulso)
+        self.after(500, lambda g=getattr(self, '_opt_gen', 0): self._animar_pulso(g))
 
 class _SettingsFrame(ctk.CTkFrame):
     def __init__(self, master, theme=None, volver=None, **kwargs):
@@ -628,6 +657,7 @@ class DashboardFrame(ctk.CTkFrame):
                 if ruta_logo.is_file():
                     try:
                         img_logo = Image.open(ruta_logo).convert("RGBA")
+                        img_logo.thumbnail((128, 128))  # OPT-P2-V1
                         self._foto_logo = ctk.CTkImage(light_image=img_logo, dark_image=img_logo, size=(64, 64))
                         lbl_logo.configure(image=self._foto_logo, text="")
                         break
@@ -1011,10 +1041,14 @@ class DashboardFrame(ctk.CTkFrame):
         if ai_name == "extras":
             if ExtrasFrame is None or not _permiso("kernel.view"):
                 return
-            frame = ExtrasFrame(self.main_area, theme=self.theme,
-                                asistente=getattr(self, "asistente", None),
-                                volver=lambda: self.show_ai_frame(self._ultimo_ai))
-            self._mostrar(frame, ai_name)
+            # OPT-P1-V1 KERNEL cacheado: no recrear ni retener
+            # un arbol de widgets por cada entrada.
+            if "extras" not in self.ai_frames:
+                self.ai_frames["extras"] = ExtrasFrame(
+                    self.main_area, theme=self.theme,
+                    asistente=getattr(self, "asistente", None),
+                    volver=lambda: self.show_ai_frame(self._ultimo_ai))
+            self._mostrar(self.ai_frames["extras"], ai_name)
             self._actualizar_botones_sidebar(ai_name)
             return
         if ai_name == "settings":
@@ -1253,28 +1287,46 @@ class DashboardFrame(ctk.CTkFrame):
             self._red_tick=getattr(self,"_red_tick",3)+1
             if self._red_tick>=4:
                 self._red_tick=0
-                clave,color,texto=estado_tor_vpn()
-                # TRINITY-SCRIPTS-V1: dos lecturas confirman; inicial silencioso.
-                try:
-                    if getattr(self,"_detector_red",None) is None:
-                        from core.red_transiciones import DetectorRed
-                        self._detector_red=DetectorRed(confirmaciones=2,cooldown=300)
-                    _guardia={"PrimeNodeX":"pnx","XentinelX":"xnx","CypherX":"cpx"}.get(getattr(self,"_ia_turno","PrimeNodeX"),"pnx")
-                    for _ev in self._detector_red.alimentar(clave,guardia=_guardia):
-                        _sonido_evento(_ev["sonido"])  # sonido_ia respeta toggle
+                if not getattr(self, '_tor_en_curso', False):
+                    self._tor_en_curso = True
+                    def _hilo_tor():
                         try:
-                            from core import registro_eventos as _reg_red
-                            _reg_red.seguridad(_ev["evento"],"ok",f"{_ev['desde']}->{_ev['hacia']} via {_ev['ia']}")
-                        except Exception: pass
-                        if getattr(self,"asistente",None) is not None:
-                            self.asistente.avisar(_ev["tipo"],_ev["mensaje"],ia=_ev["ia"])
-                except Exception: pass
-                self._red_clave_previa=clave
-                texto={"superficie":"SUPERFICIE [VPN DESACTIVADA]","vpn":"SUPERFICIE [VPN ACTIVA]","tor":"TOR [VPN DESACTIVADA]","tor_vpn":"TOR [VPN ACTIVA]"}.get(clave,texto)
-                self.lbl_red_led.configure(text_color=color)
-                self.lbl_red_estado.configure(text=texto,text_color=color)
+                            _res = estado_tor_vpn()
+                        except Exception:
+                            _res = ('superficie', '#22ff66', 'SUPERFICIE')
+                        self._tor_en_curso = False
+                        try:
+                            self.after(0, lambda r=_res: self._aplicar_tor_vpn(*r))
+                        except Exception:
+                            pass
+                    threading.Thread(target=_hilo_tor, daemon=True).start()
         except Exception: pass
         self.after(1000,self._actualizar_red)
+
+    def _aplicar_tor_vpn(self, clave, color, texto):
+        # OPT-P0-V1 pinta el semaforo; el calculo va en hilo.
+        try:
+            # TRINITY-SCRIPTS-V1: dos lecturas confirman; inicial silencioso.
+            try:
+                if getattr(self,"_detector_red",None) is None:
+                    from core.red_transiciones import DetectorRed
+                    self._detector_red=DetectorRed(confirmaciones=2,cooldown=300)
+                _guardia={"PrimeNodeX":"pnx","XentinelX":"xnx","CypherX":"cpx"}.get(getattr(self,"_ia_turno","PrimeNodeX"),"pnx")
+                for _ev in self._detector_red.alimentar(clave,guardia=_guardia):
+                    _sonido_evento(_ev["sonido"])  # sonido_ia respeta toggle
+                    try:
+                        from core import registro_eventos as _reg_red
+                        _reg_red.seguridad(_ev["evento"],"ok",f"{_ev['desde']}->{_ev['hacia']} via {_ev['ia']}")
+                    except Exception: pass
+                    if getattr(self,"asistente",None) is not None:
+                        self.asistente.avisar(_ev["tipo"],_ev["mensaje"],ia=_ev["ia"])
+            except Exception: pass
+            self._red_clave_previa=clave
+            texto={"superficie":"SUPERFICIE [VPN DESACTIVADA]","vpn":"SUPERFICIE [VPN ACTIVA]","tor":"TOR [VPN DESACTIVADA]","tor_vpn":"TOR [VPN ACTIVA]"}.get(clave,texto)
+            self.lbl_red_led.configure(text_color=color)
+            self.lbl_red_estado.configure(text=texto,text_color=color)
+        except Exception:
+            pass
 
     def _actualizar_sistema(self):
         if not self.winfo_exists():
@@ -1339,8 +1391,14 @@ class DashboardFrame(ctk.CTkFrame):
 
     def _mostrar(self, frame, ai_name):
         if self.current_frame is not None:
+            _saliente = getattr(self.current_frame, 'desactivar_opt', None)
+            if _saliente is not None:
+                _saliente()  # OPT-P0-V1 timers duermen
             self.current_frame.grid_forget()
         self.current_frame = frame
+        _entrante = getattr(frame, 'activar_opt', None)
+        if _entrante is not None:
+            _entrante()
         if ai_name not in ("settings", "extras"):
             self._ultimo_ai = ai_name
         frame.grid(row=0, column=0, sticky="nsew")

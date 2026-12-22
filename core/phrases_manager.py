@@ -71,5 +71,5 @@ class PhraseManager:
             return frase
 
         except Exception as e:
-            print(f"DEBUG: Error in PhraseManager: {e}")
+            pass  # OPT-P2-V1 sin print DEBUG
             return "System Error: Decoding issue in phrases file."

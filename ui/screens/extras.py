@@ -17,6 +17,19 @@ from pathlib import Path
 
 import customtkinter as ctk
 
+# OPT-P0-V1 coordinador unico: un trabajo a la vez.
+try:
+    from core.coordinador_trabajos import (
+        tomar as _coord_tomar, liberar as _coord_liberar,
+        ocupado_por_otro as _coord_ocupado)
+except Exception:
+    def _coord_tomar(dueno, nombre="trabajo"):
+        return True
+    def _coord_liberar(dueno):
+        return False
+    def _coord_ocupado(dueno):
+        return False
+
 try:
     from core.sonido_ia import sonar as _sonar_evento
 except Exception:
@@ -1329,7 +1342,9 @@ class ExtrasFrame(ctk.CTkFrame):
         tarjeta = ctk.CTkFrame(cuerpo, fg_color="#0a0a0a", corner_radius=8,
                                border_width=1, border_color=BORDE)
         tarjeta.pack(fill="x", padx=12, pady=4)
-        ctk.CTkLabel(tarjeta, text=nombre,
+        _titulo = (nombre.replace('scs_', '').replace('.sh', '')
+                   .replace('_', ' ').upper())  # OPT-P2-V1
+        ctk.CTkLabel(tarjeta, text=_titulo,
                      font=ctk.CTkFont(size=12, weight="bold"),
                      text_color=MORADO if laboratorio else "white").pack(
             anchor="w", padx=10, pady=(6, 0))
@@ -1353,14 +1368,17 @@ class ExtrasFrame(ctk.CTkFrame):
         tarjeta = ctk.CTkFrame(cuerpo, fg_color="#0a0a0a", corner_radius=8,
                                border_width=1, border_color=BORDE)
         tarjeta.pack(fill="x", padx=12, pady=4)
-        ctk.CTkLabel(tarjeta, text=nombre,
+        _titulo = (nombre.replace('scs_', '').replace('.sh', '')
+                   .replace('_', ' ').upper())  # OPT-P2-V1
+        ctk.CTkLabel(tarjeta, text=_titulo,
                      font=ctk.CTkFont(family="JetBrains Mono", size=12,
                                       weight="bold"),
                      text_color=color).pack(anchor="w", padx=10, pady=(6, 0))
         ctk.CTkLabel(tarjeta, text=desc, font=ctk.CTkFont(size=11),
                      text_color="white", wraplength=680, justify="left").pack(
             anchor="w", padx=10)
-        ctk.CTkLabel(tarjeta, text=f"sudo: {sudo} · puede borrar: {borra}",
+        ctk.CTkLabel(tarjeta, text=(
+            f"{'Root con confirmación' if sudo == 'Sí' else 'Sin root'} · {borra}"),  # OPT-P2-V1
                      font=ctk.CTkFont(family="JetBrains Mono", size=10),
                      text_color=GRIS).pack(anchor="w", padx=10, pady=(0, 4))
         if nombre == "scs_usb_forge.sh":
@@ -1421,7 +1439,7 @@ class ExtrasFrame(ctk.CTkFrame):
                 command=lambda n=nombre: self._ejecutar_simple(n, [])).pack(
                 anchor="w", padx=10, pady=(0, 8))
         else:
-            ctk.CTkButton(tarjeta, text="Ejecutar — siguiente fase", width=220,
+            ctk.CTkButton(tarjeta, text="No disponible", width=220,
                           fg_color="transparent", border_width=1,
                           border_color=color, text_color=color,
                           state="disabled").pack(anchor="w", padx=10, pady=(0, 8))
@@ -1545,6 +1563,17 @@ class ExtrasFrame(ctk.CTkFrame):
                          daemon=True).start()
 
     def _hilo_proceso(self, args):
+        # OPT-P0-V1 un trabajo a la vez tambien en UTIL_DECK.
+        if not _coord_tomar(self, 'util_deck'):
+            self.after(0, lambda: self._escribir_salida(
+                '> Otra IA esta trabajando; espera a que termine.\n'))
+            return
+        try:
+            self._hilo_proceso_real(args)
+        finally:
+            _coord_liberar(self)
+
+    def _hilo_proceso_real(self, args):
         nombre_script = next((Path(a).name for a in args
                               if str(a).endswith(".sh")), "proceso")
         self._script_actual = nombre_script
@@ -1562,7 +1591,11 @@ class ExtrasFrame(ctk.CTkFrame):
                 _procesos.registrar(proc, nombre_script, "util_deck")
             self.after(0, lambda: self._estado_cancelar(True))
             for linea in proc.stdout:
-                self.after(0, lambda l=linea: self._escribir_salida(l))
+                self._opt_buffer = getattr(self, '_opt_buffer', [])
+                self._opt_buffer.append(linea)  # OPT-P1-V1 lote
+                if not getattr(self, '_opt_drenando', False):
+                    self._opt_drenando = True
+                    self.after(0, self._opt_drenar_salida)
             proc.wait()
             if _procesos:
                 _procesos.olvidar(proc)
@@ -1603,6 +1636,17 @@ class ExtrasFrame(ctk.CTkFrame):
             except Exception:
                 pass
 
+    def _opt_drenar_salida(self):
+        # OPT-P1-V1 pinta maximo 200 lineas por callback.
+        buffer = getattr(self, "_opt_buffer", [])
+        lote, self._opt_buffer = buffer[:200], buffer[200:]
+        if lote:
+            self._escribir_salida("".join(lote))
+        if self._opt_buffer:
+            self.after(50, self._opt_drenar_salida)
+        else:
+            self._opt_drenando = False
+
     def _escribir_salida(self, texto, limpiar=False):
         texto = "".join(c for c in texto if ord(c) <= 0xFFFF and ord(c) != 0xFE0F)
         caja = getattr(self, "salida_herramientas", None)
@@ -1613,6 +1657,12 @@ class ExtrasFrame(ctk.CTkFrame):
             caja.delete("0.0", "end")
         caja.insert("end", texto)
         caja.see("end")
+        try:  # OPT-P1-V1 tope de salida
+            _lineas = int(caja.index("end-1c").split(".")[0])
+            if _lineas > 2000:
+                caja.delete("1.0", f"{_lineas - 2000}.0")
+        except Exception:
+            pass
         caja.configure(state="disabled")
 
 

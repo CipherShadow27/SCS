@@ -38,6 +38,19 @@ except Exception as _err_registro:  # sin core/ en el path, o archivo ausente
 
 import customtkinter as ctk
 
+# OPT-P0-V1 coordinador unico: un trabajo a la vez.
+try:
+    from core.coordinador_trabajos import (
+        tomar as _coord_tomar, liberar as _coord_liberar,
+        ocupado_por_otro as _coord_ocupado)
+except Exception:
+    def _coord_tomar(dueno, nombre="trabajo"):
+        return True
+    def _coord_liberar(dueno):
+        return False
+    def _coord_ocupado(dueno):
+        return False
+
 try:
     from PIL import Image
 except Exception:
@@ -193,6 +206,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 if ruta_img.is_file():
                     try:
                         img_main = Image.open(ruta_img).convert("RGBA")
+                        img_main.thumbnail((128, 128))  # OPT-P2-V1
                         self._foto_main = ctk.CTkImage(light_image=img_main, dark_image=img_main, size=(64, 64))
                         lbl_img.configure(image=self._foto_main, text="")
                         break
@@ -209,7 +223,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         fila_chips = ctk.CTkFrame(encabezado, fg_color="transparent")
         fila_chips.pack(pady=(6, 2))
         ctk.CTkLabel(
-            fila_chips, text="SCRIPT: scs_pnx_analyze_system.sh · lectura",
+            fila_chips, text="MODO: Lectura",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#4dff88",
         ).pack(side="left", padx=8)
         ctk.CTkLabel(
@@ -354,16 +368,41 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.after(100, self._revisar_cola)
         self.after(700, self._panel_control_personalidad)  # CORRECCIONES-PERSONALIDAD-IA-V5
 
-    def _actualizar_reloj(self):
+    # OPT-P0-V1 visibilidad: oculta duerme, visible despierta.
+    def activar_opt(self):
+        if getattr(self, "_opt_activa", True):
+            self._opt_activa = True
+            return
+        self._opt_activa = True
+        self._opt_gen = getattr(self, "_opt_gen", 0) + 1
+        self._actualizar_reloj()
+        self._animar_pulso()
+        _sync = getattr(self, "_sincronizar_clones", None)
+        if _sync is not None:
+            _sync()
+
+    def desactivar_opt(self):
+        self._opt_activa = False
+        self._opt_gen = getattr(self, "_opt_gen", 0) + 1
+
+    def _actualizar_reloj(self, _gen=None):
+        if _gen is not None and _gen != getattr(self, "_opt_gen", 0):
+            return
+        if not getattr(self, "_opt_activa", True):
+            return
         if not self.winfo_exists():
             return
         try:
             self.lbl_reloj.configure(text=datetime.now().strftime("%H:%M:%S"))
         except Exception:
             pass
-        self.after(1000, self._actualizar_reloj)
+        self.after(1000, lambda g=getattr(self, '_opt_gen', 0): self._actualizar_reloj(g))
 
-    def _animar_pulso(self):
+    def _animar_pulso(self, _gen=None):
+        if _gen is not None and _gen != getattr(self, "_opt_gen", 0):
+            return
+        if not getattr(self, "_opt_activa", True):
+            return
         # PNX-4-SECCIONES-AJUSTE-V2 pulso = recursos reales, sin aleatorio.
         # Verde: CPU del script en turno (o del sistema en reposo).
         # Ambar: RAM del script en MiB escalada / RAM del sistema %.
@@ -403,11 +442,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 self.canvas_pulso.tag_lower(_fondo, _tid)
         except Exception:
             pass
-        self.after(500, self._animar_pulso)
+        self.after(500, lambda g=getattr(self, '_opt_gen', 0): self._animar_pulso(g))
     def ejecutar(self, modo="status"):
-        if self.ejecutando or not _permiso("modules.run"):
+        if self.ejecutando or _coord_ocupado(self) or not _permiso("modules.run"):
             return
-        self.ejecutando = True
+        self.ejecutando = _coord_tomar(self)
         if modo not in self.MODOS_LECTURA:
             modo = "status"
         self.boton.configure(state="disabled", text="Ejecutando...")
@@ -424,7 +463,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         marca ERROR y sale la tarjeta de PrimeNodeX."""
         try:
             if _scripts_fase1 is None:
-                self.cola.put(("error", "Fase 1 no configurada: falta core/scripts_fase1.py"))
+                self.cola.put(("error", "NO VALIDADO: falta un componente interno"))  # OPT-P2-V1
                 return
             scripts = _scripts_fase1("pnx")
             if not scripts:
@@ -435,8 +474,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 ruta = script.get("ruta_resuelta")
                 if ruta is None:
                     self.cola.put(("log", f"> \u2715 {nombre} no encontrado."))
-                    self.cola.put(("log", f"  Buscado en: {script.get('ruta')}"))
-                    self.cola.put(("log", "  Corrige la ruta en core/scripts_fase1.py"))
+                    self.cola.put(("log", "  Detalle registrado en el log."))
+                    self.cola.put(("log", "  Revisa el registro de chequeos antes de reintentar."))
                     self.cola.put(("error", f"Error: {nombre} no encontrado"))
                     return
                 self.cola.put(("log", f"> Ejecutando {nombre} {modo} ..."))
@@ -474,7 +513,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
     def ejecutar_salud(self, clave):
         # SALUD PNX
         permiso = "scripts.root" if clave == "smart_full" else "modules.run"
-        if self.ejecutando or not _permiso(permiso):
+        if self.ejecutando or _coord_ocupado(self) or not _permiso(permiso):
             return
         if clave == "smart_full" and not self._smart_confirmar:
             self._smart_confirmar = True
@@ -484,7 +523,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 text_color="orange")
             return
         self._smart_confirmar = False
-        self.ejecutando = True
+        self.ejecutando = _coord_tomar(self)
         self.boton.configure(state="disabled", text="Ejecutando...")
         for b in getattr(self, "botones_modo", []) + getattr(self, "botones_salud", []):
             b.configure(state="disabled")
@@ -725,7 +764,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
 
     def ejecutar_catalogo(self, clave):
         # IA-COLECTIVA-V2 un trabajo a la vez; hallazgo abre puente a PNX.
-        if self.ejecutando:
+        if self.ejecutando or _coord_ocupado(self):
             return
         try:
             from core.pnx_bridge import POR_CLAVE
@@ -738,7 +777,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if _perm=="lab.execute":
             self._escribir("\n> Laboratorio GHOST: esta herramienta pide entrada y vive en KERNEL > UTIL_DECK modo experto. No se ejecuta sin dato autorizado.\n")
             return
-        self.ejecutando=True
+        self.ejecutando = _coord_tomar(self)
         for b in getattr(self,"botones_catalogo",[]):
             try: b.configure(state="disabled")
             except Exception: pass
@@ -767,11 +806,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
 
     def _revisar_cola(self):
         try:
-            while True:
+            for _opt_n in range(200):  # OPT-P1-V1 lote
                 tipo, texto = self.cola.get_nowait()
                 if tipo in ("fin", "error", "plan_pnx", "salud_fin",
                             "salud_atencion", "salud_error"):
-                    self.ejecutando = False
+                    self.ejecutando = _coord_liberar(self)
                     for _b in getattr(self,"botones_catalogo",[]):
                         try: _b.configure(state="normal")
                         except Exception: pass
@@ -829,7 +868,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 self._escribir(f"{texto}\n")
         except queue.Empty:
             pass
-        self.after(100, self._revisar_cola)
+        self.after(10 if not self.cola.empty() else
+                   (100 if getattr(self, 'ejecutando', False) else 1000),
+                   self._revisar_cola)  # OPT-P1-V1
 
     def _buscar_asistente(self):
         """Busca el asistente subiendo por los padres (main_area -> dashboard).
@@ -859,10 +900,6 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         except Exception:
             pass
 
-    def probar_error(self):
-        """Prueba manual: simula que el script falló, para ver el aviso de PNX.
-        No toca ningún script real. Llámalo desde la consola o con un botón de prueba."""
-        self.cola.put(("error", "Error simulado: primenodex_init.py no encontrado"))
 
     def _escribir(self, texto):
         # Igual que XNX: la fuente de la terminal no trae emoji y
@@ -873,6 +910,16 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.terminal.insert("end", texto)
         self.terminal.see("end")
         self.terminal.configure(state="disabled")
+
+        # OPT-P1-V1 tope de terminal: recorte por bloques.
+        try:
+            _lineas = int(self.terminal.index("end-1c").split(".")[0])
+            if _lineas > 2000:
+                self.terminal.configure(state="normal")
+                self.terminal.delete("1.0", f"{_lineas - 2000}.0")
+                self.terminal.configure(state="disabled")
+        except Exception:
+            pass
 
     def limpiar(self):
         self.terminal.configure(state="normal")
@@ -1175,7 +1222,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                     except Exception:
                         pass
                 self._clones_acciones = clones
-                def _sincronizar_clones():
+                def _sincronizar_clones(_gen=None):
+                    if _gen is not None and _gen != getattr(self, '_opt_gen', 0):
+                        return
+                    if not getattr(self, '_opt_activa', True):
+                        return
                     if not self.winfo_exists():
                         return
                     for original_btn, clon in clones:
@@ -1188,9 +1239,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                                 clon.configure(state=estado)
                         except Exception:
                             pass
-                    self.after(400, _sincronizar_clones)
+                    self.after(1000, lambda g=getattr(self, '_opt_gen', 0): _sincronizar_clones(g))  # OPT-P1-V1
                 self._sincronizar_clones = _sincronizar_clones
-                self.after(400, _sincronizar_clones)
+                self.after(1000, lambda g=getattr(self, '_opt_gen', 0): _sincronizar_clones(g))  # OPT-P1-V1
         except Exception:
             try:
                 pie.pack(side="bottom", fill="x", pady=(3, 0))
@@ -1284,7 +1335,7 @@ def main():
     ctk.set_appearance_mode("dark")
     app = ctk.CTk()
     app.geometry("900x560")
-    app.title("PrimeNodeX - prueba")
+    app.title("PrimeNodeX · SCS")
     PrimeNodeXFrame(app).pack(fill="both", expand=True)
     app.mainloop()
 

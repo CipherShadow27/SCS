@@ -329,6 +329,7 @@ class Cerberus(ctk.CTkFrame):
             if ruta.is_file():
                 try:
                     img = Image.open(ruta).convert("RGBA")
+                    img.thumbnail((size * 2, size * 2))  # OPT-P2-V1
                     if alfa < 1.0:
                         # Fundir con el mismo fondo de la pantalla (#0a0a0a),
                         # para que el cuadrado no se note durante el fade.
