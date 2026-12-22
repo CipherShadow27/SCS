@@ -363,10 +363,21 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             except Exception:
                 self.chat_amplio=None
             self._restaurar_expediente()
+            # DIAG-PANEL-CHAT-V1 Deck con expediente e
+            # historial al entrar, como XNX/CPX: sin esto
+            # PNX arrancaba limpio y no guardaba mensajes.
+            self.abrir_chat_pnx()
         except Exception:
             self.panel_guiado=None
         self.after(100, self._revisar_cola)
-        self.after(700, self._panel_control_personalidad)  # CORRECCIONES-PERSONALIDAD-IA-V5
+        # DIAG-PANEL-CHAT-V1 panel antes de mostrar la
+        # pantalla: after(700) quedaba detras del pintado
+        # del historial (after 300) y se veia a medias
+        # varios segundos. Directo = sin destello.
+        try:
+            self._panel_control_personalidad()
+        except Exception:
+            self.after(700, self._panel_control_personalidad)
 
     # OPT-P0-V1 visibilidad: oculta duerme, visible despierta.
     def activar_opt(self):
@@ -726,7 +737,8 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if self.chat_amplio is not None and exp is not None:
             self._mostrar_zona(chat=True)
             self.chat_amplio.abrir(exp,contexto,
-                f"PrimeNodeX-Deck #{numero}")
+                f"PrimeNodeX-Deck #{numero}"
+                if isinstance(paso,dict) else "PrimeNodeX-Deck")
         elif self.chat_amplio is not None:
             self.estado.configure(text="Sin sesion: chat sin expediente",text_color="orange")
 

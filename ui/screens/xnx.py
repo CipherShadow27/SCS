@@ -291,7 +291,14 @@ class XentinelXFrame(ctk.CTkFrame):
                 command=lambda k=_e[0]: self.ejecutar_catalogo(k))
             _b.pack(fill="x",pady=2); self.botones_catalogo.append(_b)
         self.after(300, self.abrir_chat_deck)
-        self.after(700, self._panel_control_personalidad)  # CORRECCIONES-PERSONALIDAD-IA-V5
+        # DIAG-PANEL-CHAT-V1 panel antes de mostrar la
+        # pantalla: after(700) quedaba detras del pintado
+        # del historial (after 300) y se veia a medias
+        # varios segundos. Directo = sin destello.
+        try:
+            self._panel_control_personalidad()
+        except Exception:
+            self.after(700, self._panel_control_personalidad)
         self.after(100, self._revisar_cola)
 
     def abrir_chat_deck(self, contexto=""):
