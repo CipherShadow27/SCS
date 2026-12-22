@@ -47,3 +47,4 @@ documento se corrige ese mismo día.
 > Actualización 2026-12-20: **beta 0.1.0-beta**, interfaz completa y
 > validada. Siguiente paso: base de datos de roles; scripts nuevos
 > después, con permisos por rol desde su nacimiento.
+- [Interfaz de las IA](interfaz_ia.md) — pantallas PNX/XNX/CPX, plan guiado y chat adaptativo.

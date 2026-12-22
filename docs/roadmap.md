@@ -1,5 +1,21 @@
 # Roadmap — Beta SCS_App
 
+<!-- actualizacion-2026-12-21:inicio -->
+### Actualización 2026-12-21
+
+- [x] Esquema visual de las pantallas IA en cuatro zonas, validado en
+  PrimeNodeX, XentinelX y CypherX.
+- [x] Personalidad visual por IA: Plan Guiado PrimeNodeX, Deck táctico y
+  panel de control con orden fijo de acciones.
+- [x] Plan guiado completo con Automatizar / Explicar en chat /
+  Confirmar hecho y cierre de precaución sin forzar, ante posibles falsos
+  positivos.
+- [x] Chat adaptativo con identidad por pantalla activa e IA en guardia en
+  Génesis, barras de carga en cabecera y atajos `/clear`, `/historial`,
+  `/ayuda`, `/cerrar`.
+- [ ] Validar e integrar scripts uno por uno en la zona de su IA, con su
+  entrada declarada y validación antes del siguiente.
+<!-- actualizacion-2026-12-21:fin -->
 **BigShadow Labs · TrinityOX**
 Documento de alcance cerrado el 2026-12-18, tras lluvia de ideas y análisis
 de viabilidad. Sustituye a la lluvia como referencia de trabajo: lo que está

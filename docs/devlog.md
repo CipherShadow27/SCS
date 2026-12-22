@@ -1,5 +1,32 @@
 # Devlog
 
+<!-- actualizacion-2026-12-21:inicio -->
+### 2026-12-21 — La interfaz toma identidad propia
+
+Hoy SCS dejó de verse como tres pantallas repetidas. La estructura es la
+misma en PrimeNodeX, XentinelX y CypherX —terminal, plan, Deck y panel—,
+pero cada zona habla con la voz de su IA: el Plan Guiado PrimeNodeX se
+presenta como carpeta/cuaderno con su toque de rebeldía, el Deck usa placa
+táctica, telemetría, placeholders y botón de envío propios, y las acciones
+se ordenan como panel de control.
+
+El plan guiado ahora se lee completo con desplazamiento y se avanza paso a
+paso con Confirmar hecho. Si quedan pendientes, PrimeNodeX no da el
+hallazgo por hecho ni obliga a seguir: avisa con precaución, reconoce que
+algunos análisis dan falsos positivos y deja retomar cuando el operador
+decida.
+
+El chat adaptativo nació de un prototipo propio en Python con animaciones y
+cambio según la hora del día. Adaptado a SCS, la identidad la manda la
+pantalla activa y en Génesis la IA en guardia; la hora solo aporta ambiente.
+Las burbujas se muestran completas e inmediatas y la cabecera del Deck
+anima las barras de carga mientras la IA responde. Los atajos `/clear`,
+`/historial`, `/ayuda` y `/cerrar` evitan agregar botones y cuidan la
+estética.
+
+Siguiente paso: validar e integrar los scripts uno por uno, cada uno en la
+zona de su IA, sobre esta estructura ya cerrada.
+<!-- actualizacion-2026-12-21:fin -->
 Diario de trabajo de BigShadow Labs: decisiones, validaciones y correcciones.
 El changelog dice qué cambió; este diario dice por qué.
 <!-- roles-bd-2026-12-20 -->

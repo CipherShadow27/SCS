@@ -1,5 +1,22 @@
 # SCS_App — BigShadow Labs
 
+<!-- actualizacion-2026-12-21:inicio -->
+## Interfaz de las IA y chat adaptativo
+
+Las pantallas de PrimeNodeX, XentinelX y CypherX comparten una estructura de
+cuatro zonas: terminal, **Plan Guiado PrimeNodeX**, Deck de chat y panel de
+control. Cada pantalla conserva la identidad visual de su IA sin perder
+coherencia: la seguridad no tiene por qué ser siempre cuadrada.
+
+- Plan guiado por pasos, con **Automatizar**, **Explicar en chat** y
+  **Confirmar hecho** para avanzar sin repetir tareas.
+- Deck con identidad según la pantalla activa y, en Génesis, según la IA en
+  guardia.
+- Atajos de chat sin botones: `/clear`, `/historial`, `/ayuda` y `/cerrar`.
+- Acciones en orden fijo, con Historial y Limpiar terminal siempre visibles.
+
+Detalle completo: [Interfaz de las IA](docs/interfaz_ia.md).
+<!-- actualizacion-2026-12-21:fin -->
 **TrinityOX · Core System**
 *Protegiendo la manada con garras digitales.*
 

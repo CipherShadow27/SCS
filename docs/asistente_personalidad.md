@@ -1,5 +1,20 @@
 # Asistente y personalidad
 
+<!-- actualizacion-2026-12-21:inicio -->
+## Identidad visual en pantalla (2026-12-21)
+
+La personalidad de TrinityOX también se ve. PrimeNodeX firma el plan guiado
+en las tres pantallas, porque es quien da el plan de acción; XentinelX y
+CypherX detectan y dictaminan desde su zona, y su Deck responde con su
+propia voz, color y botón de envío.
+
+- PrimeNodeX: mentor rebelde, verde, `[ EJECUTAR ]`.
+- XentinelX: sentinel que lee intención, morada, `[ TRANSMITE ]`.
+- CypherX: defensa militar y fría, roja, `[ INYECTAR ]`.
+
+El turno del día cambia el ambiente —etiqueta, saludo y frases de carga—,
+nunca la identidad de la IA activa. En Génesis manda la IA en guardia.
+<!-- actualizacion-2026-12-21:fin -->
 TrinityOX no es un chatbot. Es un **asistente**: vigila en silencio, avisa
 cuando algo importa y solo conversa cuando el usuario lo pide.
 

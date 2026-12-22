@@ -1,5 +1,42 @@
 # Changelog
 
+<!-- actualizacion-2026-12-21:inicio -->
+### 2026-12-21 — Personalidad visual, plan guiado y chat adaptativo
+
+- Pantallas PNX, XNX y CPX con la misma estructura de cuatro zonas y
+  personalidad propia: terminal, Plan Guiado PrimeNodeX tipo carpeta/cuaderno,
+  Deck táctico y panel de control estilo dock.
+- Títulos oficiales XentinelX **[XNX]** y CypherX **[CPX]**.
+- Plan guiado completo con desplazamiento: ningún paso queda cortado.
+  Cada paso ofrece **Automatizar**, **Explicar en chat** y
+  **Confirmar hecho** para avanzar al siguiente.
+- Cierre del plan en voz de PrimeNodeX: todo en orden cuando los pasos se
+  completan; precaución sin dar el hallazgo por hecho ni forzar la revisión
+  cuando quedan pendientes, reconociendo posibles falsos positivos y con la
+  opción **Retomar cuando yo decida**.
+- Panel de control con orden fijo: Inicializar BIO-CHASSIS / NEURAL-NET / ECM,
+  Salud de la manada / Intrusiones / Análisis, SMART completo / Auditoría /
+  Malware. Historial y Limpiar terminal quedan juntos en una línea, siempre
+  visibles; Limpiar terminal pide confirmación. El desplazamiento mueve solo
+  la lista de scripts.
+- Pestañas Acciones / Revisiones / Root con el color de cada IA; la pestaña
+  Root sigue separada y protegida por rol.
+- Chat adaptativo desde el prototipo de chat del proyecto: burbujas con
+  esquinas cortadas, identidad según la IA activa (PrimeNodeX verde
+  `[ EJECUTAR ]`, XentinelX morada `[ TRANSMITE ]`, CypherX roja
+  `[ INYECTAR ]`) y ambiente según el turno del día, sin recolorear la
+  identidad.
+- En Génesis el chat abre desde **Preguntar** en la notificación de la IA en
+  guardia, en la misma ventana y con el expediente de esa IA; botón
+  **✕ Cerrar** visible en el panel.
+- Cabecera del Deck con barras de carga y frase de la IA mientras responde,
+  para saber que la pantalla no está pasmada; autoscroll al enviar y al
+  responder.
+- Atajos de chat sin botones para no perder estética: `/clear` (alias
+  `/limpiar`) limpia solo la vista y el expediente queda intacto,
+  `/historial` restaura la conversación, `/ayuda` lista atajos y comandos
+  delegantes, y `/cerrar` cierra el chat en Génesis.
+<!-- actualizacion-2026-12-21:fin -->
 Cambios validados en Debian real, del más reciente al más antiguo. Cada
 entrada corresponde a trabajo probado por el usuario, no a planes.
 
