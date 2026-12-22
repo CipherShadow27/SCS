@@ -1038,6 +1038,18 @@ class DashboardFrame(ctk.CTkFrame):
             }.get(ai_name, VERDE)
             self.set_hud_activo(True, color_modulo)
             self.after(2000, lambda: self.set_hud_activo(False))
+        # CARGA-CERBERUS-V1 primera entrada a una IA: overlay
+        # Cerberus de la guardia mientras se construye por
+        # pasos. Navegar a otro sector cancela la carga.
+        _carga = getattr(self, "_carga_cerberus_destino", None)
+        if _carga is not None:
+            if ai_name == _carga:
+                return  # ya cargando ese sector
+            self._cancelar_carga_cerberus()
+        if ai_name in ("pnx", "xnx", "cpx") and \
+                self._carga_cerberus_necesaria(ai_name):
+            if self._iniciar_carga_cerberus(ai_name, ejecutar):
+                return
         if ai_name == "extras":
             if ExtrasFrame is None or not _permiso("kernel.view"):
                 return
@@ -1079,6 +1091,207 @@ class DashboardFrame(ctk.CTkFrame):
             frame = self.ai_frames[ai_name]
             # Pequeña espera para que la pantalla ya se vea
             # antes de que la terminal empiece a imprimir.
+            self.after(400, lambda f=frame: self._auto_ejecutar(f))
+
+    # CARGA-CERBERUS-V1 overlay de primera entrada. El dock y el
+    # pie quedan visibles; solo el area de contenido se cubre.
+    # Pasos reales, marcados al completarse, sin % falso.
+    _CARGA_PASOS = ("Sector asegurado", "Pantalla",
+                    "Panel de control", "Historial del Deck")
+    _CARGA_NOMBRES = {"pnx": "PrimeNodeX [PNX]",
+                      "xnx": "XentinelX [XNX]",
+                      "cpx": "CypherX [CPX]"}
+    _CARGA_FRASES = {
+        "pnx": "PrimeNodeX // preparando el taller",
+        "xnx": "XentinelX // sintonizando la red",
+        "cpx": "CypherX // preparando el perimetro",
+    }
+
+    def _carga_cerberus_necesaria(self, ai_name):
+        frame = self.ai_frames.get(ai_name)
+        if frame is None:
+            return True
+        return not getattr(frame, "_carga_cerberus_completa", False)
+
+    def _cancelar_carga_cerberus(self):
+        self._carga_cerberus_token = \
+            getattr(self, "_carga_cerberus_token", 0) + 1
+        self._carga_cerberus_destino = None
+        overlay = getattr(self, "_carga_cerberus_overlay", None)
+        self._carga_cerberus_overlay = None
+        if overlay is not None:
+            try:
+                overlay.destroy()
+            except Exception:
+                pass
+
+    def _iniciar_carga_cerberus(self, ai_name, ejecutar=False):
+        clases = {"pnx": PrimeNodeXFrame, "xnx": XentinelXFrame,
+                  "cpx": CypherXFrame}
+        if clases.get(ai_name) is None:
+            return False
+        _turno, guardia, color = _turno_actual()
+        clave_guardia = {"PrimeNodeX": "pnx", "XentinelX": "xnx",
+                         "CypherX": "cpx"}[guardia]
+        self._carga_cerberus_token = \
+            getattr(self, "_carga_cerberus_token", 0) + 1
+        token = self._carga_cerberus_token
+        self._carga_cerberus_destino = ai_name
+        self._carga_cerberus_color = color
+
+        overlay = ctk.CTkFrame(
+            self.main_area, fg_color="#050505", corner_radius=0,
+            border_width=1, border_color=color)
+        overlay.grid(row=0, column=0, sticky="nsew")
+        overlay.lift()
+        self._carga_cerberus_overlay = overlay
+        centro = ctk.CTkFrame(overlay, fg_color="transparent")
+        centro.place(relx=0.5, rely=0.5, anchor="center")
+
+        # Lobo de Cerberus de la IA en guardia: su sitio es la
+        # carga. Si la imagen falta, el overlay sigue sin ella.
+        self._carga_cerberus_foto = None
+        if Image is not None:
+            for base in (Path(__file__).resolve().parents[2],
+                         Path.cwd()):
+                ruta = (base / "assets/images/trinityox"
+                        / clave_guardia
+                        / ("wolf_%s.png" % clave_guardia))
+                if ruta.is_file():
+                    try:
+                        img = Image.open(ruta).convert("RGBA")
+                        img.thumbnail((360, 360))
+                        self._carga_cerberus_foto = ctk.CTkImage(
+                            light_image=img, dark_image=img,
+                            size=(180, 180))
+                    except Exception:
+                        self._carga_cerberus_foto = None
+                    break
+        if self._carga_cerberus_foto is not None:
+            ctk.CTkLabel(
+                centro, text="", image=self._carga_cerberus_foto,
+            ).pack(pady=(0, 6))
+        ctk.CTkLabel(
+            centro, text="CERBERUS // %s EN GUARDIA" % guardia.upper(),
+            font=ctk.CTkFont(family="JetBrains Mono", size=11,
+                             weight="bold"),
+            text_color=color).pack()
+        ctk.CTkLabel(
+            centro, text=self._CARGA_FRASES[ai_name],
+            font=ctk.CTkFont(family="JetBrains Mono", size=13,
+                             weight="bold"),
+            text_color="#e8e8e8").pack(pady=(4, 2))
+        ctk.CTkLabel(
+            centro,
+            text="Sector %s · acceso controlado"
+                 % self._CARGA_NOMBRES[ai_name],
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color=GRIS).pack(pady=(0, 14))
+        self._carga_cerberus_segmentos = ctk.CTkLabel(
+            centro, text="[ \u25b1\u25b1\u25b1\u25b1 ]",
+            font=ctk.CTkFont(family="JetBrains Mono", size=14,
+                             weight="bold"),
+            text_color=color)
+        self._carga_cerberus_segmentos.pack(pady=(0, 10))
+        self._carga_cerberus_etiquetas = []
+        for paso in self._CARGA_PASOS:
+            etiqueta = ctk.CTkLabel(
+                centro, text="\u25cb  " + paso, width=240,
+                anchor="w",
+                font=ctk.CTkFont(family="JetBrains Mono", size=11),
+                text_color="#666666")
+            etiqueta.pack(pady=1)
+            self._carga_cerberus_etiquetas.append(etiqueta)
+        self._actualizar_botones_sidebar(ai_name)
+        # 30 ms para que el overlay se pinte antes del primer
+        # paso pesado; despues, un paso por after().
+        self.after(30, lambda: self._carga_cerberus_paso(
+            token, ai_name, ejecutar, 0))
+        return True
+
+    def _carga_cerberus_marcar(self, completados, actual=None):
+        try:
+            segmentos = "".join(
+                "\u25b0" if i < completados else "\u25b1"
+                for i in range(len(self._CARGA_PASOS)))
+            self._carga_cerberus_segmentos.configure(
+                text="[ %s ]" % segmentos)
+            for i, etiqueta in enumerate(
+                    self._carga_cerberus_etiquetas):
+                if i < completados:
+                    etiqueta.configure(
+                        text="\u25cf  " + self._CARGA_PASOS[i],
+                        text_color=self._carga_cerberus_color)
+                elif i == actual:
+                    etiqueta.configure(
+                        text="\u25b8  " + self._CARGA_PASOS[i],
+                        text_color="#e8e8e8")
+                else:
+                    etiqueta.configure(
+                        text="\u25cb  " + self._CARGA_PASOS[i],
+                        text_color="#666666")
+        except Exception:
+            pass
+
+    def _carga_cerberus_paso(self, token, ai_name, ejecutar, paso):
+        if token != getattr(self, "_carga_cerberus_token", None):
+            return  # cancelada: el operador navego a otro sector
+        if paso >= len(self._CARGA_PASOS):
+            self._carga_cerberus_terminar(token, ai_name, ejecutar)
+            return
+        self._carga_cerberus_marcar(paso, actual=paso)
+        self.update_idletasks()
+        try:
+            if paso == 1 and ai_name not in self.ai_frames:
+                clases = {"pnx": PrimeNodeXFrame,
+                          "xnx": XentinelXFrame,
+                          "cpx": CypherXFrame}
+                self.ai_frames[ai_name] = clases[ai_name](
+                    self.main_area, theme=self.theme,
+                    show_frame_callback=self.show_frame_callback,
+                    asistente=getattr(self, "asistente", None))
+            elif paso == 2:
+                panel = getattr(self.ai_frames[ai_name],
+                                "_panel_control_personalidad", None)
+                if panel is not None:
+                    panel()  # idempotente si ya se aplico
+            elif paso == 3:
+                frame = self.ai_frames[ai_name]
+                deck = (getattr(frame, "chat_amplio", None)
+                        or getattr(frame, "chat_deck", None))
+                ya_abierto = (
+                    deck is not None
+                    and getattr(deck, "expediente", None) is not None)
+                if not ya_abierto:
+                    abrir = (getattr(frame, "abrir_chat_pnx", None)
+                             or getattr(frame, "abrir_chat_deck",
+                                        None))
+                    if abrir is not None:
+                        abrir()
+                # El after(300) de XNX/CPX ya no repinta: el
+                # historial quedo pintado bajo el overlay.
+                frame._deck_carga_cerberus = True
+        except Exception:
+            self._cancelar_carga_cerberus()
+            raise
+        self._carga_cerberus_marcar(paso + 1)
+        self.after(10, lambda: self._carga_cerberus_paso(
+            token, ai_name, ejecutar, paso + 1))
+
+    def _carga_cerberus_terminar(self, token, ai_name, ejecutar):
+        if token != getattr(self, "_carga_cerberus_token", None):
+            return
+        frame = self.ai_frames[ai_name]
+        frame._carga_cerberus_completa = True
+        self._carga_cerberus_destino = None
+        self._mostrar(frame, ai_name)
+        self._actualizar_botones_sidebar(ai_name)
+        self._guardia_avisada = False
+        overlay = getattr(self, "_carga_cerberus_overlay", None)
+        self._carga_cerberus_overlay = None
+        if overlay is not None:
+            overlay.destroy()
+        if ejecutar:
             self.after(400, lambda f=frame: self._auto_ejecutar(f))
 
     def _auto_ejecutar(self, frame):

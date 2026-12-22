@@ -290,7 +290,11 @@ class XentinelXFrame(ctk.CTkFrame):
                 state="normal" if _ok else "disabled",
                 command=lambda k=_e[0]: self.ejecutar_catalogo(k))
             _b.pack(fill="x",pady=2); self.botones_catalogo.append(_b)
-        self.after(300, self.abrir_chat_deck)
+        # CARGA-CERBERUS-V1 si el overlay ya pinto el
+        # historial, no repintar al mostrar la pantalla.
+        self.after(300, lambda: None if getattr(
+            self, "_deck_carga_cerberus", False)
+            else self.abrir_chat_deck())
         # DIAG-PANEL-CHAT-V1 panel antes de mostrar la
         # pantalla: after(700) quedaba detras del pintado
         # del historial (after 300) y se veia a medias
