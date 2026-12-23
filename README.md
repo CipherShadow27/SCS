@@ -50,7 +50,7 @@ SCS en una sola ventana: Génesis, las tres IA con su Plan Guiado PrimeNodeX y D
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/01-genesis-alerta-tor.png"><img src="docs/screenshots/01-genesis-alerta-tor.png" alt="Génesis con CypherX en guardia y aviso de sesión Tor aislada." width="100%"></a><br><strong>Génesis — alerta Tor.</strong> Génesis con CypherX en guardia y aviso de sesión Tor aislada.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/01-genesis-alerta-tor.png"><img src="docs/screenshots/01-genesis-alerta-tor.png" alt="Génesis con CypherX en guardia y aviso de sesión Tor aislada." width="100%"></a><br><strong>Génesis — alerta Tor.</strong> Génesis con PrimeNodeX en guardia y aviso de sesión Tor aislada.</td>
 <td width="50%" valign="top"><a href="docs/screenshots/02-primenodex-plan-guiado.png"><img src="docs/screenshots/02-primenodex-plan-guiado.png" alt="PrimeNodeX traduce un hallazgo SMART a precaución y plan guiado sin forzar al operador." width="100%"></a><br><strong>PrimeNodeX — Plan Guiado.</strong> PrimeNodeX traduce un hallazgo SMART a precaución y plan guiado sin forzar al operador.</td>
 </tr>
 <tr>
