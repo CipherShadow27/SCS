@@ -689,7 +689,7 @@ AYUDA = {
            "XentinelX, /malware a CypherX. Root nunca por chat.",
     "xnx": "Comandos XentinelX: /engaño <mensaje> analiza en local sin "
            "abrir enlaces · /comando <comando> lo audita sin ejecutarlo · "
-           "/metadatos <ruta> revisa exposición sin mostrar valores · "
+           "/metadatos <ruta> revisa · /metadatos limpiar <ruta> copia limpia con confirmación · "
            "/revisar · /apelar <motivo> · /ayuda. "
            "Atajos: /clear /historial /ampliar /reducir. Root nunca por chat.",
     "cpx": "Comandos: /estado /malware /persistencia /ayuda. Root "

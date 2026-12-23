@@ -989,7 +989,7 @@ if ctk is not None:
                 return base + (
                     "/engaño <mensaje> analiza en local · "
                     "/comando <comando> lo audita sin ejecutarlo · "
-                    "/metadatos <ruta> revisa exposición · "
+                    "/metadatos <ruta> revisa · /metadatos limpiar <ruta> copia limpia · "
                     "/revisar · /apelar <motivo>.")
             if self.ia == "cpx":
                 return base + (
@@ -1315,7 +1315,7 @@ if ctk is not None:
                     "Génesis. "
                     + ("/engaño <mensaje> analiza en local · "
                        "/comando <comando> lo audita sin ejecutarlo · "
-                       "/metadatos <ruta> revisa exposición · "
+                       "/metadatos <ruta> revisa · /metadatos limpiar <ruta> copia limpia · "
                        "/revisar · /apelar <motivo>. "
                        if self.ia == "xnx" else
                        "Comandos delegantes: /engaño "

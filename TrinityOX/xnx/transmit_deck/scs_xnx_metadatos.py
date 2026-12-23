@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -129,17 +131,119 @@ def guardar_metadatos_redactado(analisis: dict, root=None) -> bool:
         return False
 
 
+def _base_logs(root=None) -> Path:
+    base = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+    carpeta = base / "logs"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    return carpeta
+
+
+def _pendiente_path(root=None) -> Path:
+    return _base_logs(root) / "metadatos_pendiente.json"
+
+
+def _preparar_limpieza(ruta_texto: str, root=None) -> dict:
+    # LIMPIAR-METADATOS-V1: primer paso, no toca el archivo.
+    ruta = Path(str(ruta_texto or "").strip().strip('"').strip("'")).expanduser()
+    if not ruta.is_file():
+        return {"respuesta": "NO VALIDADO: no encontré ese archivo local; no se tocó nada.",
+                "delega": "xnx"}
+    if not _ruta_exiftool():
+        return {"respuesta": "NO INSTALADO: falta exiftool; no instalé nada ni toqué el archivo.",
+                "delega": "xnx"}
+    codigo = secrets.token_hex(3).upper()
+    pendiente = _pendiente_path(root)
+    datos = {"codigo": codigo, "ruta": str(ruta), "expira": time.time() + 300}
+    fd = os.open(pendiente, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, json.dumps(datos).encode("utf-8"))
+    finally:
+        os.close(fd)
+    os.chmod(pendiente, 0o600)
+    return {
+        "respuesta": (
+            "Confirmación pendiente: crearé una copia nueva junto al original "
+            "con sufijo _sin_metadatos y le quitaré los metadatos. El original "
+            f"no se toca. Para confirmar escribe /metadatos confirmar {codigo} "
+            "en menos de 5 minutos."
+        ),
+        "delega": "xnx",
+    }
+
+
+def _confirmar_limpieza(codigo: str, root=None) -> dict:
+    # LIMPIAR-METADATOS-V1: segundo paso, copia nueva y verificación.
+    pendiente = _pendiente_path(root)
+    try:
+        datos = json.loads(pendiente.read_text(encoding="utf-8"))
+    except Exception:
+        return {"respuesta": "NO VALIDADO: no hay limpieza pendiente; empieza con /metadatos limpiar <ruta>.",
+                "delega": "xnx"}
+    if time.time() > float(datos.get("expira", 0)):
+        pendiente.unlink(missing_ok=True)
+        return {"respuesta": "NO VALIDADO: la confirmación venció; empieza otra vez con /metadatos limpiar <ruta>.",
+                "delega": "xnx"}
+    if str(codigo or "").strip().upper() != str(datos.get("codigo", "")):
+        return {"respuesta": "NO VALIDADO: código incorrecto; no se tocó nada.",
+                "delega": "xnx"}
+    pendiente.unlink(missing_ok=True)
+    original = Path(str(datos.get("ruta", "")))
+    exiftool = _ruta_exiftool()
+    if not original.is_file() or not exiftool:
+        return {"respuesta": "NO VALIDADO: el archivo o exiftool ya no están disponibles; no se tocó nada.",
+                "delega": "xnx"}
+    destino = original.with_name(original.stem + "_sin_metadatos" + original.suffix)
+    contador = 1
+    while destino.exists():
+        destino = original.with_name(
+            f"{original.stem}_sin_metadatos_{contador}{original.suffix}")
+        contador += 1
+    try:
+        shutil.copy2(original, destino)
+        proceso = subprocess.run(
+            [exiftool, "-all=", "-overwrite_original", "--", str(destino)],
+            capture_output=True, text=True, timeout=20, check=False,
+        )
+        if proceso.returncode != 0:
+            destino.unlink(missing_ok=True)
+            return {"respuesta": "NO VALIDADO: exiftool no pudo limpiar la copia; la retiré y el original quedó intacto.",
+                    "delega": "xnx"}
+    except Exception:
+        destino.unlink(missing_ok=True)
+        return {"respuesta": "NO VALIDADO: no pude crear la copia limpia; el original quedó intacto.",
+                "delega": "xnx"}
+    verificacion = analizar_metadatos(str(destino))
+    guardar_metadatos_redactado(verificacion, root=root)
+    if verificacion.get("error"):
+        return {"respuesta": "Copia creada junto al original con sufijo _sin_metadatos, pero NO VALIDADO: no pude verificarla después.",
+                "delega": "xnx", "analisis": verificacion}
+    if verificacion["categorias"]:
+        detalle = ", ".join(
+            f"{categoria} ({conteo})"
+            for categoria, conteo in verificacion["categorias"].items())
+        return {"respuesta": f"Copia creada junto al original con sufijo _sin_metadatos. Verificación: aún quedan categorías ({detalle}); revisa antes de compartir.",
+                "delega": "xnx", "analisis": verificacion}
+    return {"respuesta": "Copia limpia creada junto al original con sufijo _sin_metadatos. Verificación: sin categorías sensibles conocidas. El original quedó intacto.",
+            "delega": "xnx", "analisis": verificacion}
+
+
 def responder_metadatos(ruta_texto: str, ia: str = "xnx", root=None) -> dict:
     """Respuesta de /metadatos para el puente de comandos de SCS."""
     contenido = str(ruta_texto or "").strip()
     if not contenido:
         return {
             "respuesta": (
-                "Escribe la ruta después de /metadatos. Reviso solo categorías "
-                "sensibles en local; no muestro valores ni modifico el archivo."
+                "Escribe la ruta después de /metadatos para revisar, o "
+                "/metadatos limpiar <ruta> para preparar una copia limpia "
+                "con confirmación. No muestro valores."
             ),
             "delega": "xnx",
         }
+    partes = contenido.split(None, 1)
+    if partes[0].lower() == "limpiar":
+        return _preparar_limpieza(partes[1] if len(partes) > 1 else "", root=root)
+    if partes[0].lower() == "confirmar":
+        return _confirmar_limpieza(partes[1] if len(partes) > 1 else "", root=root)
     analisis = analizar_metadatos(contenido)
     if analisis.get("error") == "archivo_no_encontrado":
         respuesta = "NO VALIDADO: no encontré ese archivo local. Revisa la ruta y vuelve a intentarlo."
