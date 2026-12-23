@@ -47,6 +47,94 @@ def consolidar(eventos: list) -> dict:
             "clave": clave
         })
 
+        # ANALYZE-PNX-V1 resumen del chasis con evidencia
+        # estructurada: un paso por codigo relevante, con
+        # precaucion de falso positivo (oneshot fallido, RAM
+        # momentanea). Sin duplicar APT/discos/SMART: esos
+        # pasos ya llegan de higiene/Salud/SMART completo.
+        if clave == "pnx_tostadora" and estado in (
+                "atencion", "error", "no_validado") and (
+                ev.get("evidencia_estructurada")
+                or ev.get("resultado_estado")):
+            if estado == "no_validado":
+                tiene_no_validado = True
+                penalizacion += 5
+            else:
+                tiene_atencion = True
+                penalizacion += 20
+            _titulos_analyze = {
+                "analyze.failed_services":
+                    "Revisar servicios fallidos",
+                "analyze.ram_pressure":
+                    "Revisar presión de RAM",
+            }
+            _relevante = [
+                e for e in (ev.get("evidencia_estructurada") or [])
+                if isinstance(e, dict) and (
+                    e.get("severity") in ("medium", "high")
+                    or str(e.get("code", "")).endswith(
+                        "_unavailable"))]
+            if not _relevante:
+                _relevante = [{"code": "", "summary": "",
+                               "detail": ""}]
+            for _e in _relevante:
+                _codigo = str(_e.get("code") or "")
+                if estado == "no_validado" or _codigo.endswith(
+                        "_unavailable"):
+                    _titulo = "Completar validación del chasis"
+                    _texto = (
+                        "No es un fallo confirmado: faltan "
+                        "datos para cerrar el resumen del "
+                        "equipo. Repite Inicializar BIO-CHASSIS "
+                        "cuando el sistema responda y confirma "
+                        "hecho solo tras verificarlo; si no es "
+                        "el momento, deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                elif _codigo == "analyze.ram_pressure":
+                    _titulo = _titulos_analyze[_codigo]
+                    _texto = (
+                        "Precaución: puede ser presión "
+                        "momentánea de un proceso pesado, no "
+                        "una falla. Revisa qué consume la RAM "
+                        "antes de cerrar o matar nada a "
+                        "ciegas. Confirma hecho solo tras "
+                        "verificar, o deja pendientes y "
+                        "retómalo cuando tú decidas.")
+                else:
+                    _titulo = _titulos_analyze.get(
+                        _codigo, "Revisar hallazgo del chasis")
+                    _texto = (
+                        "Precaución: puede ser un falso "
+                        "positivo; un servicio marcado fallido "
+                        "(por ejemplo uno de una sola corrida) "
+                        "se verifica antes de tocar nada. "
+                        "Revisa su estado y su función, no lo "
+                        "reinicies ni lo desactives a ciegas. "
+                        "Confirma hecho solo tras verificar, o "
+                        "deja pendientes y retómalo cuando tú "
+                        "decidas.")
+                _evidencia = [
+                    ("%s — %s" % (_e.get("summary") or "",
+                                  _e.get("detail") or "")
+                     ).strip(" —")] if (_e.get("summary")
+                                        or _e.get("detail")) else \
+                    [h.replace("[!!]", "").replace("[..]", "")
+                     .strip() for h in hallazgos]
+                checklist.append({
+                    "paso": paso_num,
+                    "titulo": _titulo,
+                    "texto": _texto,
+                    "evidencia": _evidencia,
+                    "accion_ui": None,
+                    "pide_resultado": True,
+                    "ia": ev.get("ia"),
+                    "clave": clave,
+                    "codigo_evidencia": _codigo or None,
+                    "precaucion_falso_positivo": True,
+                })
+                paso_num += 1
+            continue
+
         # HYGIENE-PNX-V1 higiene con evidencia estructurada: un
         # paso por codigo relevante, con precaucion de falso
         # positivo (la cache de APT puede ir atrasada). Las

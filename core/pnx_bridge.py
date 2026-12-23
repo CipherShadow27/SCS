@@ -321,6 +321,8 @@ def _leer_resultado_contrato(base, action_id):
         # Un hallazgo no es fallo confirmado: servicio lento
         # necesario o cache de APT atrasada. El plan lo dice.
         "precaucion_falso_positivo": datos["status"] == "finding",
+        # ANALYZE-PNX-V1 frescura del resultado consumido.
+        "timestamp": str(datos.get("timestamp") or "")[:40],
     }
 
 
@@ -331,6 +333,72 @@ def _leer_resultado_boot_doctor(base):
 def _leer_resultado_higiene(base):
     # HYGIENE-PNX-V1 misma validacion, action_id de higiene.
     return _leer_resultado_contrato(base, "pnx.cyber_hygiene")
+
+
+def _leer_resultado_analyze(base):
+    # ANALYZE-PNX-V1 misma validacion, action_id del resumen.
+    return _leer_resultado_contrato(base, "pnx.analyze_system")
+
+
+def _base_scs():
+    # ANALYZE-PNX-V1 core/pnx_bridge.py -> raiz de SCS.
+    return Path(__file__).resolve().parent.parent
+
+
+def preparar_resultado_analyze(base=None):
+    """ANALYZE-PNX-V1 borra el resultado anterior del resumen.
+
+    El boton Inicializar BIO-CHASSIS lo llama antes de correr:
+    si esta corrida no llega a escribir, nunca se consume un
+    JSON viejo como si fuera evidencia nueva."""
+    raiz = Path(base) if base else _base_scs()
+    try:
+        (raiz / "logs" / "resultados" /
+         "pnx.analyze_system.json").unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
+def registrar_tostadora(lineas, codigo=0, base=None):
+    """ANALYZE-PNX-V1 evidencia de Inicializar al bus.
+
+    La evidencia estructurada fresca manda (estado y hallazgos
+    del JSON validado); sin JSON valido o con uno viejo, se
+    clasifica el texto como antes y no se inventa dictamen.
+    Devuelve (estado, evento)."""
+    raiz = Path(base) if base else _base_scs()
+    limpias = [redact(x) for x in (lineas or []) if x.strip()]
+    resultado = _leer_resultado_analyze(raiz)
+    fresco = False
+    if resultado is not None:
+        try:
+            ruta = raiz / "logs" / "resultados" / \
+                "pnx.analyze_system.json"
+            edad = time.time() - ruta.stat().st_mtime
+            fresco = -60 <= edad <= 900
+        except Exception:
+            fresco = False
+    if resultado is not None and fresco:
+        estado = resultado["estado_bus"]
+        hallazgos = [
+            ("%s — %s" % (e["summary"], e["detail"])).strip(" —")
+            for e in resultado["evidence"]
+            if e["severity"] in ("medium", "high")
+            or e["code"].endswith("_unavailable")][:5]
+        if estado == "ok":
+            hallazgos = []
+        elif not hallazgos and resultado["summary"]:
+            hallazgos = [resultado["summary"]]
+        ev = evento("pnx_tostadora", estado, hallazgos, codigo,
+                    resultado=resultado)
+        return estado, ev
+    estado = classify(limpias, codigo)
+    hallazgos = [x for x in limpias
+                 if "[!!]" in x or "NO VALIDADO" in x
+                 or "NO INSTALADO" in x
+                 or "SIN PERMISO" in x][:5]
+    ev = evento("pnx_tostadora", estado, hallazgos, codigo)
+    return estado, ev
 
 
 def run_one(clave, root=None, emit=None, timeout=None,
@@ -378,6 +446,8 @@ def run_one(clave, root=None, emit=None, timeout=None,
             _acciones_resultado = {
                 "pnx_arranque": "pnx.boot_doctor",
                 "pnx_higiene": "pnx.cyber_hygiene",
+                # ANALYZE-PNX-V1 resumen del chasis.
+                "pnx_tostadora": "pnx.analyze_system",
             }
             if clave in _acciones_resultado:
                 _res = base / "logs" / "resultados" / \
@@ -409,15 +479,18 @@ def run_one(clave, root=None, emit=None, timeout=None,
                      if "[!!]" in x or "NO VALIDADO" in x
                      or "NO INSTALADO" in x or "SIN PERMISO" in x][:5]
         resultado_contrato = None
-        if clave in ("pnx_arranque", "pnx_higiene") \
-                and cmd is not None:
-            # BOOT-DOCTOR-PLAN-V1 + HYGIENE-PNX-V1 la evidencia
-            # estructurada manda: estado y hallazgos salen del
-            # JSON validado, no de adivinar marcadores en la
-            # terminal. Sin JSON valido, clasificacion de siempre.
-            _lector = (_leer_resultado_boot_doctor
-                       if clave == "pnx_arranque"
-                       else _leer_resultado_higiene)
+        if clave in ("pnx_arranque", "pnx_higiene",
+                     "pnx_tostadora") and cmd is not None:
+            # BOOT-DOCTOR-PLAN-V1 + HYGIENE-PNX-V1 +
+            # ANALYZE-PNX-V1 la evidencia estructurada manda:
+            # estado y hallazgos salen del JSON validado, no de
+            # adivinar marcadores en la terminal. Sin JSON
+            # valido, clasificacion de siempre.
+            _lector = {
+                "pnx_arranque": _leer_resultado_boot_doctor,
+                "pnx_higiene": _leer_resultado_higiene,
+                "pnx_tostadora": _leer_resultado_analyze,
+            }[clave]
             resultado_contrato = _lector(base)
             if resultado_contrato is not None:
                 estado = resultado_contrato["estado_bus"]

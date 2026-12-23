@@ -481,6 +481,14 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 self.cola.put(("error", "Fase 1 sin scripts para PrimeNodeX"))
                 return
             lineas_evidencia = []  # BOOT-DOCTOR-PLAN-V2
+            # ANALYZE-PNX-V1 Inicializar BIO-CHASSIS al
+            # contrato: se borra el resultado anterior del
+            # resumen para no consumir evidencia vieja.
+            try:
+                from core import pnx_bridge as _bus_prep
+                _bus_prep.preparar_resultado_analyze()
+            except Exception:
+                pass
             for script in scripts:
                 nombre = script["nombre"]
                 ruta = script.get("ruta_resuelta")
@@ -514,17 +522,44 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                         self.cola.put(("log", texto_linea))
                     codigo = proc.wait(timeout=_TIMEOUT_SEG)
                 except subprocess.TimeoutExpired:
+                    # ANALYZE-PNX-V2 timeout = no validado (24)
+                    # del contrato: se detiene y el cierre de
+                    # abajo registra la evidencia y pinta el
+                    # plan; no es tarjeta de error sin plan.
                     proc.kill()
-                    self.cola.put(("error", f"Error: {nombre} tard\u00f3 m\u00e1s de {_TIMEOUT_SEG} s, se detuvo"))
-                    return
-                if codigo != 0:
+                    try:
+                        proc.wait(timeout=5)
+                    except Exception:
+                        pass
+                    codigo = 24
+                    texto_timeout = (
+                        "[..] NO VALIDADO: %s tardo mas de "
+                        "%s s, se detuvo" % (nombre, _TIMEOUT_SEG))
+                    lineas_evidencia.append(texto_timeout)
+                    self.cola.put(("log", texto_timeout))
+                    break
+                # ANALYZE-PNX-V2 tabla unica scs_lib: 10 es
+                # finding y 20-25 no validado; ninguno es
+                # error de ejecucion. Antes todo codigo != 0
+                # retornaba aqui con tarjeta de error y el
+                # cierre que registra evidencia y repinta el
+                # Plan Guiado nunca corria (analyze salia 0
+                # antes del contrato y por eso no se veia).
+                # El 2 heredado de atencion tampoco es error.
+                # Error real (1 y demas) conserva su tarjeta.
+                if codigo not in (0, 2, 10, 20, 21, 22, 23,
+                                  24, 25):
                     self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
                     return
             # BOOT-DOCTOR-PLAN-V2 cerrar como salud_* para que
             # el handler pinte el Plan Guiado (con "fin" el
             # plan nunca se refrescaba y quedaba vacio).
+            # ANALYZE-PNX-V1 codigo real del proceso: el
+            # contrato distingue hallazgo (10) de no validado
+            # (20-25); antes se registraba siempre 0.
             estado = self._registrar_tostadora(
-                lineas_evidencia, 0)
+                lineas_evidencia,
+                codigo if "codigo" in locals() else 0)
             if estado in ("atencion", "error"):
                 self.cola.put(
                     ("salud_atencion",
@@ -542,22 +577,16 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             self.cola.put(("error", f"Error: {error}"))
 
     def _registrar_tostadora(self, lineas, codigo):
-        # BOOT-DOCTOR-PLAN-V2 Inicializar (analyze_system) ya
-        # no corre "por fuera": su evidencia entra al bus como
+        # BOOT-DOCTOR-PLAN-V2 + ANALYZE-PNX-V1 Inicializar
+        # BIO-CHASSIS (analyze_system, resumen sin duplicar)
+        # registra su evidencia estructurada en el bus como
         # pnx_tostadora y el Plan Guiado la consume igual que
-        # la de Salud/boot_doctor. Antes el hallazgo (p. ej.
-        # clamav-freshclam-once) quedaba solo en la terminal
-        # y el plan se veia vacio.
+        # la de Salud/boot_doctor/higiene. Sin JSON valido o
+        # fresco, el bus clasifica el texto como antes.
         try:
             from core import pnx_bridge as _bus
-            limpias = [_bus.redact(x) for x in lineas if x.strip()]
-            estado = _bus.classify(limpias, codigo)
-            hallazgos = [x for x in limpias
-                         if "[!!]" in x or "NO VALIDADO" in x
-                         or "NO INSTALADO" in x
-                         or "SIN PERMISO" in x][:5]
-            ev = _bus.evento("pnx_tostadora", estado, hallazgos,
-                             codigo)
+            estado, ev = _bus.registrar_tostadora(
+                lineas, codigo)
             self._ultimo_evento_colectivo = ev
             return estado
         except Exception:
@@ -822,6 +851,21 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             "dejé en el plan. No es un fallo confirmado: "
             "verifícala cuando puedas o déjala pendiente y "
             "retómala cuando tú decidas.")
+
+    def _acuse_analyze_plan(self, datos):
+        # ANALYZE-PNX-V1 mismo acuse, resumen del chasis.
+        self._acuse_evidencia_plan(
+            datos, "pnx_tostadora", "_ultimo_acuse_analyze",
+            "Recibido. Resumen del chasis integrado al plan. "
+            "Precaución: un servicio fallido puede ser de "
+            "una sola corrida y la RAM puede ser presión "
+            "momentánea; verifica antes de tocar nada y deja "
+            "pendientes si no es el momento.",
+            "Recibido. El resumen del chasis quedó sin "
+            "validar y te lo dejé en el plan. No es un fallo "
+            "confirmado: repite Inicializar BIO-CHASSIS "
+            "cuando puedas o déjalo pendiente y retómalo "
+            "cuando tú decidas.")
 
     def _acuse_evidencia_plan(self, datos, clave_plan,
                               attr_dedupe, texto_atencion,
@@ -1139,6 +1183,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                                 self._acuse_boot_doctor_plan(datos)
                                 # HYGIENE-PNX-V1 acuse de higiene.
                                 self._acuse_higiene_plan(datos)
+                                # ANALYZE-PNX-V1 acuse del
+                                # resumen del chasis.
+                                self._acuse_analyze_plan(datos)
                         except Exception as _error_plan:
                             # BOOT-DOCTOR-PLAN-V2 sin silencio:
                             # si el plan no se pinta, se dice.
