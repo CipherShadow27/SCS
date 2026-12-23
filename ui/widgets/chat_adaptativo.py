@@ -6,6 +6,13 @@
 # CHAT-ADAPTATIVO-V5 barras de carga en cabecera al
 # responder; burbujas sin typing, como en la v3.
 # ATAJOS-CHAT-V1 /clear /ayuda /historial /cerrar sin
+# CHAT-AMPLIADO-V1 /ampliar /reducir Esc en todos
+# CHAT-AMPLIADO-V2 CTk: tamano por configure(),
+# nunca width/height en place(); rollback si falla.
+# CHAT-AMPLIADO-V3 Deck fijo con relwidth/relheight:
+# configure(width) no vence el ancho solicitado por
+# los internos en grid; sin relwidth solo se subia.
+# los chats: Deck fijo y flotantes, sin botones.
 # botones; solo vista, expediente intacto.
 """Chat adaptativo del Deck SCS, desde el prototipo de Adamska.
 
@@ -356,7 +363,7 @@ if ctk is not None:
 
         def __init__(self, master, ia="pnx", nombre=None, deck=None,
                      color=None, on_volver=None, usuario=None,
-                     on_cerrar=None, compacto=False, saludar=False,
+                     on_cerrar=None, compacto=False, on_ampliar=None, saludar=False,
                      permitir_cambio_ia=False, responder=None,
                      movimiento_reducido=None, **kw):
             super().__init__(master, fg_color="transparent", **kw)
@@ -370,6 +377,10 @@ if ctk is not None:
             self.on_cerrar = on_cerrar
             self.usuario = usuario
             self.compacto = compacto
+            self.on_ampliar = on_ampliar
+            self._ampliado = False
+            self._grid_guardado = None
+            self._reposicionando = False
             self.saludar = saludar
             self.permitir_cambio_ia = permitir_cambio_ia
             self._responder = responder
@@ -509,10 +520,287 @@ if ctk is not None:
             self.entrada.bind("<FocusOut>", self._sin_foco)
             self.entrada.bind("<Return>", self._enter)
             self.entrada.bind("<Shift-Return>", lambda e: None)
+            self.entrada.bind("<Escape>", self._escape_chat)
+            self.bind("<Escape>", self._escape_chat)
+            self.bind("<Unmap>", self._al_ocultar_chat)
             self._aplicar_identidad()
             self._poner_placeholder()
             self._after_turno = self.after(60000, self._revisar_turno)
             self.bind("<Destroy>", self._al_destruir)
+
+
+        # CHAT-AMPLIADO-V1 /ampliar /reducir Esc: el mismo
+        # widget se reposiciona con place() sobre terminal y
+        # Plan; dock y Panel//Control quedan visibles. Sin
+        # recrear historial: input, foco y scroll se conservan.
+        def _fraccion_scroll(self):
+            try:
+                lienzo = self.historial._parent_canvas
+                return lienzo.yview()[0]
+            except Exception:
+                return None
+
+        def _restaurar_scroll(self, fraccion):
+            def _aplicar():
+                try:
+                    if fraccion is not None:
+                        self.historial._parent_canvas.yview_moveto(
+                            fraccion)
+                except Exception:
+                    pass
+                try:
+                    if self.winfo_ismapped():
+                        self.entrada.focus_set()
+                except Exception:
+                    pass
+            self.after_idle(_aplicar)
+
+        # CHAT-AMPLIADO-V3 internos del Deck fijo: historial
+        # e input se estiran con el marco y las burbujas ya
+        # pintadas reenvuelven sin recrear el historial. Al
+        # reducir se restaura el wraplength original exacto.
+        def _estirar_internos(self, ancho):
+            if not hasattr(self, "_envolturas_guardadas"):
+                self._envolturas_guardadas = {}
+            for widget in (getattr(self, "historial", None),
+                           getattr(self, "entrada", None)):
+                if widget is None:
+                    continue
+                try:
+                    info = widget.grid_info()
+                    padre = widget.master
+                    padre.grid_columnconfigure(
+                        int(info.get("column", 0)), weight=1)
+                    padre.grid_rowconfigure(
+                        int(info.get("row", 0)), weight=1)
+                except Exception:
+                    pass
+            try:
+                self.grid_columnconfigure(0, weight=1)
+            except Exception:
+                pass
+            objetivo = max(240, min(ancho - 90,
+                                    int(ancho * 0.78)))
+            pila = list(self.winfo_children())
+            while pila:
+                widget = pila.pop()
+                try:
+                    pila.extend(widget.winfo_children())
+                except Exception:
+                    pass
+                try:
+                    actual = int(widget.cget("wraplength"))
+                except Exception:
+                    continue
+                if actual <= 0:
+                    continue
+                clave = id(widget)
+                if clave not in self._envolturas_guardadas:
+                    self._envolturas_guardadas[clave] = (
+                        widget, actual)
+                if objetivo > actual:
+                    try:
+                        widget.configure(wraplength=objetivo)
+                    except Exception:
+                        pass
+
+        def _restaurar_envolturas(self):
+            guardadas = getattr(
+                self, "_envolturas_guardadas", None)
+            if not guardadas:
+                return
+            for widget, actual in list(guardadas.values()):
+                try:
+                    if widget.winfo_exists():
+                        widget.configure(wraplength=actual)
+                except Exception:
+                    pass
+            guardadas.clear()
+
+        def _ampliar_chat(self):
+            if getattr(self, "_ampliado", False):
+                self._separador(
+                    "Chat ya ampliado · /reducir o Esc "
+                    "para volver")
+                return True
+            if self.compacto:
+                # Flotante Genesis/guardia o PNX en XNX/CPX:
+                # el panel decide su geometria; si no puede,
+                # aviso claro y no se fuerza.
+                ampliar = getattr(self, "on_ampliar", None)
+                try:
+                    ok = callable(ampliar) and ampliar(True)
+                except Exception:
+                    ok = False
+                if ok:
+                    self._ampliado = True
+                    self._restaurar_scroll(
+                        self._fraccion_scroll())
+                    return True
+                self._separador(
+                    "Este chat no puede ampliarse aqui · "
+                    "sigue en su tamano normal")
+                return False
+            try:
+                maestro = self.master
+                maestro.update_idletasks()
+                info = dict(self.grid_info())
+                if not info:
+                    raise ValueError("sin grid")
+                x = self.winfo_x()
+                y_deck = self.winfo_y()
+                ancho = self.winfo_width()
+                alto_deck = self.winfo_height()
+                maestro_w = max(1, maestro.winfo_width())
+                maestro_h = max(1, maestro.winfo_height())
+                caja = None
+                try:
+                    caja = maestro.grid_bbox(0, 2, 2, 2)
+                except Exception:
+                    caja = None
+                if caja and int(caja[2]) > ancho:
+                    x = int(caja[0])
+                    ancho = int(caja[2])
+                    y = int(caja[1])
+                else:
+                    try:
+                        caja = maestro.grid_bbox(
+                            column=0, row=2)
+                    except Exception:
+                        caja = None
+                    y = int(caja[1]) if caja else max(
+                        90, y_deck - 320)
+                ancho = max(ancho,
+                            min(ancho, maestro_w - x - 8))
+                alto = (y_deck + alto_deck) - y
+                if ancho < 200 or alto < 200:
+                    raise ValueError("geometria corta")
+                fraccion = self._fraccion_scroll()
+                info.pop("in", None)
+                self._grid_guardado = info
+                try:
+                    self._tamano_guardado = (
+                        self.cget("width"), self.cget("height"))
+                except Exception:
+                    self._tamano_guardado = None
+                self._reposicionando = True
+                self.grid_propagate(False)
+                self.configure(width=ancho, height=alto,
+                               fg_color="#0d0d14",
+                               border_width=1,
+                               border_color=self.color)
+                self.grid_forget()
+                self.place(x=x, y=y,
+                           relwidth=ancho / maestro_w,
+                           relheight=alto / maestro_h)
+                self.update_idletasks()
+                if self.winfo_width() < ancho * 0.85:
+                    self.place_configure(
+                        relwidth=ancho / maestro_w,
+                        relheight=alto / maestro_h)
+                    self.update_idletasks()
+                if self.winfo_width() < ancho * 0.85 or \
+                        self.winfo_height() < alto * 0.85:
+                    raise ValueError(
+                        "el Deck no alcanzo el tamano "
+                        "ampliado")
+                self._estirar_internos(ancho)
+                self.update_idletasks()
+                self.lift()
+                self._ampliado = True
+                self.after_idle(
+                    lambda: setattr(self, "_reposicionando",
+                                    False))
+                self._restaurar_scroll(fraccion)
+                return True
+            except Exception:
+                self._reposicionando = False
+                self._ampliado = False
+                self._restaurar_envolturas()
+                info = getattr(self, "_grid_guardado", None)
+                if info:
+                    try:
+                        self.place_forget()
+                    except Exception:
+                        pass
+                    try:
+                        self.grid_propagate(True)
+                        tamano = getattr(
+                            self, "_tamano_guardado", None)
+                        if tamano:
+                            self.configure(width=tamano[0],
+                                           height=tamano[1])
+                        self.configure(fg_color="transparent",
+                                       border_width=0)
+                        self.grid(**info)
+                    except Exception:
+                        pass
+                    self._grid_guardado = None
+                self._separador(
+                    "No pude ampliar el chat · sigue en "
+                    "su zona normal")
+                return False
+
+        def _reducir_chat(self):
+            if not getattr(self, "_ampliado", False):
+                return False
+            fraccion = self._fraccion_scroll()
+            if self.compacto:
+                ampliar = getattr(self, "on_ampliar", None)
+                if callable(ampliar):
+                    ampliar(False)
+                self._ampliado = False
+                self._restaurar_scroll(fraccion)
+                return True
+            info = getattr(self, "_grid_guardado", None)
+            if not info:
+                self._ampliado = False
+                return False
+            self._reposicionando = True
+            self._restaurar_envolturas()
+            try:
+                self.place_forget()
+            except Exception:
+                pass
+            try:
+                self.grid_propagate(True)
+                tamano = getattr(self, "_tamano_guardado", None)
+                if tamano:
+                    self.configure(width=tamano[0],
+                                   height=tamano[1])
+                self.configure(fg_color="transparent",
+                               border_width=0)
+            except Exception:
+                pass
+            self.grid(**info)
+            self.lift()
+            self._ampliado = False
+            self._grid_guardado = None
+            self._tamano_guardado = None
+            self.after_idle(
+                lambda: setattr(self, "_reposicionando", False))
+            self._restaurar_scroll(fraccion)
+            return True
+
+        def _escape_chat(self, _e=None):
+            if getattr(self, "_ampliado", False):
+                self._reducir_chat()
+                return "break"
+            return None
+
+        def _al_ocultar_chat(self, _e=None):
+            # Navegar a otro sector oculta la pantalla: el
+            # Deck vuelve a su zona sin dejar overlay. El
+            # reposicionado propio no cuenta como navegacion.
+            if getattr(self, "_reposicionando", False):
+                return
+            try:
+                if self.master.winfo_ismapped():
+                    return
+            except Exception:
+                pass
+            if getattr(self, "_ampliado", False):
+                self._reducir_chat()
 
         def mostrar_logo_pnx(self, imagen, comando):
             # PLAN-POR-PANTALLA-V3 PrimeNodeX minimizado vive
@@ -966,7 +1254,8 @@ if ctk is not None:
         # los comandos delegantes (/engaño /salud /plan
         # /estado /malware siguen su flujo de siempre).
         _ATAJOS_LOCALES = ("/clear", "/limpiar", "/ayuda",
-                           "/historial", "/cerrar")
+                           "/historial", "/cerrar",
+                           "/ampliar", "/reducir")
 
         def _atajo_local(self, mensaje):
             partes = mensaje.split()
@@ -982,12 +1271,21 @@ if ctk is not None:
                     self.nombre,
                     "Atajos del Deck: /clear limpia la "
                     "vista (expediente intacto) · "
-                    "/historial lo restaura · /ayuda esta "
-                    "lista · /cerrar cierra el chat en "
+                    "/historial lo restaura · /ampliar "
+                    "agranda el chat y /reducir o Esc "
+                    "lo vuelve · /ayuda esta lista · "
+                    "/cerrar cierra el chat en "
                     "Génesis. Comandos delegantes: /engaño "
                     "/salud /plan /estado /malware, según "
                     "tu rol.",
                     guardar=False, autor="ia")
+            elif comando == "/ampliar":
+                self._ampliar_chat()
+            elif comando == "/reducir":
+                if not self._reducir_chat():
+                    self._separador(
+                        "Chat en tamano normal · "
+                        "/ampliar para agrandarlo")
             elif comando == "/historial":
                 self._mostrar_historial()
             elif comando == "/cerrar":
@@ -1039,7 +1337,8 @@ if ctk is not None:
                             "Prueba /ayuda.")
                 if comando == "/ayuda":
                     return ("Atajos: /clear /historial /ayuda "
-                            "/cerrar (Génesis). Delegantes: "
+                            "/ampliar /reducir /cerrar "
+                            "(Génesis). Delegantes: "
                             "/engaño /salud /plan /estado "
                             "/malware.")
             except Exception:
@@ -1199,6 +1498,7 @@ if ctk is not None:
             # CARGA-EXPLICAR-PNX-V1 apertura por pasos tras la
             # carga Cerberus; cerrar o abrir sincrono la anula.
             self._pasos_token = 0
+            self._ampliado_panel = False
 
         def _preparar_apertura(self, ia, contexto, posicion,
                                minimizable, deck_fijo):
@@ -1379,6 +1679,26 @@ if ctk is not None:
             self.master.after(30, _paso1)
             return True
 
+
+        # CHAT-AMPLIADO-V1 el flotante crece dentro del area
+        # de contenido (62% del ancho): dock fuera del area y
+        # Panel//Control a la derecha quedan visibles. Cerrar
+        # y minimizar siguen en su sitio; minimizar reduce
+        # primero para no romper el logo PNX del Deck fijo.
+        def _ampliar_panel(self, ampliar):
+            if self._panel is None or \
+                    not self._panel.winfo_exists():
+                return False
+            self._ampliado_panel = bool(ampliar)
+            self._colocar()
+            self._panel.lift()
+            if self._btn_cerrar is not None:
+                self._btn_cerrar.lift()
+            if self._btn_minimizar is not None and \
+                    self._minimizable:
+                self._btn_minimizar.lift()
+            return True
+
         def cerrar(self):
             # CARGA-EXPLICAR-PNX-V1 cerrar anula la apertura
             # por pasos y el pintado por lotes en curso.
@@ -1407,12 +1727,31 @@ if ctk is not None:
             self._btn_minimizar = None
             self._btn_restaurar = None
             self._minimizado = False
+            self._ampliado_panel = False
 
         def _colocar(self):
             # PLAN-FLOTANTE-PNX-V2 izquierda deja libre el Plan
             # Guiado (derecha) en XNX/CPX; Genesis a la derecha.
+            # CHAT-AMPLIADO-V1 ampliado: 62% del area de
+            # contenido y casi todo el alto, mismo ancla.
             if self._panel is None or not self._panel.winfo_exists():
                 return
+            ancho, alto = 400, 500
+            if getattr(self, "_ampliado_panel", False):
+                try:
+                    self.master.update_idletasks()
+                    area_w = self.master.winfo_width()
+                    area_h = self.master.winfo_height()
+                    ancho = max(400, min(int(area_w * 0.62),
+                                         area_w - 24))
+                    alto = max(500, area_h - 96)
+                except Exception:
+                    pass
+            self._panel.configure(width=ancho, height=alto)
+            try:
+                self._panel.pack_propagate(False)
+            except Exception:
+                pass
             if self._posicion == "izquierda":
                 self._panel.place(relx=0.0, rely=1.0, x=12,
                                   y=-48, anchor="sw")
@@ -1439,6 +1778,13 @@ if ctk is not None:
             # a la derecha. Sin Deck fijo, respaldo flotante.
             if self._panel is None or not self._panel.winfo_exists():
                 return
+            if getattr(self, "_ampliado_panel", False):
+                # CHAT-AMPLIADO-V1 minimizar desde ampliado
+                # reduce primero: el logo PNX y el input
+                # del Deck fijo quedan como siempre.
+                if self._deck is not None:
+                    self._deck._reducir_chat()
+                self._ampliado_panel = False
             self._panel.place_forget()
             self._minimizado = True
             deck = getattr(self, "_deck_fijo", None)
@@ -1567,6 +1913,7 @@ if ctk is not None:
             self._deck = DeckAdaptativo(
                 panel, ia=self.ia, compacto=True, saludar=True,
                 permitir_cambio_ia=True, on_cerrar=self.cerrar,
+                on_ampliar=self._ampliar_panel,
                 responder=self._responder)
             self._deck.pack(fill="both", expand=True, padx=10, pady=8)
             # Cierre siempre visible, fijo sobre el panel: no
