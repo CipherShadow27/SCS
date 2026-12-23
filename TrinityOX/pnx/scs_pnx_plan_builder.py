@@ -47,6 +47,128 @@ def consolidar(eventos: list) -> dict:
             "clave": clave
         })
 
+        # DISK-PNX-V1 discos/SMART con evidencia estructurada:
+        # un paso por codigo relevante, con precaucion de
+        # falso positivo (sectores viejos estables, temperatura
+        # por carga, I/O de un medio removible). Automatizar
+        # SMART completo solo cuando falta la lectura con root;
+        # un hallazgo ya leido no se repite a ciegas.
+        if clave == "pnx_discos" and estado in (
+                "atencion", "error", "no_validado") and (
+                ev.get("evidencia_estructurada")
+                or ev.get("resultado_estado")):
+            if estado == "no_validado":
+                tiene_no_validado = True
+                penalizacion += 5
+            else:
+                tiene_atencion = True
+                penalizacion += 20
+            _titulos_disk = {
+                "disk.smart_health": "Respaldar disco con SMART en fallo",
+                "disk.smart_sectors": "Respaldar y vigilar sectores del disco",
+                "disk.smart_temperature": "Revisar temperatura del disco",
+                "disk.space_pressure": "Liberar espacio en partición",
+                "disk.io_errors": "Verificar errores I/O del disco",
+            }
+            _relevante = [
+                e for e in (ev.get("evidencia_estructurada") or [])
+                if isinstance(e, dict) and (
+                    e.get("severity") in ("medium", "high")
+                    or str(e.get("code", "")).endswith(
+                        "_unavailable")
+                    or str(e.get("code", "")).endswith(
+                        "_not_installed"))]
+            if not _relevante:
+                _relevante = [{"code": "", "summary": "",
+                               "detail": ""}]
+            for _e in _relevante:
+                _codigo = str(_e.get("code") or "")
+                _accion = None
+                if _codigo.endswith("_not_installed"):
+                    _titulo = "Instalar smartmontools"
+                    _texto = (
+                        "No es un fallo del disco: falta la "
+                        "herramienta para leer SMART. Instala "
+                        "smartmontools desde el repositorio "
+                        "oficial de Debian y repite SMART "
+                        "completo; confirma hecho solo tras "
+                        "verificar, o deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                elif estado == "no_validado" or _codigo.endswith(
+                        "_unavailable"):
+                    _titulo = "Completar validación SMART"
+                    _texto = (
+                        "No es un fallo confirmado: falta la "
+                        "lectura directa de SMART para cerrar el "
+                        "dictamen. Automatizar pide la contraseña "
+                        "del sistema una sola vez para todos los "
+                        "discos (solo FIXER); si no es el momento, "
+                        "deja pendientes y retómalo cuando tú "
+                        "decidas.")
+                    _accion = "smart_full"
+                elif _codigo in ("disk.smart_health",
+                                 "disk.smart_sectors"):
+                    _titulo = _titulos_disk[_codigo]
+                    _texto = (
+                        "Precaución: verifica el respaldo antes "
+                        "de tocar nada; sectores viejos y "
+                        "estables no son lo mismo que unos que "
+                        "crecen, pero un dictamen SMART en fallo "
+                        "no se ignora. Nada se formatea ni se "
+                        "borra a ciegas. Confirma hecho solo tras "
+                        "verificar el respaldo, o deja pendientes "
+                        "y retómalo cuando tú decidas.")
+                elif _codigo == "disk.smart_temperature":
+                    _titulo = _titulos_disk[_codigo]
+                    _texto = (
+                        "Precaución: puede ser carga momentánea "
+                        "o ventilación, no daño confirmado. "
+                        "Verifica la temperatura en reposo antes "
+                        "de concluir. Confirma hecho solo tras "
+                        "verificar, o deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                elif _codigo == "disk.space_pressure":
+                    _titulo = _titulos_disk[_codigo]
+                    _texto = (
+                        "Precaución: verifica qué ocupa el "
+                        "espacio antes de borrar nada a ciegas; "
+                        "temporales y caché primero, datos de la "
+                        "manada no. Confirma hecho solo tras "
+                        "verificar, o deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                else:
+                    _titulo = _titulos_disk.get(
+                        _codigo, "Revisar hallazgo de discos")
+                    _texto = (
+                        "Precaución: puede ser un falso "
+                        "positivo o un medio removible; verifica "
+                        "qué dispositivo dio el error antes de "
+                        "concluir daño y respalda lo importante. "
+                        "Confirma hecho solo tras verificar, o "
+                        "deja pendientes y retómalo cuando tú "
+                        "decidas.")
+                _evidencia = [
+                    ("%s — %s" % (_e.get("summary") or "",
+                                  _e.get("detail") or "")
+                     ).strip(" —")] if (_e.get("summary")
+                                        or _e.get("detail")) else \
+                    [h.replace("[!!]", "").replace("[..]", "")
+                     .strip() for h in hallazgos]
+                checklist.append({
+                    "paso": paso_num,
+                    "titulo": _titulo,
+                    "texto": _texto,
+                    "evidencia": _evidencia,
+                    "accion_ui": _accion,
+                    "pide_resultado": True,
+                    "ia": ev.get("ia"),
+                    "clave": clave,
+                    "codigo_evidencia": _codigo or None,
+                    "precaucion_falso_positivo": True,
+                })
+                paso_num += 1
+            continue
+
         # ANALYZE-PNX-V1 resumen del chasis con evidencia
         # estructurada: un paso por codigo relevante, con
         # precaucion de falso positivo (oneshot fallido, RAM

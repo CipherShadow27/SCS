@@ -340,6 +340,11 @@ def _leer_resultado_analyze(base):
     return _leer_resultado_contrato(base, "pnx.analyze_system")
 
 
+def _leer_resultado_disk(base):
+    # DISK-PNX-V1 misma validacion, action_id de discos.
+    return _leer_resultado_contrato(base, "pnx.disk_health")
+
+
 def _base_scs():
     # ANALYZE-PNX-V1 core/pnx_bridge.py -> raiz de SCS.
     return Path(__file__).resolve().parent.parent
@@ -401,6 +406,68 @@ def registrar_tostadora(lineas, codigo=0, base=None):
     return estado, ev
 
 
+def preparar_resultado_disk(base=None):
+    """DISK-PNX-V1 borra el resultado anterior de discos.
+
+    Salud y el boton SMART completo lo llaman antes de correr:
+    si esta corrida no llega a escribir, nunca se consume un
+    JSON viejo como si fuera evidencia nueva. Tambien crea la
+    carpeta como operador, para que el proceso elevado no la
+    deje de root."""
+    raiz = Path(base) if base else _base_scs()
+    try:
+        destino = (raiz / "logs" / "resultados" /
+                   "pnx.disk_health.json")
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
+def registrar_discos(lineas, codigo=0, base=None):
+    """DISK-PNX-V1 evidencia de discos/SMART al bus.
+
+    La evidencia estructurada fresca manda (estado y hallazgos
+    del JSON validado, tambien cuando lo escribio el proceso
+    elevado y lo entrego al operador); sin JSON valido o con
+    uno viejo, se clasifica el texto como antes y no se
+    inventa dictamen. Devuelve (estado, evento)."""
+    raiz = Path(base) if base else _base_scs()
+    limpias = [redact(x) for x in (lineas or []) if x.strip()]
+    resultado = _leer_resultado_disk(raiz)
+    fresco = False
+    if resultado is not None:
+        try:
+            ruta = raiz / "logs" / "resultados" / \
+                "pnx.disk_health.json"
+            edad = time.time() - ruta.stat().st_mtime
+            fresco = -60 <= edad <= 900
+        except Exception:
+            fresco = False
+    if resultado is not None and fresco:
+        estado = resultado["estado_bus"]
+        hallazgos = [
+            ("%s — %s" % (e["summary"], e["detail"])).strip(" —")
+            for e in resultado["evidence"]
+            if e["severity"] in ("medium", "high")
+            or e["code"].endswith("_unavailable")
+            or e["code"].endswith("_not_installed")][:5]
+        if estado == "ok":
+            hallazgos = []
+        elif not hallazgos and resultado["summary"]:
+            hallazgos = [resultado["summary"]]
+        ev = evento("pnx_discos", estado, hallazgos, codigo,
+                    resultado=resultado)
+        return estado, ev
+    estado = classify(limpias, codigo)
+    hallazgos = [x for x in limpias
+                 if "[!!]" in x or "NO VALIDADO" in x
+                 or "NO INSTALADO" in x
+                 or "SIN PERMISO" in x][:5]
+    ev = evento("pnx_discos", estado, hallazgos, codigo)
+    return estado, ev
+
+
 def run_one(clave, root=None, emit=None, timeout=None,
             runner=subprocess.run, usuario="", rol="",
             emitir_plan=True):
@@ -448,6 +515,8 @@ def run_one(clave, root=None, emit=None, timeout=None,
                 "pnx_higiene": "pnx.cyber_hygiene",
                 # ANALYZE-PNX-V1 resumen del chasis.
                 "pnx_tostadora": "pnx.analyze_system",
+                # DISK-PNX-V1 discos/SMART en Salud.
+                "pnx_discos": "pnx.disk_health",
             }
             if clave in _acciones_resultado:
                 _res = base / "logs" / "resultados" / \
@@ -480,16 +549,19 @@ def run_one(clave, root=None, emit=None, timeout=None,
                      or "NO INSTALADO" in x or "SIN PERMISO" in x][:5]
         resultado_contrato = None
         if clave in ("pnx_arranque", "pnx_higiene",
-                     "pnx_tostadora") and cmd is not None:
+                     "pnx_tostadora", "pnx_discos") \
+                and cmd is not None:
             # BOOT-DOCTOR-PLAN-V1 + HYGIENE-PNX-V1 +
-            # ANALYZE-PNX-V1 la evidencia estructurada manda:
-            # estado y hallazgos salen del JSON validado, no de
-            # adivinar marcadores en la terminal. Sin JSON
-            # valido, clasificacion de siempre.
+            # ANALYZE-PNX-V1 + DISK-PNX-V1 la evidencia
+            # estructurada manda: estado y hallazgos salen del
+            # JSON validado, no de adivinar marcadores en la
+            # terminal. Sin JSON valido, clasificacion de
+            # siempre.
             _lector = {
                 "pnx_arranque": _leer_resultado_boot_doctor,
                 "pnx_higiene": _leer_resultado_higiene,
                 "pnx_tostadora": _leer_resultado_analyze,
+                "pnx_discos": _leer_resultado_disk,
             }[clave]
             resultado_contrato = _lector(base)
             if resultado_contrato is not None:

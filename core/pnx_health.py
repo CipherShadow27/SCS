@@ -111,16 +111,27 @@ def smart_full_command(device):
 
 
 def smart_full_command_todos(root=None, devices=None):
-    """Una elevacion: pkexec helper recorre todos los discos."""
+    """Una elevacion: pkexec corre disk_health modo smart.
+
+    DISK-PNX-V1 el boton SMART completo ya no usa el helper
+    aparte sin contrato: eleva una sola vez y el script de
+    discos, ya como root, inventaria y lee SMART de todos los
+    discos emitiendo evidencia scs.result/1 al plan. Sin
+    shell y sin dispositivos en la linea de comandos."""
     pkexec = resolver_herramienta("pkexec")
-    if not pkexec or not resolver_herramienta("smartctl"):
+    bash = resolver_herramienta("bash")
+    if not pkexec or not bash \
+            or not resolver_herramienta("smartctl"):
         return None
-    devs = devices if devices is not None else smart_devices()
-    devs = [d for d in devs
-            if re.match(r"^/dev/(sd[a-z]+|nvme\d+n\d+|mmcblk\d+)$", d)]
-    if not devs:
+    if devices is not None:
+        devs = [d for d in devices
+                if re.match(
+                    r"^/dev/(sd[a-z]+|nvme\d+n\d+|mmcblk\d+)$",
+                    d)]
+        if not devs:
+            return None
+    script = (root_of(root) / "TrinityOX" / "pnx" /
+              "scs_pnx_disk_health.sh")
+    if not script.is_file():
         return None
-    helper = root_of(root) / "core" / "smart_todos.py"
-    if not helper.is_file():
-        return None
-    return [pkexec, sys.executable, str(helper)] + devs
+    return [pkexec, bash, str(script), "smart"]

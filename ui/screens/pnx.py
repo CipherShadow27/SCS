@@ -625,22 +625,61 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             self.cola.put(("salud_error", f"NO VALIDADO: {error}"))
             return
         if clave == "smart_full":
-            estado = _salud.smart_estado()
-            if estado == "NO INSTALADO":
-                self.cola.put(("log", "[..] NO INSTALADO: smartctl ausente en PATH y /usr/sbin; verifica smartmontools."))
-                self.cola.put(("log", "PASO 1: Instalar smartmontools desde el repositorio oficial de Debian."))
-                self.cola.put(("log", "FIN: OK"))
-                self.cola.put(("salud_fin", "SMART NO INSTALADO: plan listo, sin alerta"))
+            # DISK-PNX-V1 SMART completo al contrato: una sola
+            # elevacion pkexec corre disk_health modo smart
+            # para todos los discos y su evidencia estructurada
+            # entra al bus como pnx_discos, igual que Salud.
+            # Hallazgo (10) va al plan, no validado (20-25) y
+            # cancelacion de pkexec (126/127) quedan como no
+            # validado con su paso; solo error real (1) avisa
+            # como error. Antes el helper aparte no dejaba
+            # evidencia y el plan no se enteraba.
+            _bus.preparar_resultado_disk()
+            estado_herramienta = _salud.smart_estado()
+            if estado_herramienta == "NO INSTALADO":
+                lineas = [
+                    "[..] NO INSTALADO: smartctl ausente en "
+                    "PATH y /usr/sbin; verifica smartmontools.",
+                    "PASO 1: Instalar smartmontools desde el "
+                    "repositorio oficial de Debian.",
+                    "FIN: NO INSTALADO"]
+                for linea in lineas:
+                    self.cola.put(("log", linea))
+                _estado, ev = _bus.registrar_discos(lineas, 21)
+                self._ultimo_evento_colectivo = ev
+                self.cola.put(("salud_fin",
+                               "SMART NO INSTALADO: plan listo, "
+                               "sin alerta"))
                 return
-            if estado == "SIN PERMISO":
-                self.cola.put(("log", "[..] SIN PERMISO: pkexec no disponible para elevar SMART."))
-                self.cola.put(("salud_fin", "SMART SIN PERMISO: sin alerta"))
+            if estado_herramienta == "SIN PERMISO":
+                lineas = [
+                    "[..] SIN PERMISO: pkexec no disponible "
+                    "para elevar SMART.",
+                    "FIN: SIN PERMISO"]
+                for linea in lineas:
+                    self.cola.put(("log", linea))
+                _estado, ev = _bus.registrar_discos(lineas, 22)
+                self._ultimo_evento_colectivo = ev
+                self.cola.put(("salud_fin",
+                               "SMART SIN PERMISO: plan listo, "
+                               "sin alerta"))
                 return
             cmd = _salud.smart_full_command_todos()
             if not cmd:
-                self.cola.put(("salud_error", "SMART: NO VALIDADO (sin discos detectados)"))
+                lineas = ["[..] NO VALIDADO: SMART sin discos "
+                          "detectados o script ausente.",
+                          "FIN: NO VALIDADO"]
+                for linea in lineas:
+                    self.cola.put(("log", linea))
+                _estado, ev = _bus.registrar_discos(lineas, 20)
+                self._ultimo_evento_colectivo = ev
+                self.cola.put(("salud_fin",
+                               "SMART NO VALIDADO: plan listo, "
+                               "sin alerta"))
                 return
             _reg.script("smartctl", "inicio", ia="pnx")
+            lineas = []
+            proc = None
             try:
                 env = dict(os.environ, SCS_APP="1")
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
@@ -652,28 +691,56 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 except Exception:
                     pass
                 for linea in proc.stdout:
-                    self.cola.put(("log", linea.rstrip("\n")))
+                    linea = linea.rstrip("\n")
+                    lineas.append(linea)
+                    self.cola.put(("log", linea))
                 codigo = proc.wait(timeout=180)
             except subprocess.TimeoutExpired:
+                try:
+                    if proc is not None:
+                        proc.kill()
+                except Exception:
+                    pass
+                lineas.append("[..] NO VALIDADO: SMART tiempo "
+                              "agotado.")
                 _reg.script("smartctl", "error", "timeout", ia="pnx")
-                self.cola.put(("salud_error", "SMART: tiempo agotado"))
+                _estado, ev = _bus.registrar_discos(lineas, 24)
+                self._ultimo_evento_colectivo = ev
+                self.cola.put(("salud_fin",
+                               "SMART NO VALIDADO: tiempo "
+                               "agotado, plan listo"))
                 return
             except Exception as error:
                 _reg.script("smartctl", "error", type(error).__name__, ia="pnx")
                 self.cola.put(("salud_error", f"ERROR SMART: {type(error).__name__}"))
                 return
-            if codigo == 2:
+            if codigo in (126, 127):
+                # pkexec cancelado o no autorizado: no validado
+                # con su paso en el plan, nunca tarjeta de error
+                # ni dictamen inventado.
+                lineas.append("[..] SIN PERMISO: elevación "
+                              "SMART cancelada o no autorizada.")
+                codigo = 22
+            estado, ev = _bus.registrar_discos(lineas, codigo)
+            self._ultimo_evento_colectivo = ev
+            if estado == "atencion":
                 _reg.script("smartctl", "atencion", ia="pnx")
-                self.cola.put(("salud_atencion", "SMART: atencion, revisa mi plan"))
-            elif codigo == 3:
+                self.cola.put(("salud_atencion",
+                               "SMART: atencion, revisa mi plan"))
+            elif estado == "error":
+                _reg.script("smartctl", "error",
+                            f"codigo={codigo}", ia="pnx")
+                self.cola.put(("salud_error",
+                               f"ERROR SMART codigo {codigo}"))
+            elif estado == "no_validado":
                 _reg.script("smartctl", "fin", ia="pnx")
-                self.cola.put(("salud_fin", "SMART NO VALIDADO: plan listo, sin alerta"))
-            elif codigo == 0:
-                _reg.script("smartctl", "fin", ia="pnx")
-                self.cola.put(("salud_fin", "SMART completo en orden"))
+                self.cola.put(("salud_fin",
+                               "SMART NO VALIDADO: plan listo, "
+                               "sin alerta"))
             else:
-                _reg.script("smartctl", "error", f"codigo={codigo}", ia="pnx")
-                self.cola.put(("salud_error", f"ERROR SMART codigo {codigo}"))
+                _reg.script("smartctl", "fin", ia="pnx")
+                self.cola.put(("salud_fin",
+                               "SMART completo en orden"))
             return
         if clave == "plan":
             # PNX-PLAN-VISIBLE-V1 evidencia real en este proceso:
@@ -757,6 +824,14 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             if accion == "paso_hecho" and panel is not None:
                 self._acuse_confirmar_plan_pnx(panel)
             return
+        # CORRECCION-ACUSE-PNX-V1 boton dentro del paso: SMART
+        # completo con su doble confirmacion y permiso FIXER de
+        # ejecutar_salud. Esta rama vivia en este metodo; al
+        # insertar _acuse_confirmar_plan_pnx quedo dentro de el,
+        # donde "accion" no existe (NameError al Confirmar) y
+        # Automatizar SMART ya no llegaba aqui.
+        if accion == "smart_full":
+            self.ejecutar_salud("smart_full")
 
     def _acuse_confirmar_plan_pnx(self, panel):
         # ACUSE-CONFIRMAR-PLAN-V1 acuse local y determinista de
@@ -820,10 +895,11 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             # El avance ya quedo guardado y la etiqueta lo dice;
             # un fallo al pintar el acuse no rompe Confirmar.
             pass
-        # Boton dentro del paso: SMART completo con su doble
-        # confirmacion y permiso FIXER de ejecutar_salud.
-        if accion == "smart_full":
-            self.ejecutar_salud("smart_full")
+        # CORRECCION-ACUSE-PNX-V1 aqui terminaba infiltrada la
+        # rama smart_full de _accion_plan_pnx: "accion" no
+        # existe en este metodo y cada Confirmar hecho cerraba
+        # con NameError tras escribir el acuse. Ya volvio a su
+        # metodo; el acuse termina aqui.
 
     def _acuse_boot_doctor_plan(self, datos):
         # BOOT-DOCTOR-PLAN-V1 texto de arranque sin cambios.
@@ -866,6 +942,18 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             "confirmado: repite Inicializar BIO-CHASSIS "
             "cuando puedas o déjalo pendiente y retómalo "
             "cuando tú decidas.")
+
+    def _acuse_disk_plan(self, datos):
+        # DISK-PNX-V1 mismo acuse, discos y SMART.
+        self._acuse_evidencia_plan(
+            datos, "pnx_discos", "_ultimo_acuse_disk",
+            "Recibido. Evidencia de discos integrada al plan. "
+            "Precaución: verifica el respaldo antes de tocar "
+            "nada y deja pendientes si no es el momento.",
+            "Recibido. SMART quedó sin validar y te lo dejé "
+            "en el plan. No es un fallo confirmado: "
+            "Automatizar pide la contraseña una sola vez "
+            "cuando tú decidas, o déjalo pendiente.")
 
     def _acuse_evidencia_plan(self, datos, clave_plan,
                               attr_dedupe, texto_atencion,
@@ -1186,6 +1274,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                                 # ANALYZE-PNX-V1 acuse del
                                 # resumen del chasis.
                                 self._acuse_analyze_plan(datos)
+                                # DISK-PNX-V1 acuse de
+                                # discos/SMART.
+                                self._acuse_disk_plan(datos)
                         except Exception as _error_plan:
                             # BOOT-DOCTOR-PLAN-V2 sin silencio:
                             # si el plan no se pinta, se dice.
