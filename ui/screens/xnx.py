@@ -532,6 +532,10 @@ class XentinelXFrame(ctk.CTkFrame):
             scripts = _scripts_fase1("xnx")
             if solo:
                 scripts = [s for s in scripts if s["nombre"] == solo]
+                # INTRUSIONES-SOMBRA-V1: intrusiones + exposición.
+                if solo == "scs_xnx_check_intrusions.sh":
+                    ruta_exp = Path(__file__).resolve().parents[2] / "TrinityOX/xnx/scs_xnx_check_exposure.sh"
+                    scripts.append({"nombre": "scs_xnx_check_exposure.sh", "ruta_resuelta": ruta_exp if ruta_exp.is_file() else None})
             if not scripts:
                 self.cola.put(("error", "Fase 1 sin scripts para XentinelX"))
                 return
@@ -541,6 +545,7 @@ class XentinelXFrame(ctk.CTkFrame):
                 "scs_xnx_check_cpu.sh": "NEURAL-NET · CPU",
                 "scs_xnx_check_ram.sh": "NEURAL-NET · RAM",
                 "scs_xnx_check_intrusions.sh": "NEURAL-NET · Intrusiones",
+                "scs_xnx_check_exposure.sh": "Intrusiones · Exposición",
             }
             for script in scripts:
                 nombre = script["nombre"]
