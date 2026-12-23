@@ -1,4 +1,4 @@
-# DESVANECIDO-TARJETAS-GENESIS-V1 una tarjeta, fade ligero.
+# CONTADOR-TARJETAS-GENESIS-V1 sobre DESVANECIDO-TARJETAS-GENESIS-V1: +N de cola.
 """Asistente Trinity: UNA tarjeta en Génesis con desvanecido.
 
 Sobre la recuperación v2 estable, restaura el fade in/out de
@@ -9,6 +9,10 @@ place()/lift() repetidos. Un solo timer total para fade y
 vencimiento (estados entrando/visible/saliendo), sin feeder,
 sin poll, sin sonido nativo y sin caché de imágenes: la foto
 se carga al pintar y solo vive la de la tarjeta actual.
+
+Contador +N junto a la ✕, visible solo con cola en
+espera; se actualiza sin timers ni recolocar y forma
+parte del fade.
 
 API compatible con los llamadores del dashboard:
 avisar(tipo, mensaje, ia=..., accion=("Ejecutar", callback),
@@ -21,7 +25,7 @@ from pathlib import Path
 
 import customtkinter as ctk
 
-MARCA = "DESVANECIDO-TARJETAS-GENESIS-V1"
+MARCA = "CONTADOR-TARJETAS-GENESIS-V1"
 
 IAS = {
     "pnx": ("PrimeNodeX", "#00ff41"),
@@ -101,6 +105,9 @@ class AsistenteTrinity:
         self._fase = None  # None | entrando | visible | saliendo
         self._paso = 0
         self._pintables = []  # (widget, {opcion: color pleno})
+        self._contador = None
+        self._contador_color = "#ffffff"
+        self._alfa_actual = 1.0
         self._foto_actual = None
         self._ultimo = {}
         self._detenido = False
@@ -144,11 +151,13 @@ class AsistenteTrinity:
         for i, e in enumerate(self._cola):
             if e["dedupe"] == sello:
                 self._cola[i] = evento
+                self._actualizar_contador()
                 return True
         if grave:
             self._cola.insert(0, evento)
         else:
             self._cola.append(evento)
+        self._actualizar_contador()
         if self._visible is None and self._en_genesis:
             self._mostrar_siguiente()
         return True
@@ -159,6 +168,7 @@ class AsistenteTrinity:
                     and (ia is None or e["ia"] == ia)
                     and (dedupe is None or e["dedupe"] == dedupe))
         self._cola = [e for e in self._cola if not coincide(e)]
+        self._actualizar_contador()
         if self._visible and coincide(self._visible):
             if self._en_genesis and self._frame is not None:
                 self._iniciar_salida()
@@ -307,6 +317,7 @@ class AsistenteTrinity:
             self._pintar_y_entrar()
 
     def _aplicar_alfa(self, alfa):
+        self._alfa_actual = alfa
         # Solo colores: sin place()/lift() durante el fade.
         for widget, colores in self._pintables:
             try:
@@ -406,6 +417,16 @@ class AsistenteTrinity:
                 pintables.append((b, {"fg_color": fondo_b,
                                       "text_color": texto_c,
                                       "border_color": color}))
+            en_espera = len(self._cola)
+            contador = ctk.CTkLabel(
+                frame,
+                text=("+%d" % en_espera if en_espera else ""),
+                width=34, height=24,
+                fg_color="transparent",
+                text_color=color, anchor="e",
+                font=ctk.CTkFont(size=11, weight="bold"))
+            contador.place(x=ANCHO - 70, y=6)
+            pintables.append((contador, {"text_color": color}))
             cerrar = ctk.CTkButton(
                 frame, text="✕", width=24, height=24,
                 fg_color="#1c1c1c", text_color=color,
@@ -425,9 +446,27 @@ class AsistenteTrinity:
         self._frame = frame
         self._activa = frame
         self._pintables = pintables
+        self._contador = contador
+        self._contador_color = color
         frame.place(relx=1.0, rely=1.0, x=-12, y=-48, anchor="se")
         try:
             frame.lift()
+        except Exception:
+            pass
+
+    def _actualizar_contador(self):
+        """Solo texto/color: sin timer ni recolocar.
+        Vacío si no hay cola; alfa actual si el fade
+        va a mitad de camino."""
+        if self._contador is None:
+            return
+        en_espera = len(self._cola)
+        try:
+            self._contador.configure(
+                text=("+%d" % en_espera if en_espera else ""),
+                text_color=_mezclar(
+                    self._contador_color,
+                    self._alfa_actual))
         except Exception:
             pass
 
@@ -490,4 +529,5 @@ class AsistenteTrinity:
             self._frame = None
             self._activa = None
         self._pintables = []
+        self._contador = None
         self._foto_actual = None
