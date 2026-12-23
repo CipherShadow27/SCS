@@ -988,6 +988,7 @@ if ctk is not None:
             if self.ia == "xnx":
                 return base + (
                     "/engaño <mensaje> analiza en local · "
+                    "/comando <comando> lo audita sin ejecutarlo · "
                     "/revisar · /apelar <motivo>.")
             if self.ia == "cpx":
                 return base + (
@@ -1253,11 +1254,17 @@ if ctk is not None:
             # expediente ni llegan al cerebro/delegacion.
             if self._atajo_local(mensaje):
                 return
-            # ENGANO-TRANSMIT-DECK-V1: el contenido de terceros no
-            # entra crudo al expediente; solo se muestra el comando.
-            if mensaje.lower().startswith(("/engaño", "/engano")):
+            # ENGANO-TRANSMIT-DECK-V1 + COMANDO-TRANSMIT-DECK-V1:
+            # contenido de terceros y comandos no entran crudos al
+            # expediente; solo se muestra el comando usado.
+            _minusculas = mensaje.lower()
+            if _minusculas.startswith(("/engaño", "/engano")):
                 self._escribir(
                     "Tú", "/engaño [contenido redactado localmente]",
+                    guardar=False, autor="usuario")
+            elif _minusculas.startswith("/comando"):
+                self._escribir(
+                    "Tú", "/comando [contenido redactado localmente]",
                     guardar=False, autor="usuario")
             else:
                 self._escribir("Tú", mensaje, autor="usuario")
@@ -1302,6 +1309,7 @@ if ctk is not None:
                     "/cerrar cierra el chat en "
                     "Génesis. "
                     + ("/engaño <mensaje> analiza en local · "
+                       "/comando <comando> lo audita sin ejecutarlo · "
                        "/revisar · /apelar <motivo>. "
                        if self.ia == "xnx" else
                        "Comandos delegantes: /engaño "

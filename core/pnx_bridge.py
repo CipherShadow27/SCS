@@ -48,6 +48,19 @@ def _modulo_engano_xnx():
     return modulo
 
 
+def _modulo_comando_xnx():
+    # COMANDO-TRANSMIT-DECK-V1
+    """Carga /comando desde transmit_deck; nunca ejecuta lo auditado."""
+    ruta = (_base_scs() / "TrinityOX" / "xnx" / "transmit_deck"
+            / "scs_xnx_comando.py")
+    spec = importlib.util.spec_from_file_location("scs_xnx_comando", ruta)
+    if spec is None or spec.loader is None:
+        raise ImportError("No se pudo cargar scs_xnx_comando.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
 def redact(text):
     text = str(text or "")
 
@@ -662,7 +675,8 @@ AYUDA = {
     "pnx": "Comandos: /salud /plan /discos /ayuda. /engaño lo delega a "
            "XentinelX, /malware a CypherX. Root nunca por chat.",
     "xnx": "Comandos XentinelX: /engaño <mensaje> analiza en local sin "
-           "abrir enlaces · /revisar · /apelar <motivo> · /ayuda. "
+           "abrir enlaces · /comando <comando> lo audita sin ejecutarlo · "
+           "/revisar · /apelar <motivo> · /ayuda. "
            "Atajos: /clear /historial /ampliar /reducir. Root nunca por chat.",
     "cpx": "Comandos: /estado /malware /persistencia /ayuda. Root "
            "nunca por chat: boton FIXER con doble confirmacion.",
@@ -681,6 +695,9 @@ def responder_comando(ia, mensaje, puede_ejecutar=True, root=None):
         return {"respuesta": AYUDA.get(ia, AYUDA["pnx"]), "delega": ia}
     if cmd == "engaño":
         return _modulo_engano_xnx().responder_engano(
+            arg, ia=ia, root=root_of(root))
+    if cmd == "comando":
+        return _modulo_comando_xnx().responder_comando(
             arg, ia=ia, root=root_of(root))
     if cmd in ("salud", "plan", "discos"):
         if cmd == "salud" and not puede_ejecutar:
