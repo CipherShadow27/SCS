@@ -3,7 +3,7 @@
 #  Archivo:     scs_xnx_check_intrusions.sh  [NEURAL-NET-SOMBRA-V1]
 #  Descripción: XentinelX revisa conexiones, escucha, vecinos,
 #               promiscuidad y sniffers. Solo lectura, sin root.
-#  Ruta:        TrinityOX/xnx/scs_xnx_check_intrusions.sh
+#  Ruta:        TrinityOX/xnx/neural_net/scs_xnx_check_intrusions.sh
 #  Contrato:    scs_lib 2.0.1 · scs.result/1 · xnx.check_intrusions
 #  Entrada:     ninguna. Red externa: no. Escritura: ninguna
 #               salvo línea base si SCS_BASELINE_WRITE=1 explícito.
@@ -11,7 +11,7 @@
 # ============================================================
 set -u
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"
 SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -r "$SCS_LIB" ]]; then
   printf '[!!] Falta la librería del contrato scs_lib.sh\n' >&2

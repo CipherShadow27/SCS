@@ -1,6 +1,6 @@
 # core/sensor_onion_tarjeta.py — XentinelX detecta, CypherX dictamina
 #
-# Conecta el sensor .onion (TrinityOX/xnx/scs_xnx_onion_sensor.py)
+# Conecta el sensor .onion (TrinityOX/xnx/sentinel_watch/scs_xnx_onion_sensor.py)
 # a la tarjeta de notificación. Fase solo-aviso: NINGUNA acción
 # automática, ni matar procesos ni contención. La regla de riesgo
 # alto de CypherX (matar proceso sospechoso, contención solo con
@@ -170,7 +170,7 @@ class VigilanteOnion:
         if simular in _SIMULADOS and not self._simulado:
             self._simulado = True
             return list(_SIMULADOS[simular])
-        sensor = (self.raiz / "TrinityOX" / "xnx"
+        sensor = (self.raiz / "TrinityOX" / "xnx" / "sentinel_watch"
                   / "scs_xnx_onion_sensor.py")
         try:
             salida = subprocess.run(

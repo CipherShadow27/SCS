@@ -534,7 +534,7 @@ class XentinelXFrame(ctk.CTkFrame):
                 scripts = [s for s in scripts if s["nombre"] == solo]
                 # INTRUSIONES-SOMBRA-V1: intrusiones + exposición.
                 if solo == "scs_xnx_check_intrusions.sh":
-                    ruta_exp = Path(__file__).resolve().parents[2] / "TrinityOX/xnx/scs_xnx_check_exposure.sh"
+                    ruta_exp = Path(__file__).resolve().parents[2] / "TrinityOX/xnx/neural_net/scs_xnx_check_exposure.sh"
                     scripts.append({"nombre": "scs_xnx_check_exposure.sh", "ruta_resuelta": ruta_exp if ruta_exp.is_file() else None})
             if not scripts:
                 self.cola.put(("error", "Fase 1 sin scripts para XentinelX"))

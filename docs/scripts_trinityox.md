@@ -24,14 +24,14 @@ módulo. Este documento fija las convenciones y el catálogo validado.
 
 ## Catálogo validado
 
-### XentinelX — `TrinityOX/xnx/`
+### XentinelX — `TrinityOX/xnx/` (`neural_net/`, `sentinel_watch/`, `transmit_deck/`, `neural_override/`, `neural_lib/`)
 
 | Script | Qué hace |
 |---|---|
-| `scs_xnx_check_cpu.sh` | Estado y carga de CPU |
-| `scs_xnx_check_ram.sh` | Memoria RAM y presión de uso |
-| `scs_xnx_check_intrusions.sh` | Conexiones y vecinos de red (`ss`, `ip neigh`); sin modo promiscuo ni sniffers |
-| `scs_xnx_onion_sensor.py` | Sensor .onion (ver `sensor_onion_red.md`) |
+| `neural_net/scs_xnx_check_cpu.sh` | Estado y carga de CPU |
+| `neural_net/scs_xnx_check_ram.sh` | Memoria RAM y presión de uso |
+| `neural_net/scs_xnx_check_intrusions.sh` | Conexiones y vecinos de red (`ss`, `ip neigh`); sin modo promiscuo ni sniffers |
+| `sentinel_watch/scs_xnx_onion_sensor.py` | Sensor .onion (ver `sensor_onion_red.md`) |
 
 Inicializar ejecuta CPU → RAM → intrusiones en orden; cada uno también tiene
 su botón individual.
@@ -110,7 +110,7 @@ registrado; ningún proceso ajeno se toca.
 
 - Generales y UTIL_DECK: `scs_<action>.sh` en `TrinityOX/util_deck/`.
 - De IA: `scs_<ia>_<action>.sh` en `TrinityOX/{pnx,xnx,cpx}/`
-  (sensor: `scs_xnx_onion_sensor.py`).
+  (sensor: `sentinel_watch/scs_xnx_onion_sensor.py`).
 - Laboratorio: `TrinityOX/lab/`, solo admin; ninguna herramienta de
   laboratorio se distribuye en el repositorio público. Los nombres
   `scs_lab_ddns_update.sh` (BEACON), `scs_lab_shadowgate.sh`

@@ -2,7 +2,7 @@
 # ============================================================
 #  Archivo:     scs_xnx_check_cpu.sh  [NEURAL-NET-SOMBRA-V1]
 #  Descripción: XentinelX mide uso de CPU. Solo lectura.
-#  Ruta:        TrinityOX/xnx/scs_xnx_check_cpu.sh
+#  Ruta:        TrinityOX/xnx/neural_net/scs_xnx_check_cpu.sh
 #  Contrato:    scs_lib 2.0.1 · scs.result/1 · xnx.check_cpu
 #  Entrada:     ninguna. Root: no. Red: no.
 #  Sombra:      evidencia a logs/resultados/xnx.check_cpu.json
@@ -10,7 +10,7 @@
 # ============================================================
 set -u
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"
 SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -r "$SCS_LIB" ]]; then
   printf '[!!] Falta la librería del contrato scs_lib.sh\n' >&2

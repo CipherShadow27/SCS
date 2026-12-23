@@ -10,9 +10,9 @@ from pathlib import Path
 
 BUNDLES={
  "xnx_audit":("XentinelX","modules.run",[
-  ("scs_xnx_check_exposure.sh","TrinityOX/xnx/scs_xnx_check_exposure.sh","SURFACE"),
-  ("scs_xnx_dns_leak.sh","TrinityOX/xnx/scs_xnx_dns_leak.sh","DNSWATCH"),
-  ("scs_xnx_hygiene_audit.sh","TrinityOX/xnx/scs_xnx_hygiene_audit.sh","USBWARD")]),
+  ("scs_xnx_check_exposure.sh","TrinityOX/xnx/neural_net/scs_xnx_check_exposure.sh","SURFACE"),
+  ("scs_xnx_dns_leak.sh","TrinityOX/xnx/neural_net/scs_xnx_dns_leak.sh","DNSWATCH"),
+  ("scs_xnx_hygiene_audit.sh","TrinityOX/xnx/neural_net/scs_xnx_hygiene_audit.sh","USBWARD")]),
  "cpx_audit":("CypherX","modules.run",[
   ("scs_cpx_audit_privileges.sh","TrinityOX/cpx/scs_cpx_audit_privileges.sh","KEYHOLDER"),
   ("scs_cpx_beacon_watch.sh","TrinityOX/cpx/scs_cpx_beacon_watch.sh","BEACONWATCH"),

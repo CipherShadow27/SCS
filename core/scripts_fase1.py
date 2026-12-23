@@ -65,13 +65,13 @@ _FASE1 = {
     "xnx": [
         # Homologados 2026-12-11, prefijo scs_ del proyecto.
         ("scs_xnx_check_cpu.sh",
-         "TrinityOX/xnx/scs_xnx_check_cpu.sh",
+         "TrinityOX/xnx/neural_net/scs_xnx_check_cpu.sh",
          "Checar CPU", False),
         ("scs_xnx_check_ram.sh",
-         "TrinityOX/xnx/scs_xnx_check_ram.sh",
+         "TrinityOX/xnx/neural_net/scs_xnx_check_ram.sh",
          "Checar RAM", False),
         ("scs_xnx_check_intrusions.sh",
-         "TrinityOX/xnx/scs_xnx_check_intrusions.sh",
+         "TrinityOX/xnx/neural_net/scs_xnx_check_intrusions.sh",
          "Analiza la red, intrusos", False),
     ],
     "cpx": [

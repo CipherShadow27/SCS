@@ -5,7 +5,7 @@
 # Privacidad: sin nombres USB, rutas ni archivos en salida/evidencia.
 set -u
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"
 SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 [[ -r "$SCS_LIB" ]] || { printf 'FIN: NO INSTALADO\n' >&2; exit 21; }
 export SCS_IA="xnx" SCS_ACTION_ID="xnx.hygiene_audit"

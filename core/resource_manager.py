@@ -64,10 +64,10 @@ class Scripts:
 # Scripts activos (nomenclatura 2026-12-20). Los stubs
 # core_security/net_monitor viven en TrinityOX/quarantine/.
       PNX_ANALYZE_SYSTEM = ROOT_DIR / "TrinityOX" / "pnx" / "scs_pnx_analyze_system.sh"
-      XNX_CHECK_CPU = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_check_cpu.sh"
-      XNX_CHECK_RAM = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_check_ram.sh"
-      XNX_CHECK_INTRUSIONS = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_check_intrusions.sh"
-      XNX_ONION_SENSOR = ROOT_DIR / "TrinityOX" / "xnx" / "scs_xnx_onion_sensor.py"
+      XNX_CHECK_CPU = ROOT_DIR / "TrinityOX" / "xnx" / "neural_net" / "scs_xnx_check_cpu.sh"
+      XNX_CHECK_RAM = ROOT_DIR / "TrinityOX" / "xnx" / "neural_net" / "scs_xnx_check_ram.sh"
+      XNX_CHECK_INTRUSIONS = ROOT_DIR / "TrinityOX" / "xnx" / "neural_net" / "scs_xnx_check_intrusions.sh"
+      XNX_ONION_SENSOR = ROOT_DIR / "TrinityOX" / "xnx" / "sentinel_watch" / "scs_xnx_onion_sensor.py"
       CPX_GUARD = ROOT_DIR / "TrinityOX" / "cpx" / "scs_cpx_guard.sh"
       UTIL_DECK = ROOT_DIR / "TrinityOX" / "util_deck"
       LAB = ROOT_DIR / "TrinityOX" / "lab"
