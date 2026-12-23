@@ -180,10 +180,8 @@ class LoginFrame(ctk.CTkFrame):
         self._terminal.configure(state="disabled")
         self.after(800, self._escribir_siguiente_linea)
 
-        ctk.CTkLabel(
-            centro, text="GÉNESIS  //  BETA",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#666666",
-        ).pack(pady=(12, 0))
+        # LOGIN-DESCRIPCIONES-V1 sin GENESIS // BETA:
+        # la version se declara solo al pie del login.
 
     def _escribir_siguiente_linea(self):
         """Agrega la siguiente línea de la terminal, en ciclo, con after()."""
@@ -332,9 +330,13 @@ class LoginFrame(ctk.CTkFrame):
         ).pack(pady=(2, 10))
 
         for ruta, nombre, rol, color in [
-            ("assets/images/trinityox/pnx/pnx.png", "PrimeNodeX", "Lógica / decisiones", VERDE),
-            ("assets/images/trinityox/xnx/xnx.png", "XentinelX", "Visión / análisis", MORADO),
-            ("assets/images/trinityox/cpx/cpx.png", "CypherX", "Defensa / seguridad", ROJO),
+            # LOGIN-DESCRIPCIONES-V1 roles README/web, dos lineas.
+            ("assets/images/trinityox/pnx/pnx.png", "PrimeNodeX",
+             "Lógica, líder y arquitecto\nContacto directo · siempre deja un plan", VERDE),
+            ("assets/images/trinityox/xnx/xnx.png", "XentinelX",
+             "Visión y centinela\nVigilancia · ingeniería social", MORADO),
+            ("assets/images/trinityox/cpx/cpx.png", "CypherX",
+             "Defensa y guardián\nRespuesta inmediata ante riesgo alto", ROJO),
         ]:
             # 96 en vez de 104, para que CypherX no quede pegado al borde inferior.
             self._etiqueta_imagen(centro, ruta, (96, 96), "●", color).pack(pady=(4, 2))

@@ -17,5 +17,6 @@ if __name__ == "__main__":
     # Instanciamos la clase que contiene toda la lógica de flujo de ventanas
     app = BigShadowApp()
     
-    # Iniciamos el bucle principal de la aplicación
+    # Iniciamos el
+    # bucle principal de la aplicación
     app.mainloop()
