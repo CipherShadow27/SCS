@@ -1,78 +1,45 @@
 #!/usr/bin/env bash
-# TRINITY-SCRIPTS-V1 Codename: DNSWATCH. Salida comun SCS, sin emoji en app.
-# ============================================================
-#  Archivo:     scs_xnx_dns_leak.sh
-#  Descripción: audita fugas de DNS cuando hay VPN/Tor activo y
-#               busca archivos con secretos expuestos en $HOME.
-#  Autor:       CypherWolf / BigShadow Labs
-#  Ruta:        SCS/TrinityOX/xnx/scs_xnx_dns_leak.sh
-#  Regla SCS: solo terminal embebida, sin notify/GUI/clear/read.
-#  Salida: 0 ok, 1 error, 2 fuga o secreto expuesto, 3 falta lib.
-# ============================================================
-
-LIB="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)/core/lib/scs_lib.sh"
-if [[ ! -r "$LIB" ]]; then
-    echo "[!!] No se encontró la librería: $LIB" >&2
-    echo "FIN: ERROR" >&2
-    exit 3
-fi
+# Archivo: scs_xnx_dns_leak.sh [AUDITORIA-SOMBRA-V1]
+# Contrato: scs_lib 2.0.1 · scs.result/1 · xnx.dns_leak
+# Entrada: ninguna. Root/red externa: no. Solo lectura.
+# Privacidad: sin DNS, rutas ni nombres sensibles en salida/evidencia.
+set -u
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
+[[ -r "$SCS_LIB" ]] || { printf 'FIN: NO INSTALADO\n' >&2; exit 21; }
+export SCS_IA="xnx" SCS_ACTION_ID="xnx.dns_leak"
+[[ "${SCS_APP:-0}" == "1" && -z "${SCS_RESULT_FILE:-}" ]] && export SCS_RESULT_FILE="$SCS_ROOT/logs/resultados/xnx.dns_leak.json"
 # shellcheck disable=SC1090
-source "$LIB"
-
-MODO_APP="${SCS_APP:-0}"
-ALERTA=0
-
-if [[ "$MODO_APP" == "1" ]]; then
-    NC=""; VERDE=""; GREEN=""; ROJO=""; ROJO2=""; RED=""
-    AMARILLO=""; YELLOW=""; MORA=""; MORA2=""; MAGENTA=""; XNX=""
+source "$SCS_LIB"
+scs_init xnx xnx.dns_leak "Auditoría · DNS" || exit $?
+scs_install_traps; scs_header
+[[ $# -eq 0 ]] || { scs_finish invalid_input entrada.no_declarada "Esta revisión no recibe datos" "Ejecutarla sin argumentos"; exit $?; }
+scs_info "XentinelX revisa coherencia DNS y permisos sensibles, solo conteos."
+dns_total="$(awk '/^nameserver[[:space:]]/ {n++} END {print n+0}' /etc/resolv.conf 2>/dev/null || printf '0')"
+dns_local="$(awk '/^nameserver[[:space:]]+(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/ {n++} END {print n+0}' /etc/resolv.conf 2>/dev/null || printf '0')"
+vpn=0
+if scs_require_cmd ip && "$SCS_CMD_PATH" -o link show 2>/dev/null | awk -F': ' '{print $2}' | grep -Eq '^(tun|wg|proton|mullvad)'; then vpn=1; fi
+scs_info "DNS configurados: $dns_total · locales: $dns_local · VPN activa: $vpn"
+scs_evidence xnx.dns.estado info "Estado DNS contado" "total=$dns_total locales=$dns_local vpn=$vpn"
+hallazgo=0; no_validado=0
+[[ "$dns_total" -eq 0 ]] && no_validado=1
+if [[ "$vpn" -eq 1 && "$dns_local" -gt 0 ]]; then
+  hallazgo=1; scs_warn "Posible fuga DNS: VPN activa con DNS local."
+  scs_evidence xnx.dns.fuga medium "VPN con DNS local"
 fi
-
-log_info() { [[ "$MODO_APP" == "1" ]] && echo "[..] $1" || echo -e "      $1"; }
-log_ok()   { [[ "$MODO_APP" == "1" ]] && echo "[OK] $1" || scs_ok "$1"; }
-log_warn() { ALERTA=1; [[ "$MODO_APP" == "1" ]] && echo "[!!] $1" || scs_warn "$1"; }
-
-if [[ "$MODO_APP" == "1" ]]; then
-    echo "=== XentinelX | Fugas DNS y Secretos Locales ==="
-else
-    scs_header "XentinelX" "scs_xnx_dns_leak.sh"
-    echo -e "$MORA2        ╔══════════════════════════════════════════════════╗$NC"
-    echo -e "$MORA2        ║     XentinelX – Fugas DNS y Secretos Locales    ║$NC"
-    echo -e "$MORA2        ╚══════════════════════════════════════════════════╝$NC"
-    echo
-fi
-
-# 1. Verificar coherencia de DNS frente a interfaces VPN activas
-VPN_IFACE=$(ip -o link show 2>/dev/null | awk -F': ' '{print $2}' | grep -E '^(tun|wg|proton|mullvad)[0-9a-zA-Z_-]*' | head -n 1 || true)
-DNS_LIST=$(grep -E '^nameserver' /etc/resolv.conf 2>/dev/null | awk '{print $2}' | paste -sd ", " - || echo "ninguno")
-
-log_info "Servidores DNS configurados: $DNS_LIST"
-
-if [[ -n "$VPN_IFACE" ]]; then
-    log_info "Interfaz VPN detectada: $VPN_IFACE"
-    if echo "$DNS_LIST" | grep -qE "192\.168\.|10\.0\.0\.1"; then
-        log_warn "POSIBLE FUGA DNS: Tienes VPN activa ($VPN_IFACE) pero el DNS sigue apuntando a tu router local ($DNS_LIST)."
-    else
-        log_ok "DNS enrutado fuera del router local durante sesión VPN."
-    fi
-else
-    log_info "Sin interfaz VPN activa en este momento."
-fi
-
-# 2. Buscar archivos de claves o secretos en carpetas comunes con permisos laxos
-log_info "Revisando permisos de llaves y archivos sensibles en perfil de usuario..."
-for ruta_check in "$HOME" "$HOME/Escritorio" "$HOME/Desktop" "$HOME/Descargas" "$HOME/Downloads" "$HOME/Documentos"; do
-    [[ -d "$ruta_check" ]] || continue
-    while IFS= read -r archivo; do
-        [[ -f "$archivo" ]] || continue
-        perms=$(stat -c "%a" "$archivo" 2>/dev/null || echo "600")
-        # Si el último dígito no es 0 (otros usuarios pueden leerlo)
-        if [[ "${perms: -1}" != "0" ]]; then
-            log_warn "Archivo sensible legible por otros usuarios ($perms): $archivo (usa chmod 600)."
-        fi
-    done < <(find "$ruta_check" -maxdepth 1 \( -name ".env" -o -name "id_rsa" -o -name "*.pem" -o -iname "*password*" -o -iname "*clave*" \) 2>/dev/null)
+expuestos=0
+for dir in "$HOME" "$HOME/Escritorio" "$HOME/Desktop" "$HOME/Descargas" "$HOME/Downloads" "$HOME/Documentos"; do
+  [[ -d "$dir" ]] || continue
+  while IFS= read -r archivo; do
+    perms="$(stat -c '%a' "$archivo" 2>/dev/null || printf '600')"
+    [[ "${perms: -1}" != "0" ]] && expuestos=$((expuestos+1))
+  done < <(find "$dir" -maxdepth 1 -type f \( -name '.env' -o -name 'id_rsa' -o -name '*.pem' -o -iname '*password*' -o -iname '*clave*' \) 2>/dev/null)
 done
-
-[[ "$ALERTA" -eq 0 ]] && log_ok "Sin fugas DNS evidentes ni archivos secretos mal protegidos."
-
-echo "FIN: OK"
-exit $([[ "$ALERTA" -eq 1 ]] && echo 2 || echo 0)
+scs_info "Archivos sensibles legibles por otros: $expuestos"
+scs_evidence xnx.dns.secretos info "Permisos sensibles contados" "expuestos=$expuestos"
+if [[ "$expuestos" -gt 0 ]]; then hallazgo=1; scs_warn "Hay archivos sensibles con permisos abiertos."; fi
+if [[ "$hallazgo" -eq 1 ]]; then scs_finish finding xnx.dns_leak.atencion "Auditoría DNS requiere revisión" "Corregir DNS o permisos y repetir" medium; exit $?; fi
+if [[ "$no_validado" -eq 1 ]]; then scs_finish not_validated xnx.dns_leak.no_validado "DNS no validado" "Revisar configuración de red" medium; exit $?; fi
+scs_ok "Sin fugas DNS evidentes ni secretos mal protegidos."
+scs_finish ok xnx.dns_leak.ok "DNS en orden" "" info; exit $?

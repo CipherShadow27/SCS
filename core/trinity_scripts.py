@@ -58,11 +58,13 @@ def redact(text):
     return ''.join(c for c in text if ord(c)<=0xFFFF and ord(c)!=0xFE0F)
 
 def classify(lines,code):
+    # AUDITORIA-SOMBRA-V1: contrato scs.result/1.
     joined="\n".join(lines)
-    if code not in (0,2): return "error"
-    if code==2 or "[!!]" in joined or "FIN: ATENCIÓN" in joined or "FIN: ATENCION" in joined:
+    if code in (10,2) or "FIN: ATENCIÓN" in joined or "FIN: ATENCION" in joined:
         return "atencion"
-    if "NO VALIDADO" in joined: return "no_validado"
+    if code in (20,21,22) or "NO VALIDADO" in joined or "FIN: NO INSTALADO" in joined:
+        return "no_validado"
+    if code != 0: return "error"
     return "ok"
 
 def pnx_summary(ia,results):
@@ -104,7 +106,8 @@ def run_bundle(bundle,root=None,emit=None,timeout=180,runner=subprocess.run):
     except Exception: reg=None
     for name,rel,codename in scripts:
         path=base/rel; lines=[]
-        emit(f"> {codename} | {name}")
+        etiquetas={"scs_xnx_check_exposure.sh":"Auditoría · Exposición","scs_xnx_dns_leak.sh":"Auditoría · DNS","scs_xnx_hygiene_audit.sh":"Auditoría · Higiene"}
+        emit(f"> Ejecutando {etiquetas.get(name,codename)} ...")
         if reg:
             try: reg.script(name,"inicio",ia="xnx" if ia=="XentinelX" else "cpx")
             except Exception: pass
