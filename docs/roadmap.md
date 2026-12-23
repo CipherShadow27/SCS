@@ -16,7 +16,7 @@
   - [x] `/engaño`, `/comando`, `/metadatos`, `/payload`, `/enlace`
     locales y redactados; chat privado con Ayuda al abrir.
   - [x] Batería de escenarios completa validada por foto.
-  - [ ] Checkpoint de repositorio + respaldo (tar) del cierre de
+  - [x] Checkpoint de repositorio + respaldo (tar) del cierre de
     Fase 2, a decisión del operador.
 - [ ] **Fase 3 — PNX+XNX**: evidencia XNX alimenta resumen y Plan
   Guiado de PrimeNodeX; delegación real entre ambas.
@@ -42,9 +42,9 @@
     duplicar pasos.
   - [x] Tarjeta de plan pendiente en Génesis (Ver plan / Preguntar) y
     silencio cuando todo está en orden.
-  - [ ] Checkpoint de repositorio + respaldo (tar) del cierre de Fase 1,
+  - [x] Checkpoint de repositorio + respaldo (tar) del cierre de Fase 1,
     a decisión del operador.
-- [ ] **Fase 2 — XNX**: sin abrir todavía. Empezará con contratos de
+- [x] **Fase 2 — XNX**: sin abrir todavía. Empezará con contratos de
   XentinelX y un script por vez en su zona, cuando el operador lo decida.
 - [ ] Fases siguientes en el orden definido: PNX+XNX, CPX, XNX+CPX,
   Trinity completa (cierre Beta) y SCS Final con instalador probado en un
@@ -63,7 +63,7 @@
 - [x] Chat adaptativo con identidad por pantalla activa e IA en guardia en
   Génesis, barras de carga en cabecera y atajos `/clear`, `/historial`,
   `/ayuda`, `/cerrar`.
-- [ ] Validar e integrar scripts uno por uno en la zona de su IA, con su
+- [x] Validar e integrar scripts uno por uno en la zona de su IA, con su
   entrada declarada y validación antes del siguiente.
 <!-- actualizacion-2026-12-21:fin -->
 **BigShadow Labs · TrinityOX**
