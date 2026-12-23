@@ -1521,7 +1521,7 @@ if ctk is not None:
                 from PIL import Image
                 bases = [Path(__file__).resolve().parents[2],
                          Path.cwd()]
-                nombres = ("wolf_pnx.png", "pnx.png",
+                nombres = ("pnx.png", "pnx.png",
                            "main_pnx.png")
                 for base in bases:
                     for nombre in nombres:

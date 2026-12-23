@@ -1348,12 +1348,11 @@ class DashboardFrame(ctk.CTkFrame):
                         "[ \u25b1\u25b1\u25b1\u25b0 ]")
 
     def _explicar_pasos(self, origen):
-        # CARGA-EXPLICAR-PNX-V2 solo instrucciones claras en
-        # pantalla: sin notas de desarrollo ni nombres internos.
-        return ("Revisando el paso…",
-                "Preparando la explicación…",
-                "Preparando la explicación…",
-                "Ya casi…")
+        nombre = self._EXPLICAR_NOMBRES[origen][0]
+        return ("Enlace con %s" % nombre,
+                "Deck de PrimeNodeX",
+                "Expediente de PrimeNodeX",
+                "Historial y contexto del paso")
 
     def _cancelar_carga_explicar(self):
         self._carga_explicar_token = \
@@ -1368,16 +1367,29 @@ class DashboardFrame(ctk.CTkFrame):
 
     def _carga_explicar_marcar(self, completados, actual=None,
                                detalle=""):
-        # CARGA-EXPLICAR-PNX-V2 una sola linea clara; el detalle
-        # interno (conteos) no se muestra en pantalla.
         pasos = getattr(self, "_carga_explicar_pasos", ())
-        if not pasos:
-            return
-        indice = actual if actual is not None else completados
-        indice = max(0, min(indice, len(pasos) - 1))
         try:
-            self._carga_explicar_estado.configure(
-                text=pasos[indice])
+            segmentos = "".join(
+                "\u25b0" if i < completados else "\u25b1"
+                for i in range(len(pasos)))
+            self._carga_explicar_segmentos.configure(
+                text="[ %s ]" % segmentos)
+            for i, etiqueta in enumerate(
+                    self._carga_explicar_etiquetas):
+                if i < completados:
+                    etiqueta.configure(
+                        text="\u25cf  " + pasos[i],
+                        text_color=VERDE)
+                elif i == actual:
+                    texto = "\u25b8  " + pasos[i]
+                    if detalle:
+                        texto += " · " + detalle
+                    etiqueta.configure(text=texto,
+                                       text_color="#e8e8e8")
+                else:
+                    etiqueta.configure(
+                        text="\u25cb  " + pasos[i],
+                        text_color="#666666")
         except Exception:
             pass
 
@@ -1465,20 +1477,31 @@ class DashboardFrame(ctk.CTkFrame):
             text_color=color_ia).pack(pady=(0, 2))
         ctk.CTkLabel(
             centro,
-            text="Un momento. Enseguida te explico este paso.",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11),
-            text_color=GRIS).pack(pady=(2, 14))
+            text="Un momento, Enseguida te explico este paso.",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color=GRIS).pack(pady=(0, 12))
         self._carga_explicar_barras = ctk.CTkLabel(
             centro, text=self._EXPLICAR_BARRAS[0],
             font=ctk.CTkFont(family="JetBrains Mono", size=14,
                              weight="bold"),
             text_color=VERDE)
-        self._carga_explicar_barras.pack(pady=(0, 10))
-        self._carga_explicar_estado = ctk.CTkLabel(
-            centro, text=self._carga_explicar_pasos[0],
-            font=ctk.CTkFont(family="JetBrains Mono", size=11),
-            text_color="#e8e8e8")
-        self._carga_explicar_estado.pack()
+        self._carga_explicar_barras.pack(pady=(0, 4))
+        self._carga_explicar_segmentos = ctk.CTkLabel(
+            centro, text="[ \u25b1\u25b1\u25b1\u25b1 ]",
+            font=ctk.CTkFont(family="JetBrains Mono", size=14,
+                             weight="bold"),
+            text_color=VERDE)
+        self._carga_explicar_segmentos.pack(pady=(0, 10))
+        self._carga_explicar_etiquetas = []
+        for paso in self._carga_explicar_pasos:
+            etiqueta = ctk.CTkLabel(
+                centro, text="\u25cb  " + paso, width=300,
+                anchor="w",
+                font=ctk.CTkFont(family="JetBrains Mono",
+                                 size=11),
+                text_color="#666666")
+            etiqueta.pack(pady=1)
+            self._carga_explicar_etiquetas.append(etiqueta)
         self._carga_explicar_marcar(0, actual=0)
         self.update_idletasks()
         self._carga_explicar_animar(token)
@@ -1508,8 +1531,8 @@ class DashboardFrame(ctk.CTkFrame):
             if not ok:
                 try:
                     _frame.estado.configure(
-                        text="PrimeNodeX no pudo abrir la "
-                             "explicación. Inténtalo de nuevo.",
+                        text="PrimeNodeX no pudo abrir su Deck; "
+                             "tu Deck no se tocó",
                         text_color="orange")
                 except Exception:
                     pass
