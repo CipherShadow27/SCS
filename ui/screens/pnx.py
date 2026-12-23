@@ -284,7 +284,14 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.zona_acciones.grid(row=4, column=3, sticky="nsew", padx=(6, 16), pady=(8, 10))
         ctk.CTkLabel(self.zona_acciones, text="⬢ PANEL // CONTROL ⬢",
             font=ctk.CTkFont(size=13, weight="bold"), text_color="#4dff88").pack(anchor="w", pady=(0, 6))
-        fila = ctk.CTkFrame(self.zona_acciones, fg_color="transparent")
+        # PANEL-PNX-LIMPIO-V1 solo Acciones + Root, como XNX.
+        self._tabs_acciones = ctk.CTkTabview(self.zona_acciones, fg_color="transparent")
+        self._tabs_acciones.pack(fill="both", expand=True)
+        self._tab_acciones = self._tabs_acciones.add("Acciones")
+        self._tab_root = self._tabs_acciones.add("Root")
+        self._tab_root_scroll = ctk.CTkScrollableFrame(self._tab_root, fg_color="transparent")
+        self._tab_root_scroll.pack(fill="both", expand=True)
+        fila = ctk.CTkFrame(self._tab_acciones, fg_color="transparent")
         fila.pack(fill="x")
 
         self.boton = ctk.CTkButton(
@@ -297,7 +304,10 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             command=self.ejecutar,
         )
         self.boton.configure(width=240)
-        self.boton.pack(anchor="w", pady=3)
+        # PANEL-PNX-LIMPIO-V1 Inicializar BIO-CHASSIS vive en
+        # Génesis («Analizar la tostadora» / flotante de guardia),
+        # no en esta pantalla. Objeto sin empaquetar: ejecutar()
+        # sigue disponible desde Génesis sin romper referencias.
 
         self._detalle_visible = False  # PNX-PLAN-VISIBLE-V1
         ctk.CTkButton(
@@ -312,7 +322,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.estado.pack_forget()  # PNX-4-SECCIONES-AJUSTE-V2 sin texto bajo Limpiar; estado en chip/plan
 
         # SALUD-MANADA-PNX-V1: chequeos PNX sin root + SMART FIXER.
-        fila_salud = ctk.CTkFrame(self.zona_acciones, fg_color="transparent")
+        fila_salud = ctk.CTkFrame(self._tab_acciones, fg_color="transparent")
         fila_salud.pack(fill="x")
         self.botones_salud = []
         self._smart_confirmar = False
@@ -325,8 +335,10 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             b.configure(width=240)
             b.pack(anchor="w", pady=3)
             self.botones_salud.append(b)
+        # PANEL-PNX-LIMPIO-V1 SMART es la acción root real de
+        # PNX: vive en Root, solo FIXER con pkexec.
         self.boton_smart = ctk.CTkButton(
-            fila_salud,
+            self._tab_root_scroll,
             text="SMART completo" if _permiso("scripts.root")
             else "SMART · Requiere FIXER",
             fg_color="transparent", border_width=1,
@@ -334,7 +346,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             state="normal" if _permiso("scripts.root") else "disabled",
             command=lambda: self.ejecutar_salud("smart_full"))
         self.boton_smart.configure(width=240)
-        self.boton_smart.pack(anchor="w", pady=3)
+        self.boton_smart.pack(fill="x", pady=3)
         ctk.CTkButton(fila_salud, text="Historial", fg_color="transparent",
             border_width=1, border_color=self.color,
             width=240, command=lambda: self.abrir_chat_pnx()).pack(anchor="w", pady=3)
@@ -1359,7 +1371,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             import customtkinter as ctk
         except Exception:
             return
-        orden = ['Inicializar BIO-CHASSIS', 'Salud de la manada', 'SMART completo']
+        orden = ['Salud de la manada', 'SMART completo']  # PANEL-PNX-LIMPIO-V1
         inicializar = 'Inicializar BIO-CHASSIS'
         alias = {'Inicializar PrimeNodeX': 'Inicializar BIO-CHASSIS'}
         color = '#4dff88'
