@@ -13,7 +13,7 @@ import json
 from datetime import datetime
 
 
-def consolidar(eventos: list) -> dict:
+def _consolidar_por_codigo_v1(eventos: list) -> dict:
     """
     Recibe la lista de eventos de pnx_bridge.py y arma el diccionario
     exacto que consume PNXGuidedAuditFrame y pnx_bridge.plan_datos().
@@ -509,6 +509,179 @@ def consolidar(eventos: list) -> dict:
     }
 
 
+
+# --- PLAN-BUILDER-PNX-V1 consolidador final -------------------
+# Evidencia real de boot/higiene/analyze/disk, sin reejecutar
+# ningun sensor: funcion pura sobre lo que cada script ya
+# emitio una vez (eventos del bus o scs.result/1 crudo).
+# Deduplica corridas repetidas y fusiona pasos del mismo
+# codigo; prioriza lo que puede perder datos.
+
+_ACCIONES_PNX = {
+    "pnx.boot_doctor": ("pnx_arranque", "Arranque"),
+    "pnx.cyber_hygiene": ("pnx_higiene", "Higiene"),
+    "pnx.analyze_system": ("pnx_tostadora", "Resumen del chasis"),
+    "pnx.disk_health": ("pnx_discos", "Discos"),
+}
+_ESTADO_DESDE_RESULTADO = {
+    "ok": "ok", "finding": "atencion", "error": "error",
+    "not_validated": "no_validado",
+    "not_installed": "no_validado",
+    "permission_denied": "no_validado",
+    "invalid_input": "no_validado", "timeout": "no_validado",
+    "cancelled": "no_validado",
+}
+# Menor = antes. Datos en riesgo primero; no validado al final
+# (su paso ya dice que no es fallo confirmado).
+_PRIORIDAD_CODIGO = {
+    "disk.smart_health": 0, "disk.smart_sectors": 1,
+    "disk.io_errors": 2, "analyze.failed_services": 3,
+    "hygiene.security_updates": 4, "boot.slow_service": 5,
+    "disk.smart_temperature": 6, "disk.space_pressure": 7,
+    "boot.partition_pressure": 7, "analyze.ram_pressure": 8,
+    "hygiene.updates_available": 9,
+}
+
+
+def _evento_desde_resultado(res):
+    """scs.result/1 crudo -> evento del bus, sin inventar."""
+    if not isinstance(res, dict):
+        return None
+    accion = str(res.get("action_id") or "")
+    if accion not in _ACCIONES_PNX:
+        return None
+    if res.get("schema") not in (None, "scs.result/1"):
+        return None
+    clave, etiqueta = _ACCIONES_PNX[accion]
+    evidencia = [e for e in (res.get("evidence") or [])
+                 if isinstance(e, dict)]
+    estado = _ESTADO_DESDE_RESULTADO.get(
+        str(res.get("status") or ""), "no_validado")
+    hallazgos = [
+        ("%s — %s" % (e.get("summary") or "",
+                      e.get("detail") or "")).strip(" —")
+        for e in evidencia
+        if e.get("severity") in ("medium", "high")
+        or str(e.get("code", "")).endswith("_unavailable")
+        or str(e.get("code", "")).endswith("_not_installed")]
+    if estado == "ok":
+        hallazgos = []
+    elif not hallazgos and res.get("summary"):
+        hallazgos = [str(res["summary"])]
+    return {
+        "clave": clave, "ia": str(res.get("ia") or "pnx"),
+        "etiqueta": etiqueta, "estado": estado,
+        "hallazgos": hallazgos[:5],
+        "beneficio": "visibilidad del estado real",
+        "timestamp": str(res.get("timestamp") or ""),
+        "resultado_estado": res.get("status"),
+        "evidencia_estructurada": evidencia,
+    }
+
+
+def _normalizar_evento(ev):
+    if not isinstance(ev, dict):
+        return None
+    if ev.get("schema") == "scs.result/1" or (
+            "action_id" in ev and "clave" not in ev):
+        return _evento_desde_resultado(ev)
+    return dict(ev)
+
+
+def _deduplicar_eventos(eventos):
+    """Por (ia, clave) gana el mas reciente; empate = ultimo.
+
+    Repetir Salud de la manada o BIO-CHASSIS no duplica pasos:
+    la evidencia nueva reemplaza a la vieja de su mismo script,
+    y un hallazgo ya resuelto deja de salir si la corrida
+    nueva cierra en orden."""
+    ultimos = {}
+    orden = []
+    for ev in eventos or []:
+        ev = _normalizar_evento(ev)
+        if ev is None:
+            continue
+        clave = ev.get("clave") or ev.get("etiqueta") or ""
+        if not clave:
+            continue
+        llave = (str(ev.get("ia") or "pnx"), str(clave))
+        previo = ultimos.get(llave)
+        if previo is None:
+            orden.append(llave)
+            ultimos[llave] = ev
+        elif str(ev.get("timestamp") or "") >= str(
+                previo.get("timestamp") or ""):
+            ultimos[llave] = ev
+    return [ultimos[llave] for llave in orden]
+
+
+def _fusionar_pasos(checklist):
+    """Mismo (clave, codigo) = un paso, evidencia sin repetir."""
+    fusionados = []
+    por_llave = {}
+    for paso in checklist or []:
+        codigo = paso.get("codigo_evidencia")
+        llave = (paso.get("clave"), codigo) if codigo else None
+        if llave is not None and llave in por_llave:
+            destino = por_llave[llave]
+            vistas = {str(e).strip().lower()
+                      for e in destino.get("evidencia") or []}
+            for e in paso.get("evidencia") or []:
+                if str(e).strip().lower() not in vistas:
+                    destino.setdefault("evidencia", []).append(e)
+                    vistas.add(str(e).strip().lower())
+            if destino.get("accion_ui") is None:
+                destino["accion_ui"] = paso.get("accion_ui")
+            continue
+        copia = dict(paso)
+        fusionados.append(copia)
+        if llave is not None:
+            por_llave[llave] = copia
+    return fusionados
+
+
+def _prioridad_paso(paso):
+    codigo = str(paso.get("codigo_evidencia") or "")
+    if codigo in _PRIORIDAD_CODIGO:
+        return _PRIORIDAD_CODIGO[codigo]
+    if codigo.endswith("_unavailable") or codigo.endswith(
+            "_not_installed"):
+        return 20
+    titulo = str(paso.get("titulo") or "").lower()
+    if titulo.startswith("completar validación") or \
+            titulo.startswith("completar validacion"):
+        return 20
+    if titulo.startswith("mantener postura"):
+        return 30
+    return 10
+
+
+def consolidar(eventos: list) -> dict:
+    """Plan Guiado PrimeNodeX desde evidencia real, deduplicado.
+
+    Pura: no reejecuta sensores ni toca disco/red. La base por
+    codigo (boot/higiene/analyze/disk) arma los pasos con su
+    precaucion de falso positivo; aqui solo se deduplica la
+    entrada, se fusionan pasos repetidos, se prioriza y se
+    renumera. Sin evidencia no se inventa un OK."""
+    limpios = _deduplicar_eventos(eventos)
+    datos = _consolidar_por_codigo_v1(limpios)
+    pasos = _fusionar_pasos(datos.get("checklist") or [])
+    pasos.sort(key=_prioridad_paso)  # estable: orden previo manda
+    for i, paso in enumerate(pasos, 1):
+        paso["paso"] = i
+    datos["checklist"] = pasos
+    datos["fuentes"] = sorted(
+        {str(ev.get("clave")) for ev in limpios if ev.get("clave")})
+    datos["sin_reejecutar"] = True
+    if not limpios:
+        datos["estado"] = "NO_VALIDADO"
+        datos["atencion"] = False
+        datos["indice"] = None
+        datos["indice_motivo"] = "sin evidencia de los scripts PNX"
+    return datos
+
+
 def lineas_plan(datos: dict) -> list:
     """Convierte el diccionario consolidado en líneas planas para terminal embebida."""
     salida = ["=== PrimeNodeX | Plan de la manada ==="]
@@ -531,3 +704,6 @@ if __name__ == "__main__":
     else:
         for l in lineas_plan(res):
             print(l)
+    # PLAN-BUILDER-PNX-V1 finding 10 / no validado 20 / ok 0.
+    sys.exit(10 if res.get("estado") == "ATENCION"
+             else 20 if res.get("estado") == "NO_VALIDADO" else 0)
