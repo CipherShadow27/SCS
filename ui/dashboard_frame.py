@@ -1954,9 +1954,9 @@ class DashboardFrame(ctk.CTkFrame):
             )
         return self.ai_frames["settings"]
 
-    # RECUPERACION-TARJETAS-GENESIS-V2 visibilidad de la
-    # tarjeta: solo en Génesis, sin timers
-    # fuera de ella. Sin pila ni feeder.
+    # TARJETA-XNX-BASE-ESTABLE-V1 tarjeta XNX 3-4 sin pila ni poll:
+    # consulta única al entrar a Génesis (sync tras
+    # current_frame); cola simple con +N y fade.
     def _sincronizar_tarjeta_genesis(self, ai_name=None):
         asistente = getattr(self, "asistente", None)
         if asistente is None:
@@ -1967,6 +1967,92 @@ class DashboardFrame(ctk.CTkFrame):
                 fn(ai_name == "trinity")
             except Exception:
                 pass
+        if ai_name == "trinity":
+            self._consultar_tarjeta_xnx()
+
+    def _consultar_tarjeta_xnx(self):
+        """Una consulta por ingreso a Génesis. Sin poll:
+        fuera de Génesis no se lee el estado."""
+        asistente = getattr(self, "asistente", None)
+        if asistente is None:
+            return
+        try:
+            try:
+                from brain.escalera_xnx import (
+                    estado_genesis_xnx)
+            except ImportError:
+                from escalera_xnx import estado_genesis_xnx
+            estado = estado_genesis_xnx()
+        except Exception:
+            return
+        if not estado:
+            # Expiró o bajó de nivel: fuera de cola/visible
+            # y Entendido limpio para una futura restricción.
+            self._xnx_tarjeta_oculta = None
+            self._xnx_tarjeta_estado = None
+            try:
+                asistente.retirar(dedupe="restriccion_xnx")
+            except Exception:
+                pass
+            return
+        nivel = estado.get("nivel_max", 3)
+        caps = tuple(sorted(
+            (c.get("capacidad"), c.get("nivel"))
+            for c in estado.get("capacidades", [])))
+        restante = max(
+            [c.get("restante_s", 0)
+             for c in estado.get("capacidades", [])] or [0])
+        firma = (nivel, caps)
+        self._xnx_tarjeta_estado = (firma, restante)
+        oculta = getattr(self, "_xnx_tarjeta_oculta", None)
+        if oculta is not None:
+            firma_oculta, restante_oculto = oculta
+            # Re-escalada: otro nivel/capacidad o pausa
+            # extendida rompe el Entendido de la sesión.
+            if firma == firma_oculta and \
+                    restante <= restante_oculto + 2:
+                return
+            self._xnx_tarjeta_oculta = None
+        if nivel >= 4:
+            detalle = "Nivel 4 · hasta revisión."
+        elif restante >= 3600:
+            detalle = ("Nivel %d · restante %d h %d min."
+                       % (nivel, restante // 3600,
+                          (restante % 3600) // 60))
+        elif restante >= 60:
+            detalle = ("Nivel %d · restante %d min %d s."
+                       % (nivel, restante // 60,
+                          restante % 60))
+        else:
+            detalle = ("Nivel %d · restante %d s."
+                       % (nivel, restante))
+        texto = ("XentinelX pausó una capacidad riesgosa. "
+                 + detalle
+                 + " Detalle y apelación en la zona XNX.")
+        try:
+            asistente.avisar(
+                "restriccion_xnx", texto, ia="xnx",
+                dedupe="restriccion_xnx", sin_cooldown=True,
+                duracion_ms=10000,
+                botones=[("Ver en XNX",
+                          self._xnx_ver_en_zona, "primario"),
+                         ("Entendido",
+                          self._xnx_entendido,
+                          "secundario")])
+        except Exception:
+            pass
+
+    def _xnx_ver_en_zona(self, *_args):
+        fn = getattr(self, "show_ai_frame", None)
+        if callable(fn):
+            fn("xnx")
+
+    def _xnx_entendido(self, *_args):
+        """Oculta en esta sesión; no levanta nada."""
+        estado = getattr(self, "_xnx_tarjeta_estado", None)
+        if estado is not None:
+            self._xnx_tarjeta_oculta = estado
+
 
     def _mostrar(self, frame, ai_name):
         # TARJETA-PLAN-PNX-V1 al llegar a Genesis (arranque o
