@@ -749,6 +749,61 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if accion == "smart_full":
             self.ejecutar_salud("smart_full")
 
+    def _acuse_boot_doctor_plan(self, datos):
+        # BOOT-DOCTOR-PLAN-V1 PrimeNodeX acusa en su Deck que la
+        # evidencia de arranque ya esta en el plan, con la
+        # precaucion de falso positivo. Una vez por plan (dedupe
+        # por timestamp y titulos); el Deck queda en el contexto
+        # del paso de arranque y Confirmar hecho acusa como ya
+        # hacia. Sin paso de arranque, silencio: no se inventa.
+        try:
+            pasos = (datos or {}).get("checklist") or []
+            boot = [p for p in pasos if isinstance(p, dict)
+                    and p.get("clave") == "pnx_arranque"]
+            if not boot:
+                return
+            clave_dedupe = (str((datos or {}).get("timestamp")),
+                            tuple(p.get("titulo") for p in boot))
+            if getattr(self, "_ultimo_acuse_boot", None) == \
+                    clave_dedupe:
+                return
+            self._ultimo_acuse_boot = clave_dedupe
+            paso = boot[0]
+            if "validación" in str(paso.get("titulo", "")):
+                texto = ("Recibido. El arranque quedó sin "
+                         "validar y te lo dejé en el plan. No es "
+                         "un fallo confirmado: verifícalo cuando "
+                         "puedas o déjalo pendiente y retómalo "
+                         "cuando tú decidas.")
+            else:
+                texto = ("Recibido. Evidencia de arranque "
+                         "integrada al plan. Precaución: puede "
+                         "ser un falso positivo; verifica antes "
+                         "de tocar nada y deja pendientes si no "
+                         "es el momento.")
+            self.abrir_chat_pnx(paso)
+            deck = getattr(self, "chat_amplio", None)
+            escribir = getattr(deck, "_escribir", None)
+            if deck is None or not callable(escribir):
+                return
+            exp = getattr(deck, "expediente", None)
+            esperado = str(paso.get("paso", "general"))
+            guardar = bool(exp is not None and str(
+                getattr(exp, "paso", "")) == esperado)
+            if guardar:
+                try:
+                    hist = exp.historial() or []
+                except Exception:
+                    hist = []
+                if hist and hist[-1].get("texto") == texto:
+                    return
+            escribir("PrimeNodeX", texto, guardar=guardar,
+                     autor="ia")
+        except Exception:
+            # El plan ya quedo pintado; un fallo del acuse no
+            # rompe la revision ni la pantalla.
+            pass
+
     def mostrar_plan_pnx(self):
         # Tarjeta/sidebar abren el plan ya armado, sin re-ejecutar.
         # Sin evidencia en sesion, corre Salud una sola vez.
@@ -1011,6 +1066,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                                     datos["checklist"],
                                     _bus3.ultimos("pnx"),
                                     texto, datos=datos)
+                                # BOOT-DOCTOR-PLAN-V1 acuse en
+                                # el Deck al integrar arranque.
+                                self._acuse_boot_doctor_plan(datos)
                         except Exception:
                             pass
                     if tipo in ("error", "salud_error"):

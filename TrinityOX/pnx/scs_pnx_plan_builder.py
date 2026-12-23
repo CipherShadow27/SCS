@@ -47,6 +47,90 @@ def consolidar(eventos: list) -> dict:
             "clave": clave
         })
 
+        # BOOT-DOCTOR-PLAN-V1 arranque con evidencia estructurada:
+        # un paso por codigo, con precaucion de falso positivo.
+        # Nada se automatiza ni se borra desde aqui.
+        if clave == "pnx_arranque" and estado in (
+                "atencion", "error", "no_validado"):
+            if estado == "no_validado":
+                tiene_no_validado = True
+                penalizacion += 5
+            else:
+                tiene_atencion = True
+                penalizacion += 20
+            _titulos_boot = {
+                "boot.slow_service":
+                    "Revisar servicio lento de arranque",
+                "boot.partition_pressure":
+                    "Revisar espacio de /boot",
+            }
+            _relevante = [
+                e for e in (ev.get("evidencia_estructurada") or [])
+                if isinstance(e, dict) and (
+                    e.get("severity") in ("medium", "high")
+                    or str(e.get("code", "")).endswith(
+                        "_unavailable"))]
+            if not _relevante:
+                _relevante = [{"code": "", "summary": "",
+                               "detail": ""}]
+            for _e in _relevante:
+                _codigo = str(_e.get("code") or "")
+                if estado == "no_validado" or _codigo.endswith(
+                        "_unavailable"):
+                    _titulo = "Completar validación de arranque"
+                    _texto = (
+                        "No es un fallo confirmado: faltan datos "
+                        "para cerrar el dictamen de arranque. "
+                        "Repite Salud de la manada cuando el "
+                        "equipo haya arrancado normal y confirma "
+                        "hecho solo tras verificarlo; si no es el "
+                        "momento, deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                elif _codigo == "boot.partition_pressure":
+                    _titulo = _titulos_boot[_codigo]
+                    _texto = (
+                        "Precaución: puede ser un falso positivo "
+                        "si /boot guarda kernels que aún "
+                        "necesitas. Verifica el espacio y qué "
+                        "kernels hay antes de liberar nada; no "
+                        "borres kernels a ciegas ni automatices "
+                        "la limpieza. Confirma hecho solo tras "
+                        "verificar, o deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                else:
+                    _titulo = _titulos_boot.get(
+                        _codigo, "Revisar hallazgo de arranque")
+                    _texto = (
+                        "Precaución: puede ser un falso positivo; "
+                        "un servicio lento puede ser necesario "
+                        "para tu equipo. Verifica qué hace el "
+                        "servicio indicado antes de tocar nada y "
+                        "no lo desactives sin confirmar su "
+                        "función. Confirma hecho solo tras "
+                        "verificar, o deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                _evidencia = [
+                    ("%s — %s" % (_e.get("summary") or "",
+                                  _e.get("detail") or "")
+                     ).strip(" —")] if (_e.get("summary")
+                                        or _e.get("detail")) else \
+                    [h.replace("[!!]", "").replace("[..]", "")
+                     .strip() for h in hallazgos]
+                checklist.append({
+                    "paso": paso_num,
+                    "titulo": _titulo,
+                    "texto": _texto,
+                    "evidencia": _evidencia,
+                    "accion_ui": None,
+                    "pide_resultado": True,
+                    "ia": ev.get("ia"),
+                    "clave": clave,
+                    "codigo_evidencia": _codigo or None,
+                    "precaucion_falso_positivo": True,
+                })
+                paso_num += 1
+            continue
+
         if estado in ("atencion", "error"):
             tiene_atencion = True
             penalizacion += 20

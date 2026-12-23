@@ -74,8 +74,13 @@ def redact(text):
 def classify(lines, code):
     """Estados separados: atencion / no_validado / error / ok."""
     joined = "\n".join(lines)
-    if code == 2:
+    # BOOT-DOCTOR-PLAN-V1 tabla unica scs_lib: 10 hallazgo,
+    # 20-25 no validado (no instalado/permiso/entrada/timeout/
+    # cancelado). Antes 10 caia como "error" generico.
+    if code in (2, 10):
         return "atencion"
+    if code in (20, 21, 22, 23, 24, 25, 124):
+        return "no_validado"
     if "NO INSTALADO" in joined or "SIN PERMISO" in joined:
         return "no_validado"
     if code not in (0, 2):
@@ -88,7 +93,7 @@ def classify(lines, code):
 
 
 def evento(clave, estado, hallazgos, codigo=0, duracion_ms=0,
-           usuario="", rol=""):
+           usuario="", rol="", resultado=None):
     c = _REG.get(clave)
     ev = {"clave": clave,
           "ia": c[1] if c else "pnx",
@@ -104,6 +109,14 @@ def evento(clave, estado, hallazgos, codigo=0, duracion_ms=0,
           "vigencia_min": int(c[10]) if c else 60,
           "timestamp": datetime.now().isoformat(timespec="seconds"),
           "evidencia": "registro scripts/seguridad"}
+    # BOOT-DOCTOR-PLAN-V1 evidencia estructurada del contrato,
+    # ya redactada; el plan la consume sin leer la terminal.
+    if isinstance(resultado, dict):
+        ev["resultado_estado"] = resultado.get("status")
+        ev["evidencia_estructurada"] = resultado.get("evidence") or []
+        ev["precaucion_falso_positivo"] = bool(
+            resultado.get("precaucion_falso_positivo"))
+        ev["next_step"] = redact(resultado.get("next_step") or "")
     _ULTIMOS.append(ev)
     del _ULTIMOS[:-MAX_EVENTOS]
     return ev
@@ -252,6 +265,59 @@ def _guardar_evento(ev, root):
         pass
 
 
+# BOOT-DOCTOR-PLAN-V1 estados del contrato -> estado del bus.
+_ESTADO_RESULTADO = {
+    "ok": "ok", "finding": "atencion", "error": "error",
+    "not_validated": "no_validado", "not_installed": "no_validado",
+    "permission_denied": "no_validado",
+    "invalid_input": "no_validado", "timeout": "no_validado",
+    "cancelled": "no_validado",
+}
+
+
+def _leer_resultado_boot_doctor(base):
+    """Lee logs/resultados/pnx.boot_doctor.json y lo valida.
+
+    Solo se acepta scs.result/1 de pnx/pnx.boot_doctor con estado
+    conocido. Cualquier otra cosa devuelve None y el bus sigue con
+    la clasificacion por texto de siempre: nunca se inventa un
+    dictamen desde un archivo dudoso o viejo (run_one borra el
+    anterior antes de ejecutar)."""
+    try:
+        ruta = Path(base) / "logs" / "resultados" / \
+            "pnx.boot_doctor.json"
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(datos, dict):
+        return None
+    if datos.get("schema") != "scs.result/1" \
+            or datos.get("ia") != "pnx" \
+            or datos.get("action_id") != "pnx.boot_doctor" \
+            or datos.get("status") not in _ESTADO_RESULTADO:
+        return None
+    evidencia = []
+    for item in datos.get("evidence") or []:
+        if not isinstance(item, dict):
+            continue
+        evidencia.append({
+            "code": redact(item.get("code") or "")[:80],
+            "severity": str(item.get("severity") or "info")[:16],
+            "summary": redact(item.get("summary") or "")[:300],
+            "detail": redact(item.get("detail") or "")[:300],
+        })
+    return {
+        "status": datos["status"],
+        "estado_bus": _ESTADO_RESULTADO[datos["status"]],
+        "summary": redact(datos.get("summary") or "")[:300],
+        "next_step": redact(datos.get("next_step") or "")[:300],
+        "evidence": evidencia[:8],
+        # Un hallazgo de arranque no es fallo confirmado: un
+        # servicio lento puede ser necesario. El plan lo dice.
+        "precaucion_falso_positivo": datos["status"] == "finding",
+    }
+
+
 def run_one(clave, root=None, emit=None, timeout=None,
             runner=subprocess.run, usuario="", rol="",
             emitir_plan=True):
@@ -289,6 +355,20 @@ def run_one(clave, root=None, emit=None, timeout=None,
         else:
             env = dict(os.environ, SCS_APP="1", SCS_ALLOW_IPINFO="0",
                        SCS_BASELINE_WRITE="0")
+            # BOOT-DOCTOR-PLAN-V1 boot_doctor escribe su evidencia
+            # al archivo interno; se borra el anterior para no
+            # consumir nunca un resultado viejo si esta corrida
+            # no llega a escribir.
+            if clave == "pnx_arranque":
+                _res = base / "logs" / "resultados" / \
+                    "pnx.boot_doctor.json"
+                try:
+                    _res.parent.mkdir(parents=True, exist_ok=True)
+                    _res.unlink(missing_ok=True)
+                except Exception:
+                    pass
+                env["SCS_ROOT"] = str(base)
+                env["SCS_RESULT_FILE"] = str(_res)
             try:
                 proc = runner(cmd, capture_output=True, text=True,
                               timeout=timeout or int(c[9]),
@@ -308,8 +388,26 @@ def run_one(clave, root=None, emit=None, timeout=None,
         hallazgos = [x for x in clean
                      if "[!!]" in x or "NO VALIDADO" in x
                      or "NO INSTALADO" in x or "SIN PERMISO" in x][:5]
+        resultado_boot = None
+        if clave == "pnx_arranque" and cmd is not None:
+            # BOOT-DOCTOR-PLAN-V1 la evidencia estructurada manda:
+            # estado y hallazgos salen del JSON validado, no de
+            # adivinar marcadores en la terminal.
+            resultado_boot = _leer_resultado_boot_doctor(base)
+            if resultado_boot is not None:
+                estado = resultado_boot["estado_bus"]
+                hallazgos = [
+                    ("%s — %s" % (e["summary"], e["detail"])).strip(" —")
+                    for e in resultado_boot["evidence"]
+                    if e["severity"] in ("medium", "high")
+                    or e["code"].endswith("_unavailable")][:5]
+                if estado == "ok":
+                    hallazgos = []
+                elif not hallazgos and resultado_boot["summary"]:
+                    hallazgos = [resultado_boot["summary"]]
         ev = evento(clave, estado, hallazgos, code,
-                    (time.monotonic() - t0) * 1000, usuario, rol)
+                    (time.monotonic() - t0) * 1000, usuario, rol,
+                    resultado=resultado_boot)
         _guardar_evento(ev, base)
         if reg:
             try:
