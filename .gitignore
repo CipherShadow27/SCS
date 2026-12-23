@@ -81,6 +81,7 @@ db/*.db
 db/*.sqlite
 db/*.sqlite3
 db/*.db-journal
+db/*.py
 # Registro de eventos vivo y cachés propias
 logs/
 *.log
