@@ -72,7 +72,7 @@ PESOS = {
     "dinero": 1,
     "suplantacion": 2,
     "secreto_o_presion": 2,
-    "instruccion_inyectada": 2,
+    "instruccion_inyectada": 6,  # ENGANO-INYECCION-V1
 }
 
 ACORTADORES = {
