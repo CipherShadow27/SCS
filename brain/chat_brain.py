@@ -408,6 +408,14 @@ def _respuesta_local_cpx(mensaje):
 # ni análisis de mensajes sospechosos: eso sigue el flujo normal.
 import unicodedata as _unicodedata
 
+# CLASIFICADOR-XNX-V3: decisión local antes de Groq, solo XNX.
+try:
+    from brain.clasificador_xnx import (
+        ESTADO_SESION_XNX, clasificar_intencion_xnx)
+except Exception:  # ejecución directa desde brain/
+    from clasificador_xnx import (
+        ESTADO_SESION_XNX, clasificar_intencion_xnx)
+
 
 def _sin_acentos(texto):
     plano = _unicodedata.normalize("NFKD", texto or "")
@@ -593,9 +601,28 @@ class ChatTrinity:
 
     def __init__(self):
         self.historial = {clave: [] for clave in NOMBRES}
+        # CLASIFICADOR-XNX-V3: estado de sesión COMPARTIDO del
+        # módulo (la UI crea un ChatTrinity por mensaje; solo
+        # códigos/banderas, sin texto) y última decisión.
+        self._estado_clasificador_xnx = ESTADO_SESION_XNX
+        self.ultima_decision_xnx = None
 
     def responder(self, ia, mensaje, contexto=""):
         """Devuelve texto listo para mostrar. Nunca lanza excepción."""
+        # CLASIFICADOR-XNX-V3: reglas locales deciden antes de
+        # Groq. Ámbar/rojo/puente/laboratorio validado responden
+        # en local; verde sigue al modelo con contexto redactado.
+        # PNX/CPX no pasan por aquí. Alias XNX normalizado.
+        decision_xnx = None
+        if str(ia).strip().lower() in ("xnx", "xentinelx"):
+            ia = "xnx"
+            if not str(mensaje or "").strip():
+                return "Dime qué revisamos."
+            decision_xnx = clasificar_intencion_xnx(
+                mensaje, self._estado_clasificador_xnx)
+            self.ultima_decision_xnx = decision_xnx
+            if decision_xnx["respuesta_local"]:
+                return decision_xnx["respuesta_local"]
         ia = ia if ia in NOMBRES else "pnx"
         mensaje = (mensaje or "").strip()
         if not mensaje:
@@ -627,8 +654,16 @@ class ChatTrinity:
                              "Indicadores detectados en local (úsalos, no inventes otros): "
                              + ", ".join(analisis["indicadores"])
                              + f". Nivel local: {analisis['nivel']}."})
+        # CLASIFICADOR-XNX-V3: contexto de decisión redactado;
+        # si trae texto de terceros viaja el resumen, no el crudo.
+        if decision_xnx and decision_xnx["contexto_modelo"]:
+            mensajes.append({"role": "system",
+                             "content": decision_xnx["contexto_modelo"]})
         mensajes += self.historial[ia][-8:]
-        mensajes.append({"role": "user", "content": limpiar_sensibles(mensaje)})
+        contenido_usuario = (decision_xnx["human_summary"]
+                             if decision_xnx and decision_xnx["sustituir_mensaje"]
+                             else limpiar_sensibles(mensaje))
+        mensajes.append({"role": "user", "content": contenido_usuario})
 
         try:
             respuesta = self._llamar_nube(
