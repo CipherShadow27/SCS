@@ -1,24 +1,24 @@
-# BigShadow Labs — SCS_App
-# Dependencias para la beta: todo lo necesario sin buscar por fuera.
-
-# --- Núcleo y Gestión ---
-loguru==0.7.2          # Logging profesional
-python-dotenv==1.0.1   # Gestión de secretos (no expongas claves)
-PyYAML==6.0.1          # Configuraciones complejas
-
-# --- IA y Automatización ---
-ollama==0.2.0          # Interfaz con Ollama (modelos locales)
-requests==2.31.0       # Peticiones Web (para APIs externas de inteligencia)
+# BigShadow Labs — SCS_App (Beta 0.1.0-beta)
+# Dependencias reales de lo implementado hasta Fase 2 XNX.
+# Instalación Python:  pip install -r requirements.txt
+#
+# Herramientas del sistema que usan los scripts actuales (Debian):
+#   sudo apt install smartmontools libimage-exiftool-perl chkrootkit \
+#       iproute2 procps util-linux coreutils grep gawk sed
+#   - smartmontools: SMART completo de PrimeNodeX (disk_health).
+#   - exiftool: /metadatos de XentinelX (categorías y limpieza).
+#   - chkrootkit: auditorías de integridad cuando el script lo declara.
+#   - iproute2/procps/util-linux: sensores de red, CPU/RAM y vecinos LAN.
+# Si una herramienta falta, SCS lo declara NO INSTALADO; nunca instala
+# nada por su cuenta.
+#
 # Nota: el chat en la nube (Groq) usa solo la librería estándar.
+# La clave vive en .env local, nunca en el repositorio.
 
-# --- Seguridad y Redes (FUNDAMENTAL para SCS) ---
-scapy==2.5.0           # Manipulación de paquetes de red (esenciales para pentesting)
-pycryptodome==3.20.0   # Criptografía para proteger tus logs y archivos en el 'vault'
-
-# --- Interfaz Gráfica ---
-customtkinter==5.2.2   # UI Moderna
+# --- Interfaz gráfica ---
+customtkinter==5.2.2   # UI de una sola ventana (Login, Génesis, IA, KERNEL)
 Pillow                 # Imágenes de TrinityOX / Cerberus / Génesis
 
-# --- Calidad y Pruebas (Dev) ---
-pytest==8.0.0          # Para que tu código de seguridad sea testeable
-black==24.2.0          # Para que tu código siempre se vea profesional (formato)
+# --- Calidad y pruebas (desarrollo, opcional) ---
+# pytest==8.0.0
+# black==24.2.0
