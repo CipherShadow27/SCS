@@ -130,8 +130,8 @@ def smart_full_command_todos(root=None, devices=None):
                     d)]
         if not devs:
             return None
-    script = (root_of(root) / "TrinityOX" / "pnx" /
-              "scs_pnx_disk_health.sh")
+    script = (root_of(root) / "TrinityOX" / "pnx" / "bio_chassis" /
+              "scs_pnx_disk_health.sh")  # SMART-RUTA-PNX-V1
     if not script.is_file():
         return None
     return [pkexec, bash, str(script), "smart"]

@@ -5,7 +5,7 @@
 #               eventos del bus (PNX/XNX/CPX) en checklist
 #               accionable para el panel guiado, sin re-ejecutar.
 #  Autor:       CypherWolf / BigShadow Labs
-#  Ruta:        TrinityOX/pnx/scs_pnx_plan_builder.py
+#  Ruta:        TrinityOX/pnx/pack_watch/scs_pnx_plan_builder.py
 # ============================================================
 
 import sys

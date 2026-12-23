@@ -2,7 +2,7 @@
 
 | Zip | Destino | Estado |
 |---|---|---|
-| scs_boot_doctor_primenodex.sh | TrinityOX/pnx/scs_pnx_boot_doctor.sh BOOTWATCH | instalado catálogo PNX |
+| scs_boot_doctor_primenodex.sh | TrinityOX/pnx/bio_chassis/scs_pnx_boot_doctor.sh BOOTWATCH | instalado catálogo PNX |
 | scs_cyber_hygiene_primenodex.sh | scs_pnx_cyber_hygiene.sh PACKHYGIENE | instalado catálogo PNX |
 | scs_disk_health_primenodex.sh | scs_pnx_disk_health.sh PACKHEALTH | instalado, resolver /usr/sbin |
 | scs_plan_builder_primenodex.py | scs_pnx_plan_builder.py PLANWEAVER | instalado catálogo PNX |

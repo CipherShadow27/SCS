@@ -6,7 +6,7 @@ Evidencia estructurada y redactada con vigencia: nunca salida cruda
 a Groq/nube, nunca IP publica completa, rutas personales ni secretos.
 Un trabajo a la vez (Core2Quad): candado, secuencial.
 El registro unico vive en core/registro_chequeos.py; el plan puro en
-TrinityOX/pnx/scs_pnx_plan_builder.py (consolidar, sin re-ejecutar).
+TrinityOX/pnx/pack_watch/scs_pnx_plan_builder.py (consolidar, sin re-ejecutar).
 """
 import ipaddress
 import importlib.util
@@ -181,7 +181,7 @@ def _eventos_pantalla(eventos, ia=None):
 def _consolidar(eventos):
     """Plan puro de plan_builder; fallback minimo si no carga."""
     try:
-        ruta = root_of() / "TrinityOX/pnx/scs_pnx_plan_builder.py"
+        ruta = root_of() / "TrinityOX/pnx/pack_watch/scs_pnx_plan_builder.py"
         spec = importlib.util.spec_from_file_location(
             "scs_pnx_plan_builder", ruta)
         mod = importlib.util.module_from_spec(spec)

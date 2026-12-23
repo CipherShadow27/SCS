@@ -3,7 +3,7 @@
 #  Archivo:     scs_pnx_disk_health.sh  [DISK-PNX-V1]
 #  Descripción: PrimeNodeX revisa discos: espacio, errores
 #               I/O y salud SMART. Solo lectura.
-#  Ruta:        TrinityOX/pnx/scs_pnx_disk_health.sh
+#  Ruta:        TrinityOX/pnx/bio_chassis/scs_pnx_disk_health.sh
 #  Contrato:    scs_lib 2.0.1 · scs.result/1 ·
 #               pnx.disk_health
 #  Entrada:     ninguna (Salud de la manada, sin root) o
@@ -28,7 +28,7 @@
 set -u
 
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"  # ESTRUCTURA-PNX-V1
 
 LIB=""
 for candidata in \

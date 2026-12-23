@@ -59,7 +59,7 @@ _FASE1 = {
         # PrimeNodeX no tenía scripts: era el menú de las otras
         # dos. Su script es analizar la tostadora y dejar un plan.
         ("scs_pnx_analyze_system.sh",
-         "TrinityOX/pnx/scs_pnx_analyze_system.sh",
+         "TrinityOX/pnx/bio_chassis/scs_pnx_analyze_system.sh",
          "Analizar la tostadora: sistema, discos, actualizaciones, servicios y plan (lectura)", False),
     ],
     "xnx": [

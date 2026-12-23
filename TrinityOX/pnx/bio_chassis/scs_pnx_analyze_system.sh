@@ -3,7 +3,7 @@
 #  Archivo:     scs_pnx_analyze_system.sh  [ANALYZE-PNX-V1]
 #  Descripción: PrimeNodeX resume el chasis: sistema, CPU,
 #               RAM y servicios fallidos. Solo lectura.
-#  Ruta:        TrinityOX/pnx/scs_pnx_analyze_system.sh
+#  Ruta:        TrinityOX/pnx/bio_chassis/scs_pnx_analyze_system.sh
 #  Contrato:    scs_lib 2.0.1 · scs.result/1 ·
 #               pnx.analyze_system
 #  Entrada:     ninguna (status/estado heredado se acepta).
@@ -22,7 +22,7 @@
 set -u
 
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"  # ESTRUCTURA-PNX-V1
 
 LIB=""
 for candidata in \

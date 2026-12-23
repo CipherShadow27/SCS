@@ -510,7 +510,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                     self.cola.put(("log", "  Revisa el registro de chequeos antes de reintentar."))
                     self.cola.put(("error", f"Error: {nombre} no encontrado"))
                     return
-                self.cola.put(("log", f"> Ejecutando {nombre} {modo} ..."))
+                self.cola.put(("log", "> BIO-CHASSIS · Análisis ..."))  # ESTRUCTURA-PNX-V1
                 try:
                     env = dict(os.environ)
                     env["SCS_APP"] = "1"  # emergente lo hace Python, no bash

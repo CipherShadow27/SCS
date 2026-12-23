@@ -3,7 +3,7 @@
 #  Archivo:     scs_pnx_boot_doctor.sh  [BOOT-DOCTOR-SOMBRA-V2]
 #  Descripción: PrimeNodeX audita tiempos de arranque, servicios
 #               lentos, kernels y presión de /boot. Solo lectura.
-#  Ruta:        TrinityOX/pnx/scs_pnx_boot_doctor.sh
+#  Ruta:        TrinityOX/pnx/bio_chassis/scs_pnx_boot_doctor.sh
 #  Contrato:    scs_lib 2.0.1 · scs.result/1 · pnx.boot_doctor
 #  Entrada:     ninguna. Root: no. Red: no.
 #  Escritura:   solo el resultado interno en sombra (abajo).
@@ -17,7 +17,7 @@
 set -u
 
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"  # ESTRUCTURA-PNX-V1
 
 # La librería del contrato puede vivir junto a TrinityOX o en core/lib
 # según el punto del repo; se busca por ruta real, nunca se adivina.

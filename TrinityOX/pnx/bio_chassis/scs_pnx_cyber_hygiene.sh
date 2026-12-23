@@ -6,7 +6,7 @@
 #               Solo lectura, sin root y sin red: el conteo de
 #               paquetes sale de la caché local de APT, nunca
 #               de un apt update lanzado desde aquí.
-#  Ruta:        TrinityOX/pnx/scs_pnx_cyber_hygiene.sh
+#  Ruta:        TrinityOX/pnx/bio_chassis/scs_pnx_cyber_hygiene.sh
 #  Contrato:    scs_lib 2.0.1 · scs.result/1 · pnx.cyber_hygiene
 #  Entrada:     ninguna. Root: no. Red: no.
 #  Escritura:   solo el resultado interno logs/resultados/
@@ -22,7 +22,7 @@
 set -u
 
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../../.." && pwd)"  # ESTRUCTURA-PNX-V1
 
 LIB=""
 for candidata in \
