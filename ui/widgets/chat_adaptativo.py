@@ -965,23 +965,41 @@ if ctk is not None:
                 self.lbl.configure(text=titulo)
             else:
                 self.lbl.configure(text=self.deck)
-            if al_terminar is None:
-                self._pintar_historial()
-                self._terminar_apertura(contexto)
-                return
-            # CARGA-EXPLICAR-PNX-V1 apertura por lotes tras la
-            # carga Cerberus: escribir queda bloqueado hasta
-            # que historial y contexto esten completos.
-            try:
-                self.entrada.configure(state="disabled")
-                self.btn.configure(state="disabled")
-            except Exception:
-                pass
-            self._pintar_historial(
-                al_terminar=lambda: (
-                    self._terminar_apertura(contexto),
-                    al_terminar()),
-                al_progreso=al_progreso)
+            # CHAT-PRIVADO-AYUDA-V1: al abrir no se pinta el
+            # historial. El expediente queda intacto y solo se
+            # muestra si el operador escribe /historial.
+            self.cancelar_pintado()
+            for w in list(self.historial.winfo_children()):
+                w.destroy()
+            self._burbujas = []
+            self._indicador = None
+            self._mostrar_ayuda_apertura()
+            self._terminar_apertura(contexto)
+            if al_terminar is not None:
+                al_terminar()
+
+        def _texto_ayuda_apertura(self):
+            # CHAT-PRIVADO-AYUDA-V1: comandos de esta IA al abrir.
+            base = (
+                "Atajos del Deck: /clear limpia la vista · "
+                "/historial muestra la conversación guardada · "
+                "/ampliar agranda el chat y /reducir o Esc lo vuelve · "
+                "/ayuda esta lista · /cerrar cierra el chat en Génesis. ")
+            if self.ia == "xnx":
+                return base + (
+                    "/engaño <mensaje> analiza en local · "
+                    "/revisar · /apelar <motivo>.")
+            if self.ia == "cpx":
+                return base + (
+                    "Comandos delegantes: /malware /estado, según tu rol. "
+                    "Root nunca por chat.")
+            return base + (
+                "Comandos delegantes: /salud /plan /estado, según tu rol.")
+
+        def _mostrar_ayuda_apertura(self):
+            self._escribir(
+                self.nombre, self._texto_ayuda_apertura(),
+                guardar=False, autor="ia", animar=False)
 
         def _terminar_apertura(self, contexto):
             if contexto:
