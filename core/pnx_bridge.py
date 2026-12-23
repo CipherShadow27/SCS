@@ -35,6 +35,19 @@ POR_CLAVE = {c[0]: c[:8] for c in _REG.values()}
 NOMBRES = {"pnx": "PrimeNodeX", "xnx": "XentinelX", "cpx": "CypherX"}
 
 
+def _modulo_engano_xnx():
+    # ENGANO-TRANSMIT-DECK-V1
+    """Carga /engaño desde su superficie transmit_deck, sin red."""
+    ruta = (_base_scs() / "TrinityOX" / "xnx" / "transmit_deck"
+            / "scs_xnx_engano.py")
+    spec = importlib.util.spec_from_file_location("scs_xnx_engano", ruta)
+    if spec is None or spec.loader is None:
+        raise ImportError("No se pudo cargar scs_xnx_engano.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
 def redact(text):
     text = str(text or "")
 
@@ -634,48 +647,23 @@ def fondo_diario_si_toca(root=None, emit=None, hoy=None):
             "briefing": briefing(eventos)}
 
 
-SENALES = [
-    ("urgencia", ("urgente", "hoy", "inmediato", "bloqueada",
-                  "suspendida", "ultimo aviso")),
-    ("credenciales", ("contrasena", "contraseña", "clave", "codigo",
-                      "pin", "nip")),
-    ("enlace", ("http://", "https://", "bit.ly", "entra aqui",
-                "haz clic", "clic aqui")),
-    ("premio", ("ganaste", "premio", "gratis", "reclama")),
-    ("dinero", ("transferencia", "deposito", "pago", "tarjeta", "banco")),
-]
-
-
 def analizar_engano(texto):
-    bajo = str(texto or "").lower()
-    senales = [n for n, palabras in SENALES
-               if any(p in bajo for p in palabras)]
-    nivel = "alto" if len(senales) >= 3 else "medio" if senales else "bajo"
-    return {"nivel": nivel, "senales": senales}
+    """Compatibilidad: el análisis vive en transmit_deck."""
+    return _modulo_engano_xnx().analizar_engano(texto)
 
 
 def guardar_engano_redactado(texto, analisis, root=None):
-    base = root_of(root)
-    try:
-        d = base / "logs"
-        d.mkdir(parents=True, exist_ok=True)
-        p = d / "engano_redactado.jsonl"
-        reg = {"timestamp": datetime.now().isoformat(timespec="seconds"),
-               "nivel": analisis["nivel"], "senales": analisis["senales"],
-               "contenido_redactado": redact(texto)[:1000]}
-        with p.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(reg, ensure_ascii=False) + "\n")
-        os.chmod(p, 0o600)
-        return True
-    except Exception:
-        return False
+    """Compatibilidad: guarda solo evidencia redactada local."""
+    return _modulo_engano_xnx().guardar_engano_redactado(
+        texto, analisis, root=root_of(root))
 
 
 AYUDA = {
     "pnx": "Comandos: /salud /plan /discos /ayuda. /engaño lo delega a "
            "XentinelX, /malware a CypherX. Root nunca por chat.",
-    "xnx": "Comandos: /engaño <mensaje> /red /tor /ayuda. /salud y "
-           "/plan los delega a PrimeNodeX.",
+    "xnx": "Comandos XentinelX: /engaño <mensaje> analiza en local sin "
+           "abrir enlaces · /revisar · /apelar <motivo> · /ayuda. "
+           "Atajos: /clear /historial /ampliar /reducir. Root nunca por chat.",
     "cpx": "Comandos: /estado /malware /persistencia /ayuda. Root "
            "nunca por chat: boton FIXER con doble confirmacion.",
 }
@@ -692,24 +680,8 @@ def responder_comando(ia, mensaje, puede_ejecutar=True, root=None):
     if cmd == "ayuda":
         return {"respuesta": AYUDA.get(ia, AYUDA["pnx"]), "delega": ia}
     if cmd == "engaño":
-        if not arg:
-            return {"respuesta": "Pega el mensaje sospechoso despues de "
-                                 "/engaño. No abras enlaces ni des claves.",
-                    "delega": "xnx"}
-        a = analizar_engano(arg)
-        guardar_engano_redactado(arg, a, root=root)
-        sen = ", ".join(a["senales"]) or "sin senales claras"
-        base = ("XentinelX lee intencion: riesgo %s (%s). No entres al "
-                "enlace, no des contrasena ni codigo; verifica en la app "
-                "oficial y bloquea/reporta el remitente. Quedo guardado "
-                "redactado en local." % (a["nivel"], sen))
-        if ia == "cpx":
-            base = ("Dictamen: engaño probable, riesgo %s. Te paso con "
-                    "XentinelX. %s" % (a["nivel"], base))
-        elif ia == "pnx":
-            base = ("Respira. Senales: %s. Te paso con XentinelX, que "
-                    "lee intencion. %s" % (sen, base))
-        return {"respuesta": base, "delega": "xnx", "analisis": a}
+        return _modulo_engano_xnx().responder_engano(
+            arg, ia=ia, root=root_of(root))
     if cmd in ("salud", "plan", "discos"):
         if cmd == "salud" and not puede_ejecutar:
             return {"respuesta": "PrimeNodeX: tu rol observa; la salud "

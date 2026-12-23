@@ -1235,7 +1235,14 @@ if ctk is not None:
             # expediente ni llegan al cerebro/delegacion.
             if self._atajo_local(mensaje):
                 return
-            self._escribir("Tú", mensaje, autor="usuario")
+            # ENGANO-TRANSMIT-DECK-V1: el contenido de terceros no
+            # entra crudo al expediente; solo se muestra el comando.
+            if mensaje.lower().startswith(("/engaño", "/engano")):
+                self._escribir(
+                    "Tú", "/engaño [contenido redactado localmente]",
+                    guardar=False, autor="usuario")
+            else:
+                self._escribir("Tú", mensaje, autor="usuario")
             self.lbl_marca.configure(text=self.tema["marca"])
             # Roles: chat.use para todos; comandos segun matriz.
             if mensaje.startswith("/"):
@@ -1275,9 +1282,13 @@ if ctk is not None:
                     "agranda el chat y /reducir o Esc "
                     "lo vuelve · /ayuda esta lista · "
                     "/cerrar cierra el chat en "
-                    "Génesis. Comandos delegantes: /engaño "
-                    "/salud /plan /estado /malware, según "
-                    "tu rol.",
+                    "Génesis. "
+                    + ("/engaño <mensaje> analiza en local · "
+                       "/revisar · /apelar <motivo>. "
+                       if self.ia == "xnx" else
+                       "Comandos delegantes: /engaño "
+                       "/salud /plan /estado /malware, según "
+                       "tu rol."),
                     guardar=False, autor="ia")
             elif comando == "/ampliar":
                 self._ampliar_chat()
