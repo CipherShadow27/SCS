@@ -116,3 +116,15 @@ data/expedientes/
 data/xnx_escalera/
 data/xnx_escalera_prueba/
 .scs_respaldo_local/
+
+# --- Local del operador: nunca subir ---
+test/
+quarantine/
+Notes_CypherX.bin
+*.tar
+*.tar.gz
+*.tar.xz
+
+# --- Parcheadores de sesión: si se olvida borrarlos, no suben ---
+aplicar_*.py
+*_scs.zip
