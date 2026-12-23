@@ -1,5 +1,30 @@
 # Roadmap — Beta SCS_App
 
+<!-- cierre-fase1-pnx-2026-12-22:inicio -->
+### Actualización 2026-12-22 — Fase 1 PNX cerrada
+
+- [x] **Fase 1 — PNX**: PrimeNodeX detecta, explica, planifica y acompaña
+  solo con evidencia propia, sin depender de XNX/CPX.
+  - [x] Contrato común de scripts bash + Python (`scs.result/1`, estados
+    honestos, dependencias por ruta real, evidencia redactada).
+  - [x] `boot_doctor` en sombra y conectado al Plan Guiado.
+  - [x] `cyber_hygiene` al contrato, sin duplicar APT en otros sensores.
+  - [x] `analyze_system` como resumen del chasis (Inicializar BIO-CHASSIS),
+    sin duplicar discos, SMART ni arranque.
+  - [x] `disk_health`: Salud de la manada sin root y SMART completo con una
+    sola elevación.
+  - [x] `plan_builder` consolidando evidencia real, sin reejecutar ni
+    duplicar pasos.
+  - [x] Tarjeta de plan pendiente en Génesis (Ver plan / Preguntar) y
+    silencio cuando todo está en orden.
+  - [ ] Checkpoint de repositorio + respaldo (tar) del cierre de Fase 1,
+    a decisión del operador.
+- [ ] **Fase 2 — XNX**: sin abrir todavía. Empezará con contratos de
+  XentinelX y un script por vez en su zona, cuando el operador lo decida.
+- [ ] Fases siguientes en el orden definido: PNX+XNX, CPX, XNX+CPX,
+  Trinity completa (cierre Beta) y SCS Final con instalador probado en un
+  equipo distinto al de producción.
+<!-- cierre-fase1-pnx-2026-12-22:fin -->
 <!-- actualizacion-2026-12-21:inicio -->
 ### Actualización 2026-12-21
 

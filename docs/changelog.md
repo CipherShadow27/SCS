@@ -1,5 +1,58 @@
 # Changelog
 
+<!-- cierre-fase1-pnx-2026-12-22:inicio -->
+### 2026-12-22 — Fase 1 PNX cerrada: PrimeNodeX integrado de principio a fin
+
+- **Contrato común de scripts** (`scs_lib.sh` + `scs_lib.py`, paridad
+  bash/Python): identidad por IA y acción, resultado estructurado
+  `scs.result/1` con estado, código, severidad, resumen humano, evidencia
+  redactada y siguiente paso. Tabla única de estados/salidas: en orden 0,
+  error 1, hallazgo 10, no validado 20, no instalado 21, sin permiso 22,
+  entrada inválida 23, tiempo agotado 24, cancelado 25.
+- Dependencias comprobadas por ruta real —también `/usr/sbin`—, separando
+  **NO INSTALADO** de **SIN PERMISO** y de **NO VALIDADO**; entrada declarada
+  y validada antes de ejecutar; redacción de IP, MAC, rutas del hogar y
+  credenciales antes de emitir evidencia. La librería verifica root cuando
+  aplica, pero jamás invoca `sudo`/`pkexec` por su cuenta. Dentro de SCS el
+  resultado viaja a un archivo interno: ningún JSON en la terminal.
+- **`boot_doctor`** integrado primero en sombra y después al Plan Guiado:
+  servicio de arranque lento (≥10 s) y presión de `/boot` (≥85 %) como
+  hallazgos con evidencia numérica; tres kernels instalados es dato
+  informativo, sin recomendar borrados; sin datos de arranque cierra
+  **no validado**, nunca en orden.
+- **`cyber_hygiene`** al contrato: actualizaciones desde la caché local de
+  APT, sin red ni root; uBlock/KeePass como recomendación opcional de
+  severidad baja, no como hallazgo que fuerce un paso del plan.
+- **`analyze_system`** como resumen del chasis detrás de **Inicializar
+  BIO-CHASSIS**, sin duplicar sensores ajenos: APT es de higiene, discos y
+  SMART de Salud/SMART completo y arranque de `boot_doctor`. Un hallazgo
+  (salida 10) ya no se trata como error de ejecución: entra al plan con
+  chip **ATENCIÓN** y acuse en el Deck, sin tarjeta de error.
+- **`disk_health`** con dos modos y dueño claro: **Salud de la manada** sin
+  root —espacio, errores de E/S y SMART si se deja leer; si SMART pide
+  elevación se declara no validado y el plan ofrece Automatizar— y **SMART
+  completo** con **una sola elevación** para todos los discos. Sectores
+  dañados, dictamen FAILED, temperatura y espacio como hallazgos por
+  código, sin seriales en la evidencia; cancelar la elevación deja estado
+  honesto, sin tarjeta de error.
+- **`plan_builder`** como consolidación pura de la evidencia real de los
+  cuatro sensores: no reejecuta nada, deduplica por IA y clave —repetir
+  Salud no duplica pasos y un hallazgo resuelto deja de salir— y ordena por
+  riesgo, con lo no validado al final. Sin evidencia cierra no validado.
+- **Plan Guiado PrimeNodeX** alimentado por evidencia estructurada, no por
+  el texto de la terminal: precaución de falso positivo en cada paso,
+  **Confirmar hecho** avanza y PrimeNodeX acusa en el Deck hasta el cierre
+  «Todo en orden». Reanalizar con el hallazgo presente lo devuelve al plan:
+  confirmar marca el paso hecho, no borra la evidencia.
+- **Tarjeta de plan pendiente**: al llegar a Génesis, si el último plan
+  PrimeNodeX tiene pasos sin confirmar, PNX avisa una sola vez con
+  **Ver plan** —entra a su zona y reanuda en el paso guardado, sin ejecutar
+  scripts— y **Preguntar**. Plan completo o limpio: ninguna tarjeta.
+- Corrección del acuse de Confirmar hecho: sin errores en la terminal del
+  operador y con Automatizar SMART funcionando desde el panel.
+- La Fase 1 se cierra con checkpoint de repositorio y respaldo decididos
+  por el operador. XentinelX (Fase 2) no se abre en este cierre.
+<!-- cierre-fase1-pnx-2026-12-22:fin -->
 <!-- actualizacion-2026-12-21:inicio -->
 ### 2026-12-21 — Personalidad visual, plan guiado y chat adaptativo
 

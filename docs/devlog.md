@@ -1,5 +1,44 @@
 # Devlog
 
+<!-- cierre-fase1-pnx-2026-12-22:inicio -->
+### 2026-12-22 — Fase 1: PrimeNodeX ya trabaja de principio a fin
+
+La interfaz de PNX ya estaba cerrada y congelada en su checkpoint; hoy le
+tocó a la lógica. El orden fue el acordado y no se saltó ningún paso:
+primero el contrato, después un script por vez, cada uno validado antes
+del siguiente.
+
+El contrato común (`scs_lib.sh` + `scs_lib.py`) es la pieza que sostiene
+todo lo demás. Cada script declara quién es, emite evidencia estructurada
+`scs.result/1` y cierra con un estado honesto de una sola tabla: en orden,
+hallazgo, no validado, no instalado, sin permiso o entrada inválida. La
+interfaz ya no adivina leyendo la terminal: lee la evidencia. Las
+dependencias se buscan por ruta real, así que una herramienta instalada en
+`/usr/sbin` ya no se declara ausente, y la evidencia sale redactada.
+
+Sobre ese contrato entraron, en orden: `boot_doctor` —primero en sombra,
+comparando salida visible contra evidencia, y luego conectado al Plan
+Guiado—; `cyber_hygiene`, con APT solo desde caché local y las
+recomendaciones opcionales sin forzar pasos; `analyze_system` como resumen
+del chasis detrás de Inicializar BIO-CHASSIS, sin repetir el trabajo de
+los demás sensores; `disk_health`, con Salud de la manada sin root y SMART
+completo pidiendo la contraseña una sola vez para todos los discos; y
+`plan_builder`, que consolida la evidencia de los cuatro sin reejecutar
+nada: repetir una revisión no duplica pasos y el plan sale ordenado por
+riesgo.
+
+El Plan Guiado se comporta como se diseñó: cada hallazgo llega con
+precaución de falso positivo, Confirmar hecho avanza paso a paso con acuse
+de PrimeNodeX en el Deck y el cierre reconoce que todo quedó en orden. Si
+se vuelve a analizar y el hallazgo sigue ahí, regresa al plan, porque
+confirmar no borra la evidencia. Y si el operador cierra SCS con pasos
+pendientes, al volver PrimeNodeX avisa una sola vez en Génesis y Ver plan
+lo deja justo en el paso que iba; si todo está limpio, silencio.
+
+Con esto la Fase 1 queda cerrada y lista para su checkpoint de repositorio
+y respaldo. La siguiente fase, XentinelX, empezará cuando se decida, con el
+mismo método: contratos primero, un script por vez, foto y checkpoint.
+<!-- cierre-fase1-pnx-2026-12-22:fin -->
 <!-- actualizacion-2026-12-21:inicio -->
 ### 2026-12-21 — La interfaz toma identidad propia
 

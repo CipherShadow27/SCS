@@ -1,5 +1,30 @@
 # SCS_App — BigShadow Labs
 
+<!-- cierre-fase1-pnx-2026-12-22:inicio -->
+## Fase 1 — PrimeNodeX [PNX]
+
+PrimeNodeX quedó integrado de principio a fin en su zona: revisa el equipo,
+convierte la evidencia en un **Plan Guiado PrimeNodeX** paso a paso y acompaña
+el seguimiento en su Deck, sin depender todavía de XentinelX ni CypherX.
+
+- Contrato común de scripts (`scs_lib.sh` + `scs_lib.py`): resultado
+  estructurado `scs.result/1`, estados honestos —en orden, hallazgo,
+  no validado, no instalado, sin permiso, entrada inválida— y evidencia
+  redactada. La terminal es detalle; la lógica lee la evidencia.
+- Cinco piezas integradas una por una y validadas: arranque
+  (`boot_doctor`), higiene (`cyber_hygiene`), resumen del chasis
+  (`analyze_system`, botón **Inicializar BIO-CHASSIS**), discos/SMART
+  (`disk_health`, **Salud de la manada** sin root y **SMART completo** con
+  una sola elevación) y consolidación del plan (`plan_builder`, sin
+  reejecutar sensores ni duplicar pasos).
+- Cada paso del plan ofrece **Automatizar** cuando aplica, **Explicar en
+  chat** y **Confirmar hecho**, con precaución ante posibles falsos
+  positivos: nada se da por hecho ni se fuerza la revisión.
+- Si queda un plan pendiente, PrimeNodeX avisa una sola vez al llegar a
+  Génesis (**Ver plan** / **Preguntar**); si todo está en orden, silencio.
+
+Detalle completo: [Fase 1 — PrimeNodeX](docs/fase1_pnx.md).
+<!-- cierre-fase1-pnx-2026-12-22:fin -->
 <!-- actualizacion-2026-12-21:inicio -->
 ## Interfaz de las IA y chat adaptativo
 
