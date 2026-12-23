@@ -63,6 +63,10 @@ SCS en una sola ventana: Génesis, las tres IA con su Plan Guiado PrimeNodeX y D
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/07-kernel-registro-eventos.png"><img src="docs/screenshots/07-kernel-registro-eventos.png" alt="Registro estructurado de eventos por categoría y nivel dentro de KERNEL." width="100%"></a><br><strong>KERNEL — registro de eventos.</strong> Registro estructurado de eventos por categoría y nivel dentro de KERNEL.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/08-kernel-herramientas.png"><img src="docs/screenshots/08-kernel-herramientas.png" alt="KERNEL UTIL_DECK con utilidades del sistema y laboratorio." width="100%"></a><br><strong>KERNEL — herramientas.</strong> UTIL_DECK con utilidades del sistema y laboratorio.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/09-genesis-alerta-xnx.png"><img src="docs/screenshots/09-genesis-alerta-xnx.png" alt="Génesis en turno matutino con tarjeta discreta de restricción XentinelX nivel 3." width="100%"></a><br><strong>Génesis — alerta XentinelX.</strong> Tarjeta discreta de restricción por capacidad, con Ver en XNX y Entendido.</td>
 <td width="50%"></td>
 </tr>
 </table>

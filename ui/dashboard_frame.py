@@ -110,7 +110,11 @@ FONDO = "#0a0a0a"
 
 def _turno_actual():
     """(nombre, ia, color) según la hora, igual que en Cerberus."""
-    hora = datetime.now().hour
+    # TURNO-PRUEBA-V1 solo guardia visual; sin variable, hora real.
+    import os as _os
+    _prueba = _os.environ.get("SCS_TURNO_PRUEBA", "").strip().lower()
+    hora = {"matutino": 9, "vespertino": 15,
+            "nocturno": 21}.get(_prueba, datetime.now().hour)
     if 6 <= hora < 12:
         return ("TURNO MATUTINO", "PrimeNodeX", VERDE)
     if 12 <= hora < 19:

@@ -119,7 +119,11 @@ GUARDIA_LOGIN = {
 
 def _guardia_actual():
     """Clave de la IA en guardia segun la hora local."""
-    hora = datetime.now().hour
+    # TURNO-PRUEBA-V1 solo guardia visual; sin variable, hora real.
+    import os as _os
+    _prueba = _os.environ.get("SCS_TURNO_PRUEBA", "").strip().lower()
+    hora = {"matutino": 9, "vespertino": 15,
+            "nocturno": 21}.get(_prueba, datetime.now().hour)
     if 6 <= hora < 12:
         return "pnx"
     if 12 <= hora < 19:
