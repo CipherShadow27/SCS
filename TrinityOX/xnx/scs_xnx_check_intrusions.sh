@@ -1,144 +1,125 @@
 #!/usr/bin/env bash
-# TRINITY-SCRIPTS-V1 Codename: SENTINEL SWEEP. Salida comun SCS, sin emoji en app.
 # ============================================================
-#  Archivo:     scs_xnx_check_intrusions.sh
-#  Descripción: escaneo de red de XentinelX, conexiones + IPinfo,
-#               línea base de MACs ARP, interfaces promiscuas y sniffers
-#  Autor:       CypherWolf
-#  BigShadow Labs — proyecto SCS
-#  Ruta:        SCS/TrinityOX/xnx/scs_xnx_check_intrusions.sh
-#  Regla SCS: solo terminal embebida, sin notify/GUI/clear/read.
-#  Sin sudo: ss/ip/ps en modo lectura. Salida: 0 ok, 3 falta lib.
+#  Archivo:     scs_xnx_check_intrusions.sh  [NEURAL-NET-SOMBRA-V1]
+#  Descripción: XentinelX revisa conexiones, escucha, vecinos,
+#               promiscuidad y sniffers. Solo lectura, sin root.
+#  Ruta:        TrinityOX/xnx/scs_xnx_check_intrusions.sh
+#  Contrato:    scs_lib 2.0.1 · scs.result/1 · xnx.check_intrusions
+#  Entrada:     ninguna. Red externa: no. Escritura: ninguna
+#               salvo línea base si SCS_BASELINE_WRITE=1 explícito.
+#  Privacidad:  terminal y evidencia solo conteos; sin IP ni MAC.
 # ============================================================
-
-SCS_LIB="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)/core/lib/scs_lib.sh"
+set -u
+SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
+SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -r "$SCS_LIB" ]]; then
-  echo "[!!] No se encontró la librería: $SCS_LIB" >&2
-  echo "FIN: ERROR falta scs_lib.sh" >&2
-  exit 3
+  printf '[!!] Falta la librería del contrato scs_lib.sh\n' >&2
+  printf 'FIN: NO INSTALADO\n' >&2
+  exit 21
 fi
-# shellcheck disable=SC1091
+export SCS_IA="xnx" SCS_ACTION_ID="xnx.check_intrusions"
+if [[ "${SCS_APP:-0}" == "1" && -z "${SCS_RESULT_FILE:-}" ]]; then
+  export SCS_RESULT_FILE="$SCS_ROOT/logs/resultados/xnx.check_intrusions.json"
+fi
+# shellcheck disable=SC1090
 source "$SCS_LIB"
+scs_init xnx xnx.check_intrusions "NEURAL-NET · Intrusiones" || exit $?
+scs_install_traps
+scs_header
+if [[ $# -ne 0 ]]; then
+  scs_finish invalid_input entrada.no_declarada \
+    "Esta revisión no recibe datos de entrada" "Ejecutarla sin argumentos"
+  exit $?
+fi
+scs_info "XentinelX despliega sensores táctiles. Solo conteos, sin exponer direcciones."
+hallazgo=0
+no_validado=0
+severidad="info"
 
-check_intrusions_xentinelx() {
-  local alerta=0
-  local baseline_dir="${HOME}/.config/scs"
-  local mac_whitelist="${baseline_dir}/known_macs.txt"
-  [[ "${SCS_BASELINE_WRITE:-0}" == "1" ]] && mkdir -p "$baseline_dir" || true
+if scs_require_cmd ss; then
+  SS="$SCS_CMD_PATH"
+  establecidas="$("$SS" -tun state established 2>/dev/null | awk 'NR>1 {n++} END {print n+0}')"
+  escucha="$("$SS" -tuln state listening 2>/dev/null | awk 'NR>1 {n++} END {print n+0}')"
+  scs_info "Conexiones establecidas: $establecidas · puertos en escucha: $escucha"
+  scs_evidence xnx.intrusions.conexiones info "Conexiones contadas" \
+    "establecidas=$establecidas escucha=$escucha"
+else
+  no_validado=1
+  scs_no_validado "falta ss; conexiones no validadas"
+  scs_evidence xnx.intrusions.ss medium "ss no disponible"
+fi
 
-  scs_header "XentinelX" "scs_xnx_check_intrusions.sh"
-  echo -e "$MORA2        ╔══════════════════════════════════════════════════╗$NC"
-  echo -e "$MORA2        ║                     XentinelX – Sensores táctiles activados.                       ║$NC"
-  echo -e "$MORA2        ╚══════════════════════════════════════════════════╝$NC"
-
-  echo -e "\n      $XNX Desplegando escaneo profundo de amenazas activas...$NC"
-
-  # 1. Conexiones establecidas + Inteligencia IPinfo para destinos externos
-  echo -e "\n       $MORA Revisando conexiones sospechosas...$NC"
-  if command -v ss >/dev/null 2>&1; then
-    local conns
-    conns=$(ss -tun state established 2>/dev/null | awk 'NR>1 {print $4 " -> " $5}' | sort -u)
-    if [[ -n "$conns" ]]; then
-      echo "$conns" | sed 's/^/       /'
-    else
-      echo -e "       $GREEN Sin conexiones externas establecidas.$NC"
+baseline_dir="${HOME}/.config/scs"
+mac_whitelist="${baseline_dir}/known_macs.txt"
+if scs_require_cmd ip; then
+  IP="$SCS_CMD_PATH"
+  vecinos="$("$IP" neigh 2>/dev/null | awk '/lladdr/ {print tolower($5)}' | sort -u)"
+  total_vecinos="$(printf '%s\n' "$vecinos" | awk 'NF {n++} END {print n+0}')"
+  if [[ ! -f "$mac_whitelist" ]]; then
+    no_validado=1
+    scs_no_validado "sin línea base de vecinos; $total_vecinos detectados, nada escrito"
+    scs_evidence xnx.intrusions.linea_base medium "Línea base de vecinos ausente" \
+      "vecinos=$total_vecinos"
+    if [[ "${SCS_BASELINE_WRITE:-0}" == "1" && "$total_vecinos" -gt 0 ]]; then
+      mkdir -p "$baseline_dir"
+      (umask 077; printf '%s\n' "$vecinos" > "$mac_whitelist")
+      scs_info "Línea base creada por autorización explícita."
     fi
-
-    # Enriquecimiento ligero con IPinfo CLI (máx 6 IPs externas únicas)
-    if [[ "${SCS_ALLOW_IPINFO:-0}" == "1" ]] && command -v ipinfo >/dev/null 2>&1 && [[ -n "$conns" ]]; then
-      echo -e "\n       $MAGENTA Inteligencia IPinfo de destinos externos:$NC"
-      local ext_ips
-      ext_ips=$(echo "$conns" | awk '{print $3}' | sed -E 's/^\[?([^\]]+)\]?:[0-9]+$/\1/' | \
-                grep -Ev '^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|::1|fe80:)' | sort -u | head -n 6)
-
-      if [[ -n "$ext_ips" ]]; then
-        while IFS= read -r ip; do
-          [[ -z "$ip" ]] && continue
-          local info org pais
-          info=$(ipinfo "$ip" -j 2>/dev/null || echo "{}")
-          org=$(echo "$info" | python3 -c "import sys,json; print(json.load(sys.stdin).get('org','Desconocido'))" 2>/dev/null)
-          pais=$(echo "$info" | python3 -c "import sys,json; print(json.load(sys.stdin).get('country','??'))" 2>/dev/null)
-          echo -e "       $YELLOW• $ip$NC -> $org [$pais]"
-        done <<< "$ext_ips"
-      else
-        echo -e "       $GREEN Solo tráfico de red local detectado.$NC"
+  else
+    nuevos=0
+    while IFS= read -r mac; do
+      [[ -z "$mac" ]] && continue
+      grep -qx "$mac" "$mac_whitelist" || nuevos=$((nuevos + 1))
+    done <<<"$vecinos"
+    scs_info "Vecinos LAN: $total_vecinos · nuevos contra línea base: $nuevos"
+    scs_evidence xnx.intrusions.vecinos info "Vecinos comparados" \
+      "total=$total_vecinos nuevos=$nuevos"
+    if [[ "$nuevos" -gt 0 ]]; then
+      hallazgo=1; severidad="medium"
+      scs_warn "Hay dispositivos nuevos en LAN. Revisar antes de confiar."
+      if [[ "${SCS_BASELINE_WRITE:-0}" == "1" ]]; then
+        while IFS= read -r mac; do
+          [[ -n "$mac" ]] && ! grep -qx "$mac" "$mac_whitelist" && printf '%s\n' "$mac" >> "$mac_whitelist"
+        done <<<"$vecinos"
       fi
     fi
-
-    echo -e "\n       $MORA Puertos en escucha:$NC"
-    ss -tuln state listening 2>/dev/null | awk 'NR>1 {print "      ", $1, $4}' | sort -u
-  else
-    scs_warn "No está ss, salto el chequeo de conexiones."
   fi
-
-  # 2. Tabla ARP + Detección de dispositivos MAC nuevos respecto a la línea base
-  echo -e "\n       $MAGENTA  Revisando tabla ARP y huella de dispositivos...$NC"
-  if command -v ip >/dev/null 2>&1; then
-    local arp_entries
-    arp_entries=$(ip neigh 2>/dev/null | awk '/lladdr/ {print $1, $5, $NF}' | sort -u)
-
-    if [[ -n "$arp_entries" ]]; then
-      echo "$arp_entries" | sed 's/^/       /'
-
-      if [[ ! -f "$mac_whitelist" ]]; then
-        [[ "${SCS_BASELINE_WRITE:-0}" == "1" ]] && echo "$arp_entries" | awk '{print tolower($2)}' | sort -u > "$mac_whitelist" || echo "       [..] Linea base MAC: NO VALIDADO (sin linea base; no se escribe en modo lectura)."
-        echo -e "       $YELLOW Línea base creada en $mac_whitelist con dispositivos actuales.$NC"
-      else
-        local macs_nuevas=0
-        while IFS= read -r linea; do
-          local ip_vecino mac_vecino
-          ip_vecino=$(echo "$linea" | awk '{print $1}')
-          mac_vecino=$(echo "$linea" | awk '{print tolower($2)}')
-          if [[ -n "$mac_vecino" ]] && ! grep -qx "$mac_vecino" "$mac_whitelist"; then
-            echo -e "       $RED Dispositivo NUEVO detectado en LAN: IP=$ip_vecino MAC=$mac_vecino$NC"
-            [[ "${SCS_BASELINE_WRITE:-0}" == "1" ]] && echo "$mac_vecino" >> "$mac_whitelist" || true
-            macs_nuevas=1
-            alerta=1
-          fi
-        done <<< "$arp_entries"
-
-        if [[ "$macs_nuevas" -eq 0 ]]; then
-          echo -e "       $GREEN✅ Todos los dispositivos ARP coinciden con la línea base.$NC"
-        fi
-      fi
-    else
-      echo -e "       $YELLOW Sin vecinos ARP activos en caché.$NC"
-    fi
+  if "$IP" link 2>/dev/null | grep -q PROMISC; then
+    hallazgo=1; severidad="high"
+    scs_warn "Interfaz en modo promiscuo detectada."
+    scs_evidence xnx.intrusions.promiscuo high "Interfaz promiscua detectada"
   else
-    scs_warn "No está ip, salto la tabla de vecinos."
+    scs_ok "Sin interfaces promiscuas evidentes."
+    scs_evidence xnx.intrusions.promiscuo info "Sin promiscuidad evidente"
   fi
-  echo -e "\n       $MAGENTA  Tabla de dispositivos conectados revisada.$NC"
+else
+  no_validado=1
+  scs_no_validado "falta ip; vecinos y promiscuidad no validados"
+  scs_evidence xnx.intrusions.ip medium "ip no disponible"
+fi
 
-  # 3. Interfaces en modo promiscuo
-  echo -e "\n      $MORA Buscando sniffers o interfaces en modo promiscuo..$NC"
-  if ip link 2>/dev/null | grep -q PROMISC; then
-    echo -e "     $RED Interfaz en modo promiscuo detectada $NC"
-    alerta=1
-  else
-    echo -e "\n     $GREEN Todo limpio, sin intrusos evidentes.$NC"
-  fi
+sniffers="$(ps aux 2>/dev/null | grep -Ei '[w]ireshark|[t]cpdump|[e]ttercap|[d]sniff|[s]nort' | awk 'END {print NR+0}')"
+scs_info "Herramientas de sniffing activas: $sniffers"
+scs_evidence xnx.intrusions.sniffers info "Sniffers contados" "activos=$sniffers"
+if [[ "$sniffers" -gt 0 ]]; then
+  hallazgo=1
+  [[ "$severidad" == "info" ]] && severidad="medium"
+  scs_warn "Hay herramientas de sniffing activas. Confirmar que sean tuyas."
+fi
 
-  # 4. Herramientas de sniffing activas
-  echo -e "\n     $MORA  Detectando herramientas de sniffing...$NC"
-  local suspicious
-  suspicious=$(ps aux | grep -Ei 'wireshark|tcpdump|ettercap|dsniff|snort' | grep -v grep)
-
-  if [[ -n "$suspicious" ]]; then
-    echo -e "\n      $RED  Intrusión detectada. Alguien quiere jugar sin permiso...$NC"
-    echo -e "\n      $RED $suspicious $NC"
-    alerta=1
-  else
-    echo -e "\n    $YELLOW ✨ Todo está bajo mis redes neuronales. Nadie husmea sin que lo sepa...$NC"
-  fi
-
-  if [[ "$alerta" -eq 1 ]]; then
-    scs_warn "XentinelX detectó algo para revisar, arriba está el detalle."
-  else
-    scs_ok "Sin intrusos evidentes."
-  fi
-  scs_fin_ok
-  return 0
-}
-
-check_intrusions_xentinelx
+if [[ "$hallazgo" -eq 1 ]]; then
+  scs_finish finding xnx.check_intrusions.atencion \
+    "XentinelX detectó algo para revisar" \
+    "Revisar el detalle en XNX antes de actuar" "$severidad"
+  exit $?
+fi
+if [[ "$no_validado" -eq 1 ]]; then
+  scs_finish not_validated xnx.check_intrusions.no_validado \
+    "Intrusiones no quedó validado por completo" \
+    "Completar dependencias o línea base y reintentar" medium
+  exit $?
+fi
+scs_ok "Sin intrusos evidentes. Todo bajo mis redes neuronales, lobo."
+scs_finish ok xnx.check_intrusions.ok "Sin intrusos evidentes" "" info
 exit $?

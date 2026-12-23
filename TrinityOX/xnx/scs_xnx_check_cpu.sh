@@ -1,68 +1,61 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Archivo: scs_xnx_check_cpu.sh
-#  Descripción: parte modular de XentinelX para monitorear el CPU
-#  Autor: CypherWolf
-#  BigShadow Labs — proyecto SCS
-#  Ruta: SCS/TrinityOX/xnx/scs_xnx_check_cpu.sh
-#
-#  Regla SCS: este script solo escribe en la terminal embebida.
-#  Nada de notify-send, GUI, clear ni read. El mensaje emergente
-#  lo lanza la interfaz de Python según el código de salida:
-#  0 ok, 1 error, 2 uso incorrecto, 3 falta la librería.
+#  Archivo:     scs_xnx_check_cpu.sh  [NEURAL-NET-SOMBRA-V1]
+#  Descripción: XentinelX mide uso de CPU. Solo lectura.
+#  Ruta:        TrinityOX/xnx/scs_xnx_check_cpu.sh
+#  Contrato:    scs_lib 2.0.1 · scs.result/1 · xnx.check_cpu
+#  Entrada:     ninguna. Root: no. Red: no.
+#  Sombra:      evidencia a logs/resultados/xnx.check_cpu.json
+#               dentro de SCS; nunca JSON en terminal.
 # ============================================================
-
-# --- Librería del proyecto ---
+set -u
 SCS_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SCS_ROOT="$(cd -- "$SCS_SCRIPT_DIR/../.." && pwd)"
 SCS_LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ ! -r "$SCS_LIB" ]]; then
-  echo "[!!] No se encontró la librería: $SCS_LIB" >&2
-  echo "FIN: ERROR falta scs_lib.sh" >&2
-  exit 3
+  printf '[!!] Falta la librería del contrato scs_lib.sh\n' >&2
+  printf 'FIN: NO INSTALADO\n' >&2
+  exit 21
 fi
-
-# shellcheck disable=SC1091
+export SCS_IA="xnx" SCS_ACTION_ID="xnx.check_cpu"
+if [[ "${SCS_APP:-0}" == "1" && -z "${SCS_RESULT_FILE:-}" ]]; then
+  export SCS_RESULT_FILE="$SCS_ROOT/logs/resultados/xnx.check_cpu.json"
+fi
+# shellcheck disable=SC1090
 source "$SCS_LIB"
-
-check_cpu_xentinelx() {
-  scs_header "XentinelX" "scs_xnx_check_cpu.sh"
-  echo -e "$MORA2        ╔══════════════════════════════════════════════════╗$NC"
-  echo -e "$MORA2        ║                        💜 XentinelX, Analizando tus circuitos sweet 💜               ║$NC"
-  echo -e "$MORA2        ╚══════════════════════════════════════════════════╝$NC"
-
-  echo -e "\n      $XNX Escaneando el poder cerebral  de la bestia digital...🦍 $NC"
-  # El spinner solo anima en terminal real; en SCS no frena.
-  if [[ -t 1 ]]; then
-    (sleep 1) & spinner
-    echo " "
-  fi
-
-  # --- Obtener uso del CPU ---
-  local usage uso_num
-  usage=$(top -bn1 | grep "Cpu(s)" | awk '{print 100 - $8}')
-  uso_num=$(echo "$usage" | tr -d '% ,')
-
-  if [[ -z "$uso_num" ]]; then
-    scs_error "No pude leer el uso del CPU."
-    scs_fin_error "sin lectura de top"
-    return 1
-  fi
-
-  echo -e " \n      $MAGENTA  🌡️ Uso actual del procesador🌡️: $YELLOW ${uso_num}% $NC"
-
-  # --- Valor de advertencia, sin depender de bc ---
-  if awk -v u="$uso_num" 'BEGIN { exit !(u > 80) }'; then
-    echo -e "\n      $XNX $RED  🔥 Ay, ay... estas que ardes,lobo. ¿Necesitas que te enfríe un poco?$NC"
-    scs_warn "CPU en ${uso_num}%, arriba del 80%."
-  else
-    echo -e "\n      $XNX $YELLOW  💋 Perfecto. Estás manteniendo la temperatura ideal, justo como me gusta.$NC"
-    scs_ok "CPU en ${uso_num}%, dentro de lo normal."
-  fi
-
-  scs_fin_ok
-  return 0
-}
-
-check_cpu_xentinelx
+scs_init xnx xnx.check_cpu "NEURAL-NET · CPU" || exit $?
+scs_install_traps
+scs_header
+if [[ $# -ne 0 ]]; then
+  scs_finish invalid_input entrada.no_declarada \
+    "Esta revisión no recibe datos de entrada" "Ejecutarla sin argumentos"
+  exit $?
+fi
+scs_info "XentinelX escanea el poder cerebral de la bestia digital..."
+if ! scs_require_cmd top; then
+  codigo=$?
+  scs_evidence xnx.cpu.dependencia medium "top no disponible" "codigo=$codigo"
+  scs_finish not_installed xnx.check_cpu.no_instalado \
+    "No pude validar el CPU: falta top" "Instalar procps y reintentar" medium
+  exit $?
+fi
+TOP="$SCS_CMD_PATH"
+uso="$(LC_ALL=C "$TOP" -bn1 2>/dev/null | awk -F'[ ,]+' '/Cpu\(s\)/ {print 100-$8; exit}')"
+if [[ ! "$uso" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+  scs_evidence xnx.cpu.sin_lectura medium "Sin lectura válida de CPU"
+  scs_finish not_validated xnx.check_cpu.no_validado \
+    "No pude validar el uso del CPU" "Reintentar NEURAL-NET" medium
+  exit $?
+fi
+uso="$(awk -v u="$uso" 'BEGIN {printf "%.2f", u}')"
+scs_info "Uso actual del procesador: ${uso}%"
+scs_evidence xnx.cpu.uso info "Uso de CPU medido" "porcentaje=$uso umbral=80"
+if awk -v u="$uso" 'BEGIN {exit !(u > 80)}'; then
+  scs_warn "CPU en ${uso}%, arriba del 80%. Ay, ay... estás que ardes, lobo."
+  scs_finish finding xnx.check_cpu.alto \
+    "CPU arriba del umbral" "Revisar procesos con mayor consumo" medium
+  exit $?
+fi
+scs_ok "CPU en ${uso}%, dentro de lo normal. Temperatura ideal, justo como me gusta."
+scs_finish ok xnx.check_cpu.ok "CPU dentro de lo normal" "" info
 exit $?

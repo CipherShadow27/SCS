@@ -535,8 +535,16 @@ class XentinelXFrame(ctk.CTkFrame):
             if not scripts:
                 self.cola.put(("error", "Fase 1 sin scripts para XentinelX"))
                 return
+            atencion = False
+            # NEURAL-NET-NOMBRES-V1: producto visible, nunca archivo .sh.
+            etiquetas_neural = {
+                "scs_xnx_check_cpu.sh": "NEURAL-NET · CPU",
+                "scs_xnx_check_ram.sh": "NEURAL-NET · RAM",
+                "scs_xnx_check_intrusions.sh": "NEURAL-NET · Intrusiones",
+            }
             for script in scripts:
                 nombre = script["nombre"]
+                etiqueta = etiquetas_neural.get(nombre, nombre)
                 ruta = script.get("ruta_resuelta")
                 if ruta is None:
                     self.cola.put(("log", f"> \u2715 {nombre} no encontrado."))
@@ -544,7 +552,7 @@ class XentinelXFrame(ctk.CTkFrame):
                     self.cola.put(("log", "  Revisa el registro de chequeos antes de reintentar."))
                     self.cola.put(("error", f"Error: {nombre} no encontrado"))
                     return
-                self.cola.put(("log", f"> Ejecutando {nombre} ..."))
+                self.cola.put(("log", f"> Ejecutando {etiqueta} ..."))
                 try:
                     env = dict(os.environ)
                     env["SCS_APP"] = "1"  # emergente lo hace Python, no bash
@@ -568,10 +576,18 @@ class XentinelXFrame(ctk.CTkFrame):
                     proc.kill()
                     self.cola.put(("error", f"Error: {nombre} tard\u00f3 m\u00e1s de {_TIMEOUT_SEG} s, se detuvo"))
                     return
-                if codigo != 0:
-                    self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
+                # NEURAL-NET-SOMBRA-V1: hallazgo/no validado no es error
+                # ni detiene la secuencia; la evidencia queda en sombra.
+                if codigo == 10:
+                    atencion = True
+                    self.cola.put(("log", f"> {etiqueta}: atención registrada en sombra."))
+                elif codigo == 20:
+                    atencion = True
+                    self.cola.put(("log", f"> {etiqueta}: NO VALIDADO, sigue NEURAL-NET."))
+                elif codigo != 0:
+                    self.cola.put(("error", f"Error: {nombre} terminó con código {codigo}"))
                     return
-            self.cola.put(("fin", "XentinelX listo ✓"))
+            self.cola.put(("fin", "NEURAL-NET: atención en sombra" if atencion else "XentinelX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
 
