@@ -47,6 +47,93 @@ def consolidar(eventos: list) -> dict:
             "clave": clave
         })
 
+        # HYGIENE-PNX-V1 higiene con evidencia estructurada: un
+        # paso por codigo relevante, con precaucion de falso
+        # positivo (la cache de APT puede ir atrasada). Las
+        # recomendaciones opcionales de severidad baja no se
+        # convierten en paso: no se persigue al operador.
+        if clave == "pnx_higiene" and estado in (
+                "atencion", "error", "no_validado"):
+            if estado == "no_validado":
+                tiene_no_validado = True
+                penalizacion += 5
+            else:
+                tiene_atencion = True
+                penalizacion += 20
+            _titulos_higiene = {
+                "hygiene.security_updates":
+                    "Aplicar parches de seguridad",
+                "hygiene.updates_available":
+                    "Actualizar paquetes pendientes",
+            }
+            _relevante = [
+                e for e in (ev.get("evidencia_estructurada") or [])
+                if isinstance(e, dict) and (
+                    e.get("severity") in ("medium", "high")
+                    or str(e.get("code", "")).endswith(
+                        "_unavailable"))]
+            if not _relevante:
+                _relevante = [{"code": "", "summary": "",
+                               "detail": ""}]
+            for _e in _relevante:
+                _codigo = str(_e.get("code") or "")
+                if estado == "no_validado" or _codigo.endswith(
+                        "_unavailable"):
+                    _titulo = "Completar validación de higiene"
+                    _texto = (
+                        "No es un fallo confirmado: APT no "
+                        "devolvió datos para cerrar el dictamen. "
+                        "Repite Salud de la manada cuando el "
+                        "sistema de paquetes responda y confirma "
+                        "hecho solo tras verificarlo; si no es el "
+                        "momento, deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                elif _codigo == "hygiene.security_updates":
+                    _titulo = _titulos_higiene[_codigo]
+                    _texto = (
+                        "Precaución: el conteo sale de la caché "
+                        "local de APT y puede ir atrasado; "
+                        "verifica la lista antes de actualizar. "
+                        "Haz respaldo o snapshot previo y aplica "
+                        "los parches con confirmación manual: "
+                        "SCS no automatiza actualizaciones con "
+                        "root. Confirma hecho solo tras "
+                        "verificar, o deja pendientes y retómalo "
+                        "cuando tú decidas.")
+                else:
+                    _titulo = _titulos_higiene.get(
+                        _codigo, "Revisar hallazgo de higiene")
+                    _texto = (
+                        "Precaución: el conteo sale de la caché "
+                        "local de APT y puede ir atrasado. "
+                        "Actualiza en un momento libre, con "
+                        "respaldo previo y confirmación manual; "
+                        "nada se actualiza a ciegas desde SCS. "
+                        "Confirma hecho solo tras verificar, o "
+                        "deja pendientes y retómalo cuando tú "
+                        "decidas.")
+                _evidencia = [
+                    ("%s — %s" % (_e.get("summary") or "",
+                                  _e.get("detail") or "")
+                     ).strip(" —")] if (_e.get("summary")
+                                        or _e.get("detail")) else \
+                    [h.replace("[!!]", "").replace("[..]", "")
+                     .strip() for h in hallazgos]
+                checklist.append({
+                    "paso": paso_num,
+                    "titulo": _titulo,
+                    "texto": _texto,
+                    "evidencia": _evidencia,
+                    "accion_ui": None,
+                    "pide_resultado": True,
+                    "ia": ev.get("ia"),
+                    "clave": clave,
+                    "codigo_evidencia": _codigo or None,
+                    "precaucion_falso_positivo": True,
+                })
+                paso_num += 1
+            continue
+
         # BOOT-DOCTOR-PLAN-V1 arranque con evidencia estructurada:
         # un paso por codigo, con precaucion de falso positivo.
         # Nada se automatiza ni se borra desde aqui.
@@ -138,7 +225,20 @@ def consolidar(eventos: list) -> dict:
             checklist.append({
                 "paso": paso_num,
                 "titulo": f"Atender hallazgo en {etiqueta}",
-                "texto": f"PrimeNodeX detectó un punto que requiere revisión en {etiqueta.lower()}.",
+                # BOOT-DOCTOR-PLAN-V2 servicio fallido de
+                # analyze (p. ej. clamav-freshclam-once):
+                # precaucion, puede ser oneshot/falso positivo.
+                "texto": (
+                    "Precaución: puede ser un falso positivo; "
+                    "un servicio marcado fallido (por ejemplo "
+                    "uno de una sola corrida) se verifica "
+                    "antes de tocar nada. Revisa su estado y "
+                    "su función, no lo reinicies ni lo "
+                    "desactives a ciegas. Confirma hecho solo "
+                    "tras verificar, o deja pendientes y "
+                    "retómalo cuando tú decidas."
+                    if clave == "pnx_tostadora" else
+                    f"PrimeNodeX detectó un punto que requiere revisión en {etiqueta.lower()}."),
                 "evidencia": [h.replace("[!!]", "").strip() for h in hallazgos],
                 "accion_ui": accion_ui,
                 "pide_resultado": False,

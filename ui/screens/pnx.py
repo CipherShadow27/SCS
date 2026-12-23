@@ -480,6 +480,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             if not scripts:
                 self.cola.put(("error", "Fase 1 sin scripts para PrimeNodeX"))
                 return
+            lineas_evidencia = []  # BOOT-DOCTOR-PLAN-V2
             for script in scripts:
                 nombre = script["nombre"]
                 ruta = script.get("ruta_resuelta")
@@ -508,7 +509,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                     return
                 try:
                     for linea in proc.stdout:
-                        self.cola.put(("log", linea.rstrip("\n")))
+                        texto_linea = linea.rstrip("\n")
+                        lineas_evidencia.append(texto_linea)
+                        self.cola.put(("log", texto_linea))
                     codigo = proc.wait(timeout=_TIMEOUT_SEG)
                 except subprocess.TimeoutExpired:
                     proc.kill()
@@ -517,9 +520,48 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                 if codigo != 0:
                     self.cola.put(("error", f"Error: {nombre} termin\u00f3 con c\u00f3digo {codigo}"))
                     return
-            self.cola.put(("fin", "PrimeNodeX listo ✓"))
+            # BOOT-DOCTOR-PLAN-V2 cerrar como salud_* para que
+            # el handler pinte el Plan Guiado (con "fin" el
+            # plan nunca se refrescaba y quedaba vacio).
+            estado = self._registrar_tostadora(
+                lineas_evidencia, 0)
+            if estado in ("atencion", "error"):
+                self.cola.put(
+                    ("salud_atencion",
+                     "PrimeNodeX dejo un plan de atencion: "
+                     "sigueme en el panel guiado"))
+            elif estado == "no_validado":
+                self.cola.put(
+                    ("salud_fin",
+                     "Plan listo: queda algo sin validar, "
+                     "te lo muestro en el panel"))
+            else:
+                self.cola.put(("salud_fin",
+                               "PrimeNodeX listo ✓"))
         except Exception as error:
             self.cola.put(("error", f"Error: {error}"))
+
+    def _registrar_tostadora(self, lineas, codigo):
+        # BOOT-DOCTOR-PLAN-V2 Inicializar (analyze_system) ya
+        # no corre "por fuera": su evidencia entra al bus como
+        # pnx_tostadora y el Plan Guiado la consume igual que
+        # la de Salud/boot_doctor. Antes el hallazgo (p. ej.
+        # clamav-freshclam-once) quedaba solo en la terminal
+        # y el plan se veia vacio.
+        try:
+            from core import pnx_bridge as _bus
+            limpias = [_bus.redact(x) for x in lineas if x.strip()]
+            estado = _bus.classify(limpias, codigo)
+            hallazgos = [x for x in limpias
+                         if "[!!]" in x or "NO VALIDADO" in x
+                         or "NO INSTALADO" in x
+                         or "SIN PERMISO" in x][:5]
+            ev = _bus.evento("pnx_tostadora", estado, hallazgos,
+                             codigo)
+            self._ultimo_evento_colectivo = ev
+            return estado
+        except Exception:
+            return "error"
 
     def ejecutar_salud(self, clave):
         # SALUD PNX
@@ -607,9 +649,14 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if clave == "plan":
             # PNX-PLAN-VISIBLE-V1 evidencia real en este proceso:
             # discos+arranque+higiene secuencial, plan al panel.
-            eventos = [_bus.run_one(k, emitir_plan=False)
-                       for k in ("pnx_discos", "pnx_arranque",
-                                 "pnx_higiene")]
+            # BOOT-DOCTOR-PLAN-V2 con emit: Salud se ve en la
+            # terminal (discos/arranque/higiene); antes corria
+            # en silencio y no se sabia si boot_doctor corrio.
+            eventos = [_bus.run_one(
+                k, emit=lambda linea: self.cola.put(
+                    ("log", linea)), emitir_plan=False)
+                for k in ("pnx_discos", "pnx_arranque",
+                          "pnx_higiene")]
             self._ultimo_evento_colectivo = eventos[-1] if eventos else None
             if any(e["estado"] in ("atencion", "error") for e in eventos):
                 self.cola.put(("salud_atencion",
@@ -750,37 +797,58 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             self.ejecutar_salud("smart_full")
 
     def _acuse_boot_doctor_plan(self, datos):
-        # BOOT-DOCTOR-PLAN-V1 PrimeNodeX acusa en su Deck que la
-        # evidencia de arranque ya esta en el plan, con la
-        # precaucion de falso positivo. Una vez por plan (dedupe
-        # por timestamp y titulos); el Deck queda en el contexto
-        # del paso de arranque y Confirmar hecho acusa como ya
-        # hacia. Sin paso de arranque, silencio: no se inventa.
+        # BOOT-DOCTOR-PLAN-V1 texto de arranque sin cambios.
+        self._acuse_evidencia_plan(
+            datos, "pnx_arranque", "_ultimo_acuse_boot",
+            "Recibido. Evidencia de arranque integrada al "
+            "plan. Precaución: puede ser un falso positivo; "
+            "verifica antes de tocar nada y deja pendientes "
+            "si no es el momento.",
+            "Recibido. El arranque quedó sin validar y te lo "
+            "dejé en el plan. No es un fallo confirmado: "
+            "verifícalo cuando puedas o déjalo pendiente y "
+            "retómalo cuando tú decidas.")
+
+    def _acuse_higiene_plan(self, datos):
+        # HYGIENE-PNX-V1 mismo acuse, evidencia de higiene.
+        self._acuse_evidencia_plan(
+            datos, "pnx_higiene", "_ultimo_acuse_higiene",
+            "Recibido. Evidencia de higiene integrada al "
+            "plan. Precaución: el conteo de paquetes sale de "
+            "la caché local de APT y puede ir atrasado; "
+            "verifica antes de actualizar y deja pendientes "
+            "si no es el momento.",
+            "Recibido. La higiene quedó sin validar y te la "
+            "dejé en el plan. No es un fallo confirmado: "
+            "verifícala cuando puedas o déjala pendiente y "
+            "retómala cuando tú decidas.")
+
+    def _acuse_evidencia_plan(self, datos, clave_plan,
+                              attr_dedupe, texto_atencion,
+                              texto_no_validado):
+        # BOOT-DOCTOR-PLAN-V1 + HYGIENE-PNX-V1 PrimeNodeX acusa
+        # en su Deck que la evidencia ya esta en el plan, con la
+        # precaucion de falso positivo. Una vez por plan y clave
+        # (dedupe por timestamp y titulos); el Deck queda en el
+        # contexto del paso y Confirmar hecho acusa como ya
+        # hacia. Sin paso de esa clave, silencio: no se inventa.
         try:
             pasos = (datos or {}).get("checklist") or []
-            boot = [p for p in pasos if isinstance(p, dict)
-                    and p.get("clave") == "pnx_arranque"]
-            if not boot:
+            pasos_clave = [p for p in pasos
+                           if isinstance(p, dict)
+                           and p.get("clave") == clave_plan]
+            if not pasos_clave:
                 return
             clave_dedupe = (str((datos or {}).get("timestamp")),
-                            tuple(p.get("titulo") for p in boot))
-            if getattr(self, "_ultimo_acuse_boot", None) == \
-                    clave_dedupe:
+                            tuple(p.get("titulo")
+                                  for p in pasos_clave))
+            if getattr(self, attr_dedupe, None) == clave_dedupe:
                 return
-            self._ultimo_acuse_boot = clave_dedupe
-            paso = boot[0]
-            if "validación" in str(paso.get("titulo", "")):
-                texto = ("Recibido. El arranque quedó sin "
-                         "validar y te lo dejé en el plan. No es "
-                         "un fallo confirmado: verifícalo cuando "
-                         "puedas o déjalo pendiente y retómalo "
-                         "cuando tú decidas.")
-            else:
-                texto = ("Recibido. Evidencia de arranque "
-                         "integrada al plan. Precaución: puede "
-                         "ser un falso positivo; verifica antes "
-                         "de tocar nada y deja pendientes si no "
-                         "es el momento.")
+            setattr(self, attr_dedupe, clave_dedupe)
+            paso = pasos_clave[0]
+            texto = (texto_no_validado
+                     if "validación" in str(paso.get("titulo", ""))
+                     else texto_atencion)
             self.abrir_chat_pnx(paso)
             deck = getattr(self, "chat_amplio", None)
             escribir = getattr(deck, "_escribir", None)
@@ -1069,8 +1137,16 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                                 # BOOT-DOCTOR-PLAN-V1 acuse en
                                 # el Deck al integrar arranque.
                                 self._acuse_boot_doctor_plan(datos)
-                        except Exception:
-                            pass
+                                # HYGIENE-PNX-V1 acuse de higiene.
+                                self._acuse_higiene_plan(datos)
+                        except Exception as _error_plan:
+                            # BOOT-DOCTOR-PLAN-V2 sin silencio:
+                            # si el plan no se pinta, se dice.
+                            self._escribir(
+                                "[..] NO VALIDADO: el plan no "
+                                "se pudo pintar (%s). Repite "
+                                "Salud de la manada.\n"
+                                % type(_error_plan).__name__)
                     if tipo in ("error", "salud_error"):
                         self._avisar_error(
                             f"Eso falló, pero no es el fin del mundo. Te armo el plan.")

@@ -89,6 +89,11 @@ def classify(lines, code):
         return "no_validado"
     if "[!!]" in joined:
         return "atencion"
+    # BOOT-DOCTOR-PLAN-V2 analyze_system cierra FIN: ATENCION
+    # pero sale con codigo 0; el FIN declarado tambien cuenta
+    # como hallazgo, con o sin acento.
+    if "FIN: ATENCIÓN" in joined or "FIN: ATENCION" in joined:
+        return "atencion"
     return "ok"
 
 
@@ -275,17 +280,18 @@ _ESTADO_RESULTADO = {
 }
 
 
-def _leer_resultado_boot_doctor(base):
-    """Lee logs/resultados/pnx.boot_doctor.json y lo valida.
+def _leer_resultado_contrato(base, action_id):
+    """Lee logs/resultados/<action_id>.json y lo valida.
 
-    Solo se acepta scs.result/1 de pnx/pnx.boot_doctor con estado
+    HYGIENE-PNX-V1 generaliza el lector que estreno boot_doctor:
+    solo se acepta scs.result/1 de pnx/<action_id> con estado
     conocido. Cualquier otra cosa devuelve None y el bus sigue con
     la clasificacion por texto de siempre: nunca se inventa un
     dictamen desde un archivo dudoso o viejo (run_one borra el
     anterior antes de ejecutar)."""
     try:
         ruta = Path(base) / "logs" / "resultados" / \
-            "pnx.boot_doctor.json"
+            (action_id + ".json")
         datos = json.loads(ruta.read_text(encoding="utf-8"))
     except Exception:
         return None
@@ -293,7 +299,7 @@ def _leer_resultado_boot_doctor(base):
         return None
     if datos.get("schema") != "scs.result/1" \
             or datos.get("ia") != "pnx" \
-            or datos.get("action_id") != "pnx.boot_doctor" \
+            or datos.get("action_id") != action_id \
             or datos.get("status") not in _ESTADO_RESULTADO:
         return None
     evidencia = []
@@ -312,10 +318,19 @@ def _leer_resultado_boot_doctor(base):
         "summary": redact(datos.get("summary") or "")[:300],
         "next_step": redact(datos.get("next_step") or "")[:300],
         "evidence": evidencia[:8],
-        # Un hallazgo de arranque no es fallo confirmado: un
-        # servicio lento puede ser necesario. El plan lo dice.
+        # Un hallazgo no es fallo confirmado: servicio lento
+        # necesario o cache de APT atrasada. El plan lo dice.
         "precaucion_falso_positivo": datos["status"] == "finding",
     }
+
+
+def _leer_resultado_boot_doctor(base):
+    return _leer_resultado_contrato(base, "pnx.boot_doctor")
+
+
+def _leer_resultado_higiene(base):
+    # HYGIENE-PNX-V1 misma validacion, action_id de higiene.
+    return _leer_resultado_contrato(base, "pnx.cyber_hygiene")
 
 
 def run_one(clave, root=None, emit=None, timeout=None,
@@ -355,13 +370,18 @@ def run_one(clave, root=None, emit=None, timeout=None,
         else:
             env = dict(os.environ, SCS_APP="1", SCS_ALLOW_IPINFO="0",
                        SCS_BASELINE_WRITE="0")
-            # BOOT-DOCTOR-PLAN-V1 boot_doctor escribe su evidencia
-            # al archivo interno; se borra el anterior para no
-            # consumir nunca un resultado viejo si esta corrida
-            # no llega a escribir.
-            if clave == "pnx_arranque":
+            # BOOT-DOCTOR-PLAN-V1 + HYGIENE-PNX-V1 los scripts
+            # con contrato escriben su evidencia al archivo
+            # interno; se borra el anterior para no consumir
+            # nunca un resultado viejo si esta corrida no llega
+            # a escribir.
+            _acciones_resultado = {
+                "pnx_arranque": "pnx.boot_doctor",
+                "pnx_higiene": "pnx.cyber_hygiene",
+            }
+            if clave in _acciones_resultado:
                 _res = base / "logs" / "resultados" / \
-                    "pnx.boot_doctor.json"
+                    (_acciones_resultado[clave] + ".json")
                 try:
                     _res.parent.mkdir(parents=True, exist_ok=True)
                     _res.unlink(missing_ok=True)
@@ -388,26 +408,31 @@ def run_one(clave, root=None, emit=None, timeout=None,
         hallazgos = [x for x in clean
                      if "[!!]" in x or "NO VALIDADO" in x
                      or "NO INSTALADO" in x or "SIN PERMISO" in x][:5]
-        resultado_boot = None
-        if clave == "pnx_arranque" and cmd is not None:
-            # BOOT-DOCTOR-PLAN-V1 la evidencia estructurada manda:
-            # estado y hallazgos salen del JSON validado, no de
-            # adivinar marcadores en la terminal.
-            resultado_boot = _leer_resultado_boot_doctor(base)
-            if resultado_boot is not None:
-                estado = resultado_boot["estado_bus"]
+        resultado_contrato = None
+        if clave in ("pnx_arranque", "pnx_higiene") \
+                and cmd is not None:
+            # BOOT-DOCTOR-PLAN-V1 + HYGIENE-PNX-V1 la evidencia
+            # estructurada manda: estado y hallazgos salen del
+            # JSON validado, no de adivinar marcadores en la
+            # terminal. Sin JSON valido, clasificacion de siempre.
+            _lector = (_leer_resultado_boot_doctor
+                       if clave == "pnx_arranque"
+                       else _leer_resultado_higiene)
+            resultado_contrato = _lector(base)
+            if resultado_contrato is not None:
+                estado = resultado_contrato["estado_bus"]
                 hallazgos = [
                     ("%s — %s" % (e["summary"], e["detail"])).strip(" —")
-                    for e in resultado_boot["evidence"]
+                    for e in resultado_contrato["evidence"]
                     if e["severity"] in ("medium", "high")
                     or e["code"].endswith("_unavailable")][:5]
                 if estado == "ok":
                     hallazgos = []
-                elif not hallazgos and resultado_boot["summary"]:
-                    hallazgos = [resultado_boot["summary"]]
+                elif not hallazgos and resultado_contrato["summary"]:
+                    hallazgos = [resultado_contrato["summary"]]
         ev = evento(clave, estado, hallazgos, code,
                     (time.monotonic() - t0) * 1000, usuario, rol,
-                    resultado=resultado_boot)
+                    resultado=resultado_contrato)
         _guardar_evento(ev, base)
         if reg:
             try:
