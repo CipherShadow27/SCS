@@ -697,6 +697,19 @@ def _modulo_payload_xnx():
     return modulo
 
 
+def _modulo_enlace_xnx():
+    # ENLACE-ACTIVO-V1
+    """Carga /enlace desde transmit_deck; red activa solo con confirmación."""
+    ruta = (_base_scs() / "TrinityOX" / "xnx" / "transmit_deck"
+            / "scs_xnx_enlace.py")
+    spec = importlib.util.spec_from_file_location("scs_xnx_enlace", ruta)
+    if spec is None or spec.loader is None:
+        raise ImportError("No se pudo cargar scs_xnx_enlace.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
 AYUDA = {
     "pnx": "Comandos: /salud /plan /discos /ayuda. /engaño lo delega a "
            "XentinelX, /malware a CypherX. Root nunca por chat.",
@@ -704,6 +717,7 @@ AYUDA = {
            "abrir enlaces · /comando <comando> lo audita sin ejecutarlo · "
            "/metadatos <ruta> revisa · /metadatos limpiar <ruta> copia limpia · "
            "/payload <ruta> inspecciona HTML/EML local · "
+           "/enlace <url> audita con confirmación · "
            "/revisar · /apelar <motivo> · /ayuda. "
            "Atajos: /clear /historial /ampliar /reducir. Root nunca por chat.",
     "cpx": "Comandos: /estado /malware /persistencia /ayuda. Root "
@@ -732,6 +746,9 @@ def responder_comando(ia, mensaje, puede_ejecutar=True, root=None):
             arg, ia=ia, root=root_of(root))
     if cmd == "payload":
         return _modulo_payload_xnx().responder_payload(
+            arg, ia=ia, root=root_of(root))
+    if cmd == "enlace":
+        return _modulo_enlace_xnx().responder_enlace(
             arg, ia=ia, root=root_of(root))
     if cmd in ("salud", "plan", "discos"):
         if cmd == "salud" and not puede_ejecutar:

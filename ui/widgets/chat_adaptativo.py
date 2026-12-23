@@ -991,6 +991,7 @@ if ctk is not None:
                     "/comando <comando> lo audita sin ejecutarlo · "
                     "/metadatos <ruta> revisa · /metadatos limpiar <ruta> copia limpia · "
                     "/payload <ruta> inspecciona HTML/EML local · "
+           "/enlace <url> audita con confirmación · "
                     "/revisar · /apelar <motivo>.")
             if self.ia == "cpx":
                 return base + (
@@ -1276,6 +1277,10 @@ if ctk is not None:
                 self._escribir(
                     "Tú", "/payload [ruta redactada localmente]",
                     guardar=False, autor="usuario")
+            elif _minusculas.startswith("/enlace"):
+                self._escribir(
+                    "Tú", "/enlace [contenido redactado localmente]",
+                    guardar=False, autor="usuario")
             else:
                 self._escribir("Tú", mensaje, autor="usuario")
             self.lbl_marca.configure(text=self.tema["marca"])
@@ -1322,6 +1327,7 @@ if ctk is not None:
                        "/comando <comando> lo audita sin ejecutarlo · "
                        "/metadatos <ruta> revisa · /metadatos limpiar <ruta> copia limpia · "
                        "/payload <ruta> inspecciona HTML/EML local · "
+           "/enlace <url> audita con confirmación · "
                        "/revisar · /apelar <motivo>. "
                        if self.ia == "xnx" else
                        "Comandos delegantes: /engaño "
