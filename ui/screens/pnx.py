@@ -1058,43 +1058,28 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             except Exception: pass
 
     def _restaurar_expediente(self):
-        # Reanudar plan en curso tras reiniciar SCS, mismo paso.
-        usuario=self._usuario_sesion()
-        if not usuario: return
+        # TARJETA-PLAN-PNX-V1 reanudar el ultimo plan PNX guardado
+        # tras reiniciar SCS, mismo paso. Lee el mismo modulo que
+        # la tarjeta de Genesis: lo que la tarjeta anuncia es lo
+        # que aqui se ve. Un plan mezclado de antes no se reanuda.
+        usuario = self._usuario_sesion()
+        if not usuario:
+            return
         try:
-            from core.expediente import historial_usuario, Expediente
-            for h in historial_usuario(usuario,"pnx"):
-                exp=Expediente(usuario,"pnx",h["plan"],"general")
-                guardado=exp.cargar_plan()
-                if guardado and guardado.get("datos"):
-                    datos=dict(guardado["datos"])
-                    # PLAN-POR-PANTALLA-V3 un plan guardado de
-                    # antes podia venir mezclado (pasos de XNX/
-                    # CPX en PNX) y sin origen no se puede
-                    # separar: no se reanuda mezclado, queda en
-                    # el expediente y Salud lo reconstruye.
-                    if datos.get("ia_pantalla") not in (None, "pnx"):
-                        continue
-                    pasos=[p for p in datos.get("checklist",[])
-                           if isinstance(p, dict)
-                           and p.get("ia") == "pnx"]
-                    if datos.get("checklist") and not pasos:
-                        continue
-                    for _i, _p in enumerate(pasos):
-                        _p["paso"]=_i+1
-                    datos["checklist"]=pasos
-                    datos["resumen"]=[
-                        r for r in datos.get("resumen",[])
-                        if isinstance(r, dict)
-                        and r.get("ia") == "pnx"]
-                    datos["ia_pantalla"]="pnx"
-                    self._plan_actual=datos
-                    if self.panel_guiado is not None:
-                        self.panel_guiado.mostrar_plan(pasos,[],
-                            "Plan reanudado: seguimiento guardado",datos=datos,
-                            indice=min(guardado.get("paso_actual",0),
-                                       len(pasos)))
-                    return
+            from core.plan_pnx_pendiente import leer_ultimo_plan
+            ultimo = leer_ultimo_plan(usuario)
+            if not ultimo:
+                return
+            datos = ultimo["datos"]
+            pasos = ultimo["pasos"]
+            self._plan_actual = datos
+            if self.panel_guiado is not None and pasos:
+                estado = ("Plan reanudado: seguimiento guardado"
+                          if ultimo["pendiente"] else
+                          "Todo en orden: plan completado, paso a paso.")
+                self.panel_guiado.mostrar_plan(
+                    pasos, [], estado, datos=datos,
+                    indice=ultimo["indice"])
         except Exception:
             pass
 
@@ -1277,6 +1262,13 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                                 # DISK-PNX-V1 acuse de
                                 # discos/SMART.
                                 self._acuse_disk_plan(datos)
+                                # TARJETA-PLAN-PNX-V1 el plan
+                                # queda guardado al pintarlo: si
+                                # SCS se cierra sin confirmar ni
+                                # pausar, al volver PNX avisa el
+                                # pendiente; si cerro limpio, el
+                                # plan vacio apaga avisos viejos.
+                                self._guardar_expediente()
                         except Exception as _error_plan:
                             # BOOT-DOCTOR-PLAN-V2 sin silencio:
                             # si el plan no se pinta, se dice.

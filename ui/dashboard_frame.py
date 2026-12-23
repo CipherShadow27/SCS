@@ -923,6 +923,10 @@ class DashboardFrame(ctk.CTkFrame):
                         lambda clave, texto: self.chat.abrir(clave, texto))
             except Exception:
                 self.asistente = None
+        # TARJETA-PLAN-PNX-V1 aviso de plan pendiente al iniciar:
+        # se programa aqui y se consume solo con Genesis visible
+        # y sesion; si todo esta limpio, silencio.
+        self._programar_tarjeta_plan_pnx()
 
         # CPX Fase 1a: primer chequeo a los 10 s, luego cada 5 min.
         # Solo aviso, nunca actúa. Si hay conflicto, se ve ahora.
@@ -1302,6 +1306,70 @@ class DashboardFrame(ctk.CTkFrame):
             overlay.destroy()
         if ejecutar:
             self.after(400, lambda f=frame: self._auto_ejecutar(f))
+
+    # TARJETA-PLAN-PNX-V1 PrimeNodeX avisa al iniciar solo si
+    # quedo un plan pendiente en el expediente del usuario.
+    def _programar_tarjeta_plan_pnx(self):
+        if getattr(self, "_tarjeta_plan_pnx_programada", False):
+            return
+        self._tarjeta_plan_pnx_programada = True
+        try:
+            self.after(1100, self._avisar_plan_pnx_pendiente)
+        except Exception:
+            self._tarjeta_plan_pnx_programada = False
+
+    def _avisar_plan_pnx_pendiente(self):
+        self._tarjeta_plan_pnx_programada = False
+        if not self.winfo_exists():
+            return
+        # Solo en Genesis visible: si el operador ya entro a otro
+        # sector, no aparece encima; _mostrar lo reprograma al
+        # volver. Sin sesion tampoco se consume el aviso.
+        genesis = None
+        if isinstance(getattr(self, "ai_frames", None), dict):
+            genesis = self.ai_frames.get("trinity")
+        if genesis is not None and \
+                getattr(self, "current_frame", None) is not genesis:
+            return
+        try:
+            if not self.winfo_viewable():
+                return
+        except Exception:
+            pass
+        try:
+            from core.plan_pnx_pendiente import (
+                mensaje_tarjeta, plan_pendiente, usuario_sesion)
+            usuario = usuario_sesion()
+        except Exception:
+            return
+        if not usuario:
+            return
+        if getattr(self, "_tarjeta_plan_pnx_usuario", None) == usuario:
+            return  # ya se aviso (o hubo silencio) en esta sesion
+        self._tarjeta_plan_pnx_usuario = usuario
+        asistente = getattr(self, "asistente", None)
+        if asistente is None:
+            return
+        try:
+            plan = plan_pendiente(usuario)
+        except Exception:
+            plan = None
+        if not plan:
+            return  # completo, limpio o sin plan: silencio
+        def _ver_plan():
+            # Entra a la zona PNX (Cerberus la primera vez) y el
+            # Plan Guiado se reanuda en el paso guardado. No
+            # ejecuta ningun script.
+            self.show_ai_frame("pnx")
+        try:
+            # Preguntar lo pone el asistente con este aviso como
+            # contexto; Ver plan es la accion de la tarjeta.
+            asistente.avisar(
+                "plan_pnx_pendiente", mensaje_tarjeta(plan),
+                ia="pnx", accion=("Ver plan", _ver_plan),
+                sin_cooldown=True)
+        except Exception:
+            pass
 
     def _auto_ejecutar(self, frame):
         if not _permiso("modules.run"):
@@ -1882,6 +1950,10 @@ class DashboardFrame(ctk.CTkFrame):
         return self.ai_frames["settings"]
 
     def _mostrar(self, frame, ai_name):
+        # TARJETA-PLAN-PNX-V1 al llegar a Genesis (arranque o
+        # regreso), una sola vez por usuario y sesion.
+        if ai_name == "trinity":
+            self._programar_tarjeta_plan_pnx()
         if self.current_frame is not None:
             _saliente = getattr(self.current_frame, 'desactivar_opt', None)
             if _saliente is not None:
