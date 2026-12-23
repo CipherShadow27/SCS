@@ -2043,6 +2043,12 @@ class DashboardFrame(ctk.CTkFrame):
             pass
 
     def _xnx_ver_en_zona(self, *_args):
+        # TARJETA-VER-XNX-V1 ya la vio: como Entendido, no se
+        # repinta al volver a Génesis (repintar tras destruir
+        # el frame segfaulteaba). Re-escalada sí reaparece.
+        estado = getattr(self, "_xnx_tarjeta_estado", None)
+        if estado is not None:
+            self._xnx_tarjeta_oculta = estado
         fn = getattr(self, "show_ai_frame", None)
         if callable(fn):
             fn("xnx")

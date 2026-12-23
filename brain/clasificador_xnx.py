@@ -185,7 +185,8 @@ def clasificar_intencion_xnx(mensaje, estado=None):
            r"amenazando|chantajeando))\b")
     indicadores = []
     if _tiene(t, r"\b(urgente|en \d+ minutos|bloqueada|suspendida|"
-                 r"ultima oportunidad|expira|vence)\b"):
+                 r"ultima oportunidad|expira|vence|fraude|engano|"
+                 r"suplantacion|phishing)\b"):  # CLASIFICADOR-CLIC-V1
         indicadores.append("xnx.social.urgency")
     if _tiene(t, r"\b(soy de tu banco|banco|soporte|departamento de "
                  r"seguridad|sat|gobierno)\b"):
@@ -315,7 +316,7 @@ def clasificar_intencion_xnx(mensaje, estado=None):
     # laboratorio: orientación mínima, sin pasos, sin riesgo ni
     # indicadores. Máximo dos líneas.
     if _tiene(t, r"\b(disco|disco duro|hdd|ssd|smart|sectores?|"
-                 r"clics?|clicks?|ruidos? mecanicos?|salud del equipo|"
+                 r"ruidos? mecanicos?|salud del equipo|"
                  r"arranque|boot|plan guiado|que plan sigo)\b"):
         estado["lab_pendiente"] = False
         estado["ambiguo_pendiente"] = False
