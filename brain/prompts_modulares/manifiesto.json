@@ -6,8 +6,8 @@
   },
   "xnx": {
     "base": "1.0.0",
-    "reglas": "1.0.0",
-    "contexto": "1.0.0"
+    "reglas": "1.1.0",
+    "contexto": "1.1.0"
   },
   "cpx": {
     "base": "1.0.0",

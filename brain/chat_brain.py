@@ -569,6 +569,24 @@ def _presupuesto_respuesta_pnx(mensaje, contexto=""):
         return 180
     return 350
 
+
+# FASE2-XNX-PROMPTS-V1: presupuesto de salida XNX por intención.
+# Respuesta corta por defecto; el detalle técnico se pide, no se impone.
+def _presupuesto_respuesta_xnx(mensaje, contexto=""):
+    texto = (mensaje or "").lower()
+    if any(p in texto for p in ("detalle técnico", "detalle tecnico",
+                                "explica a fondo", "paso a paso completo")):
+        return 800
+    if contexto or any(p in texto for p in (
+            "fraude", "estafa", "phishing", "suplant", "engaño", "engano",
+            "mensaje", "correo", "sms", "enlace", "link", "código", "codigo",
+            "riesgo", "amenaza", "extorsión", "extorsion", "laboratorio",
+            "permiso", "autorización", "autorizacion", "qué hago", "que hago")):
+        return 550
+    if len(texto) <= 60:
+        return 180
+    return 350
+
 # ----------------------------------------------------------------- chat
 class ChatTrinity:
     """Una conversación por IA. historial corto para no gastar tokens."""
@@ -595,9 +613,11 @@ class ChatTrinity:
         if (ia == "cpx" and not cfg["cpx_nube"]) or (not cfg["llave"] and not es_local):
             return self._local(ia, analisis, mensaje=mensaje)
 
-        # FASE1-PNX-PROMPTS-V1: PNX lee prompts_modulares (fuente
-        # única); PROMPTS embebido queda de respaldo si faltan.
-        sistema = _prompt_actual(ia) if ia == "pnx" else PROMPTS[ia]
+        # FASE1-PNX-PROMPTS-V1 + FASE2-XNX-PROMPTS-V1: PNX/XNX leen
+        # prompts_modulares (fuente única); PROMPTS embebido queda
+        # de respaldo si faltan. CPX conserva su ruta hasta su fase.
+        sistema = (_prompt_actual(ia) if ia in ("pnx", "xnx")
+                   else PROMPTS[ia])
         mensajes = [{"role": "system", "content": sistema}]
         if contexto:
             mensajes.append({"role": "system",
@@ -614,7 +634,9 @@ class ChatTrinity:
             respuesta = self._llamar_nube(
                 cfg, ia, mensajes,
                 max_tokens=(_presupuesto_respuesta_pnx(mensaje, contexto)
-                            if ia == "pnx" else 1200))
+                            if ia == "pnx" else
+                            _presupuesto_respuesta_xnx(mensaje, contexto)
+                            if ia == "xnx" else 1200))
         except Exception:
             return self._local(ia, analisis, sin_nube=True, mensaje=mensaje)
         if not respuesta:
