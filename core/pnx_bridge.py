@@ -671,11 +671,25 @@ def guardar_engano_redactado(texto, analisis, root=None):
         texto, analisis, root=root_of(root))
 
 
+def _modulo_metadatos_xnx():
+    # METADATOS-TRANSMIT-DECK-V1
+    """Carga /metadatos desde transmit_deck; solo lectura local."""
+    ruta = (_base_scs() / "TrinityOX" / "xnx" / "transmit_deck"
+            / "scs_xnx_metadatos.py")
+    spec = importlib.util.spec_from_file_location("scs_xnx_metadatos", ruta)
+    if spec is None or spec.loader is None:
+        raise ImportError("No se pudo cargar scs_xnx_metadatos.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
 AYUDA = {
     "pnx": "Comandos: /salud /plan /discos /ayuda. /engaño lo delega a "
            "XentinelX, /malware a CypherX. Root nunca por chat.",
     "xnx": "Comandos XentinelX: /engaño <mensaje> analiza en local sin "
            "abrir enlaces · /comando <comando> lo audita sin ejecutarlo · "
+           "/metadatos <ruta> revisa exposición sin mostrar valores · "
            "/revisar · /apelar <motivo> · /ayuda. "
            "Atajos: /clear /historial /ampliar /reducir. Root nunca por chat.",
     "cpx": "Comandos: /estado /malware /persistencia /ayuda. Root "
@@ -698,6 +712,9 @@ def responder_comando(ia, mensaje, puede_ejecutar=True, root=None):
             arg, ia=ia, root=root_of(root))
     if cmd == "comando":
         return _modulo_comando_xnx().responder_comando(
+            arg, ia=ia, root=root_of(root))
+    if cmd == "metadatos":
+        return _modulo_metadatos_xnx().responder_metadatos(
             arg, ia=ia, root=root_of(root))
     if cmd in ("salud", "plan", "discos"):
         if cmd == "salud" and not puede_ejecutar:

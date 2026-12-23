@@ -989,6 +989,7 @@ if ctk is not None:
                 return base + (
                     "/engaño <mensaje> analiza en local · "
                     "/comando <comando> lo audita sin ejecutarlo · "
+                    "/metadatos <ruta> revisa exposición · "
                     "/revisar · /apelar <motivo>.")
             if self.ia == "cpx":
                 return base + (
@@ -1266,6 +1267,10 @@ if ctk is not None:
                 self._escribir(
                     "Tú", "/comando [contenido redactado localmente]",
                     guardar=False, autor="usuario")
+            elif _minusculas.startswith("/metadatos"):
+                self._escribir(
+                    "Tú", "/metadatos [ruta redactada localmente]",
+                    guardar=False, autor="usuario")
             else:
                 self._escribir("Tú", mensaje, autor="usuario")
             self.lbl_marca.configure(text=self.tema["marca"])
@@ -1310,6 +1315,7 @@ if ctk is not None:
                     "Génesis. "
                     + ("/engaño <mensaje> analiza en local · "
                        "/comando <comando> lo audita sin ejecutarlo · "
+                       "/metadatos <ruta> revisa exposición · "
                        "/revisar · /apelar <motivo>. "
                        if self.ia == "xnx" else
                        "Comandos delegantes: /engaño "
