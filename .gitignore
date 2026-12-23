@@ -6,14 +6,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
-
 # --- Entorno virtual ---
 .venv/
 venv/
 env/
 ENV/
 .virtualenv/
-
 # --- Base de datos y credenciales (LO MÁS IMPORTANTE) ---
 *.db
 *.sqlite
@@ -25,7 +23,6 @@ authorized_nodes.txt
 *.pem
 *.key
 data/users.json
-
 # Herramientas de testing y cobertura
 .pytest_cache/
 .coverage
@@ -34,16 +31,13 @@ htmlcov/
 .nox/
 coverage.xml
 *.cover
-
 # Linters y analizadores de tipos
 .mypy_cache/
 .ruff_cache/
 .pylint.d/
-
 # --- Logs ---
 logs/
 *.log
-
 # --- Cachés y temporales del proyecto ---
 .libs_cache/
 .idea/
@@ -52,12 +46,10 @@ logs/
 *.swp
 *~
 .swo
-
 # --- Sistema / editor ---
 .DS_Store
 Thumbs.db
 .vscode/
-
 # --- Distribución y empaquetado ---
 build/
 dist/
@@ -66,7 +58,6 @@ groq.txt
 *.egg
 .installed.cfg
 wheels/
-
 # --- Temporales de editor (extra) ---
 *.orig
 *.rej
@@ -74,7 +65,6 @@ wheels/
 #*#
 .*.swp
 .*.swo
-
 # --- Local SCS: nunca subir (correcciones de diseño) ---
 # Base de datos local de roles/usuarios (el código db/*.py sí se sube)
 db/*.db
@@ -107,17 +97,14 @@ data/users.json.migrado
 logs/roles.log
 # Respaldos de prompts editados en RED_NEURAL
 brain/prompts_modulares/*.bak
-
 # SCS roles: base de datos y credenciales locales
 data/users.json.migrado*
-
 # PNX-LAYOUT-PERSISTENCIA-V1 expediente local, nunca repo
 data/expedientes/
 # ESCALERA-XNX-V1: estado/log local, nunca al repo.
 data/xnx_escalera/
 data/xnx_escalera_prueba/
 .scs_respaldo_local/
-
 # --- Local del operador: nunca subir ---
 test/
 quarantine/
@@ -125,7 +112,6 @@ Notes_CypherX.bin
 *.tar
 *.tar.gz
 *.tar.xz
-
 # --- Parcheadores de sesión: si se olvida borrarlos, no suben ---
 aplicar_*.py
 *_scs.zip
