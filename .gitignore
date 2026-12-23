@@ -112,3 +112,6 @@ data/users.json.migrado*
 
 # PNX-LAYOUT-PERSISTENCIA-V1 expediente local, nunca repo
 data/expedientes/
+# ESCALERA-XNX-V1: estado/log local, nunca al repo.
+data/xnx_escalera/
+data/xnx_escalera_prueba/

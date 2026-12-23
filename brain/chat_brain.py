@@ -416,6 +416,14 @@ except Exception:  # ejecución directa desde brain/
     from clasificador_xnx import (
         ESTADO_SESION_XNX, clasificar_intencion_xnx)
 
+# ESCALERA-XNX-V1: pausa solo la capacidad riesgosa; log local.
+try:
+    from brain.escalera_xnx import (
+        comando_escalera_xnx, procesar_decision_xnx)
+except Exception:  # ejecución directa desde brain/
+    from escalera_xnx import (
+        comando_escalera_xnx, procesar_decision_xnx)
+
 
 def _sin_acentos(texto):
     plano = _unicodedata.normalize("NFKD", texto or "")
@@ -618,9 +626,19 @@ class ChatTrinity:
             ia = "xnx"
             if not str(mensaje or "").strip():
                 return "Dime qué revisamos."
+            # ESCALERA-XNX-V1: /revisar y /apelar antes del modelo;
+            # la escalera decide sobre la decisión local. Verde y
+            # ámbar pasan siempre; rojo advierte/pausa la capacidad.
+            respuesta_escalera = comando_escalera_xnx(mensaje)
+            if respuesta_escalera:
+                return respuesta_escalera
             decision_xnx = clasificar_intencion_xnx(
                 mensaje, self._estado_clasificador_xnx)
             self.ultima_decision_xnx = decision_xnx
+            respuesta_escalera = procesar_decision_xnx(
+                decision_xnx, mensaje)
+            if respuesta_escalera:
+                return respuesta_escalera
             if decision_xnx["respuesta_local"]:
                 return decision_xnx["respuesta_local"]
         ia = ia if ia in NOMBRES else "pnx"
