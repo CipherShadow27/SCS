@@ -761,8 +761,8 @@ class DashboardFrame(ctk.CTkFrame):
                 _hijo.bind("<Button-1>", _clic_flecha)
                 _hijo.configure(cursor="hand2")
             for _w in (flecha_btn, *flecha_btn.winfo_children()):
-                _w.bind("<Enter>", lambda _e, h=_hover_flecha: h(True), add="+")
-                _w.bind("<Leave>", lambda _e, h=_hover_flecha: h(False), add="+")
+                _w.bind("<Enter>", lambda _e=None, h=_hover_flecha: h(True), add="+")
+                _w.bind("<Leave>", lambda _e=None, h=_hover_flecha: h(False), add="+")
             self._botones_sidebar[clave] = btn
             # (boton, boton, flecha): _vigilar_guardia actualiza
             # borde y texto de GENESIS sobre el mismo boton.
@@ -899,8 +899,8 @@ class DashboardFrame(ctk.CTkFrame):
         for _w in (self.footer, self.footer_inner, self.footer_dot,
                    self.footer_guardia, self.footer_label,
                    self.footer_tip_btn):
-            _w.bind("<Enter>", lambda _e: self._pie_hover(True), add="+")
-            _w.bind("<Leave>", lambda _e: self._pie_hover(False), add="+")
+            _w.bind("<Enter>", lambda _e=None: self._pie_hover(True), add="+")
+            _w.bind("<Leave>", lambda _e=None: self._pie_hover(False), add="+")
 
         # Asistente Trinity, Fase 1. Tarjeta abajo a la derecha,
         # sobre main_area. PNX primero, XNX para CPU/RAM.
@@ -1370,6 +1370,11 @@ class DashboardFrame(ctk.CTkFrame):
                 sin_cooldown=True)
         except Exception:
             pass
+
+
+    # en el único timer del gestor, caché por mtime (sin leer disco
+    # cada segundo), pila oculta fuera de Génesis.
+
 
     def _auto_ejecutar(self, frame):
         if not _permiso("modules.run"):
@@ -1949,6 +1954,20 @@ class DashboardFrame(ctk.CTkFrame):
             )
         return self.ai_frames["settings"]
 
+    # RECUPERACION-TARJETAS-GENESIS-V2 visibilidad de la
+    # tarjeta: solo en Génesis, sin timers
+    # fuera de ella. Sin pila ni feeder.
+    def _sincronizar_tarjeta_genesis(self, ai_name=None):
+        asistente = getattr(self, "asistente", None)
+        if asistente is None:
+            return
+        fn = getattr(asistente, "establecer_visible", None)
+        if callable(fn):
+            try:
+                fn(ai_name == "trinity")
+            except Exception:
+                pass
+
     def _mostrar(self, frame, ai_name):
         # TARJETA-PLAN-PNX-V1 al llegar a Genesis (arranque o
         # regreso), una sola vez por usuario y sesion.
@@ -1960,6 +1979,7 @@ class DashboardFrame(ctk.CTkFrame):
                 _saliente()  # OPT-P0-V1 timers duermen
             self.current_frame.grid_forget()
         self.current_frame = frame
+        self._sincronizar_tarjeta_genesis(ai_name)  # RECUPERACION-TARJETAS-GENESIS-V2
         _entrante = getattr(frame, 'activar_opt', None)
         if _entrante is not None:
             _entrante()
@@ -2276,7 +2296,7 @@ class DashboardFrame(ctk.CTkFrame):
         fondo.lift()
         try:
             self._btn_cancelar_salida.focus_set()
-            fondo.bind("<Escape>", lambda _e: self._cancelar_salida())
+            fondo.bind("<Escape>", lambda _e=None: self._cancelar_salida())
         except Exception:
             pass
 

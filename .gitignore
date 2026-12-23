@@ -115,3 +115,4 @@ data/expedientes/
 # ESCALERA-XNX-V1: estado/log local, nunca al repo.
 data/xnx_escalera/
 data/xnx_escalera_prueba/
+.scs_respaldo_local/
