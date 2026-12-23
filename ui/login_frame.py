@@ -22,6 +22,7 @@ Version: 0.1.0-beta "Genesis"
     LoginFrame(master, on_success), verify() con AuthManager.
 ============================================================
 """
+from datetime import datetime
 from pathlib import Path
 
 import customtkinter as ctk
@@ -65,6 +66,66 @@ GRIS = "#aaaaaa"
 FONDO = "#0a0a0a"
 TARJETA = "#0d0d0d"
 
+# LOGIN-GUARDIA-V1: la guardia cambia el marco, nunca la funcion.
+# Rangos iguales a los del dock (dashboard_frame).
+GUARDIA_LOGIN = {
+    "pnx": {
+        "nombre": "PrimeNodeX", "color": VERDE, "hover": "#00cc00",
+        "turno": "TURNO MATUTINO",
+        "estado": "\u25cf AL MANDO // MODO MENTOR",
+        "saludo": "Buenos d\u00edas. Yo llevo el plan.",
+        "subfrase": "Identif\u00edcate y entramos al n\u00facleo, paso a paso.",
+        "usuario": "OPERADOR \u00b7 USUARIO",
+        "placeholder": "\u00bfQui\u00e9n entra a la manada?",
+        "password": "CLAVE DE ACCESO \u00b7 CONTRASE\u00d1A",
+        "boton": "[ EJECUTAR ] \u00b7 INGRESAR",
+        "pie": "SISTEMA SEGURO \u00b7 PLAN LISTO",
+        "frase": "> PrimeNodeX: Buenos d\u00edas. Yo llevo el plan.",
+        "tag": "verde",
+        "error": "No entr\u00f3. Revisa tus datos; lo intentamos otra vez.",
+    },
+    "xnx": {
+        "nombre": "XentinelX", "color": MORADO, "hover": "#a64dff",
+        "turno": "TURNO VESPERTINO",
+        "estado": "\u25cf OBSERV\u00c1NDOTE // LECTURA PROFUNDA",
+        "saludo": "Te estaba esperando.",
+        "subfrase": "Deja tu rastro... solo el que t\u00fa autorices.",
+        "usuario": "IDENTIDAD \u00b7 USUARIO",
+        "placeholder": "Deja tu rastro en la red...",
+        "password": "SECRETO \u00b7 CONTRASE\u00d1A",
+        "boton": "[ TRANSMITE ] \u00b7 INGRESAR",
+        "pie": "ENLACE VIGILADO \u00b7 SIN RASTRO EXTRA",
+        "frase": "> XentinelX: Te estaba esperando.",
+        "tag": "morado",
+        "error": "Ese rastro no coincide. Revisa tus datos.",
+    },
+    "cpx": {
+        "nombre": "CypherX", "color": ROJO, "hover": "#d92c22",
+        "turno": "TURNO NOCTURNO",
+        "estado": "\u25cf EN GUARDIA // PER\u00cdMETRO SELLADO",
+        "saludo": "Per\u00edmetro sellado.",
+        "subfrase": "Identif\u00edcate. Sin excepciones.",
+        "usuario": "CREDENCIAL \u00b7 USUARIO",
+        "placeholder": "Identif\u00edcate",
+        "password": "CLAVE \u00b7 CONTRASE\u00d1A",
+        "boton": "[ VERIFICAR ] \u00b7 INGRESAR",
+        "pie": "ACCESO RESTRINGIDO \u00b7 REGISTRO ACTIVO",
+        "frase": "> CypherX: Per\u00edmetro sellado.",
+        "tag": "rojo",
+        "error": "Acceso denegado. Credenciales no v\u00e1lidas.",
+    },
+}
+
+
+def _guardia_actual():
+    """Clave de la IA en guardia segun la hora local."""
+    hora = datetime.now().hour
+    if 6 <= hora < 12:
+        return "pnx"
+    if 12 <= hora < 19:
+        return "xnx"
+    return "cpx"
+
 
 class LoginFrame(ctk.CTkFrame):
     def __init__(self, master, on_success):
@@ -72,6 +133,11 @@ class LoginFrame(ctk.CTkFrame):
         self.on_success = on_success
         self._imagenes = []  # guardar referencias o Tk las borra
         self._indice_terminal = 0
+        # LOGIN-GUARDIA-V1 referencias para repintar el marco.
+        self._guardia = _guardia_actual()
+        self._anillos_guardia = {}
+        self._nombres_guardia = {}
+        self._mostrando_password = False
         self._lineas_terminal = [
             ("> SYSTEM: Initializing Security Protocol...", "gris"),
             ("> PrimeNodeX: No busques permiso, busca la vulnerabilidad.", "verde"),
@@ -84,11 +150,15 @@ class LoginFrame(ctk.CTkFrame):
             ("> PrimeNodeX: Prime piensa.", "verde"),
             ("> XentinelX: Sin amenazas detectadas. Vigilancia activa.", "morado"),
             ("> CypherX: Claves cargadas. Canal listo.", "rojo"),
-            ("> SYSTEM: CERBERUS ARMADO · RED ACTIVA", "gris"),
+            ("> SYSTEM: CERBERUS ARMADO \u00b7 RED ACTIVA", "gris"),
         ]
+        _g = GUARDIA_LOGIN[self._guardia]
+        self._lineas_terminal.insert(1, (_g["frase"], _g["tag"]))
 
-        # Acento rojo Umbrella, fino, arriba de toda la pantalla.
-        ctk.CTkFrame(self, height=3, fg_color=ROJO, corner_radius=0).pack(fill="x")
+        # Acento fino arriba: color de la IA en guardia.
+        self._acento_superior = ctk.CTkFrame(
+            self, height=3, fg_color=ROJO, corner_radius=0)
+        self._acento_superior.pack(fill="x")
 
         # 3 columnas: izquierda / tarjeta / derecha.
         cuerpo = ctk.CTkFrame(self, fg_color="transparent")
@@ -101,6 +171,8 @@ class LoginFrame(ctk.CTkFrame):
         self._lateral_izquierdo(cuerpo)
         self._tarjeta_centro(cuerpo)
         self._lateral_derecho(cuerpo)
+        self._aplicar_guardia()
+        self.after(30000, self._revisar_turno_login)
 
     # -- Imágenes ------------------------------------------------------
     def _imagen(self, ruta_relativa, size):
@@ -160,10 +232,11 @@ class LoginFrame(ctk.CTkFrame):
                 centro, text="BIGSHADOW LABS",
                 font=ctk.CTkFont(size=15, weight="bold"), text_color="white",
             ).pack()
-        ctk.CTkLabel(
+        self._label_trinity = ctk.CTkLabel(
             centro, text="TRINITYOX // EN VIVO",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=VERDE,
-        ).pack(pady=(0, 12))
+        )
+        self._label_trinity.pack(pady=(0, 12))
 
         # Mini terminal: las IAs van escribiendo, en ciclo.
         self._terminal = ctk.CTkTextbox(
@@ -218,6 +291,7 @@ class LoginFrame(ctk.CTkFrame):
             centro, fg_color=TARJETA, corner_radius=12,
             border_width=1, border_color="#222222", width=400,
         )
+        self._tarjeta_login = tarjeta
         tarjeta.pack(expand=True)
         tarjeta.grid_propagate(False)
 
@@ -225,19 +299,27 @@ class LoginFrame(ctk.CTkFrame):
             tarjeta, text="BSL  //  KERNEL_V2.0",
             font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=GRIS,
         ).pack(pady=(22, 2))
-        ctk.CTkLabel(
-            tarjeta, text="¡Bienvenido!",
-            font=ctk.CTkFont(size=24, weight="bold"), text_color="white",
-        ).pack()
-        ctk.CTkLabel(
-            tarjeta, text="CERBERUS  //  ACCESO RESTRINGIDO — NIVEL 3",
+        self._label_saludo = ctk.CTkLabel(
+            tarjeta, text="\u00a1Bienvenido!",
+            font=ctk.CTkFont(size=22, weight="bold"), text_color="white",
+        )
+        self._label_saludo.pack(padx=16)
+        self._label_estado_guardia = ctk.CTkLabel(
+            tarjeta, text="CERBERUS  //  ACCESO RESTRINGIDO \u2014 NIVEL 3",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=ROJO,
-        ).pack(pady=(2, 16))
+        )
+        self._label_estado_guardia.pack(pady=(2, 2))
+        self._label_subfrase = ctk.CTkLabel(
+            tarjeta, text="",
+            font=ctk.CTkFont(size=12), text_color=GRIS, wraplength=336,
+        )
+        self._label_subfrase.pack(pady=(0, 14), padx=16)
 
-        ctk.CTkLabel(
+        self._label_usuario = ctk.CTkLabel(
             tarjeta, text="USUARIO", anchor="w",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
-        ).pack(anchor="w", padx=32)
+        )
+        self._label_usuario.pack(anchor="w", padx=32)
         # Sin placeholder: antes ponía "wolf" y parecía que el
         # usuario ya estaba escrito, aunque no se hubiera tecleado nada.
         self.user_entry = ctk.CTkEntry(
@@ -246,20 +328,44 @@ class LoginFrame(ctk.CTkFrame):
         )
         self.user_entry.pack(pady=(2, 10))
 
-        ctk.CTkLabel(
-            tarjeta, text="CONTRASEÑA", anchor="w",
+        self._label_password = ctk.CTkLabel(
+            tarjeta, text="CONTRASE\u00d1A", anchor="w",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
-        ).pack(anchor="w", padx=32)
+        )
+        self._label_password.pack(anchor="w", padx=32)
+        # Fila contraseña + mostrar/ocultar, mismo ancho total 336.
+        fila_password = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        fila_password.pack(pady=(2, 2))
         self.entry = ctk.CTkEntry(
-            tarjeta, width=336, height=40, show="*",
+            fila_password, width=252, height=40, show="*",
             fg_color="#111111", border_color="#333333",
         )
-        self.entry.pack(pady=(2, 10))
+        self.entry.pack(side="left")
+        self._btn_ojo = ctk.CTkButton(
+            fila_password, text="Mostrar", width=76, height=40,
+            fg_color="transparent", border_width=1, border_color=GRIS,
+            text_color=GRIS, hover_color="#1a1a1a",
+            font=ctk.CTkFont(family="JetBrains Mono", size=11),
+            command=self._alternar_mostrar_password)
+        self._btn_ojo.pack(side="left", padx=(8, 0))
+        self._label_caps = ctk.CTkLabel(
+            tarjeta, text="", anchor="e", height=14,
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color="#ffb020")
+        self._label_caps.pack(anchor="e", padx=32)
 
         # Detalle profesional: al abrir, el cursor ya está en Usuario,
         # Enter en Usuario pasa a Contraseña, Enter en Contraseña entra.
         self.user_entry.bind("<Return>", lambda _e: self.entry.focus_set())
         self.entry.bind("<Return>", lambda _e: self.verify())
+        for _campo in (self.user_entry, self.entry):
+            _campo.bind(
+                "<FocusIn>",
+                lambda _e, c=_campo: self._foco_entrada(c))
+            _campo.bind(
+                "<FocusOut>",
+                lambda _e, c=_campo: self._foco_salida(c))
+            _campo.bind("<KeyRelease>", self._revisar_caps, add="+")
         self.after(100, lambda: self.user_entry.focus_set())
 
         self.btn = ctk.CTkButton(
@@ -301,10 +407,11 @@ class LoginFrame(ctk.CTkFrame):
             self.label.configure(
                 text="Primer arranque: crea la cuenta FIXER "
                      "(máximos permisos).", text_color=VERDE)
-        ctk.CTkLabel(
+        self._label_pie_sistema = ctk.CTkLabel(
             tarjeta, text="SISTEMA SEGURO  |  RED: ACTIVA",
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=VERDE,
-        ).pack(pady=(0, 20))
+        )
+        self._label_pie_sistema.pack(pady=(0, 20))
 
         ctk.CTkLabel(
             centro, text="v0.1.0 Beta Genesis  ·  BigShadow Labs © 2025-2026",
@@ -329,32 +436,136 @@ class LoginFrame(ctk.CTkFrame):
             font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
         ).pack(pady=(2, 10))
 
-        for ruta, nombre, rol, color in [
+        for clave, ruta, nombre, rol, color in [
             # LOGIN-DESCRIPCIONES-V1 roles README/web, dos lineas.
-            ("assets/images/trinityox/pnx/pnx.png", "PrimeNodeX",
+            ("pnx", "assets/images/trinityox/pnx/pnx.png", "PrimeNodeX",
              "Lógica, líder y arquitecto\nContacto directo · siempre deja un plan", VERDE),
-            ("assets/images/trinityox/xnx/xnx.png", "XentinelX",
+            ("xnx", "assets/images/trinityox/xnx/xnx.png", "XentinelX",
              "Visión y centinela\nVigilancia · ingeniería social", MORADO),
-            ("assets/images/trinityox/cpx/cpx.png", "CypherX",
+            ("cpx", "assets/images/trinityox/cpx/cpx.png", "CypherX",
              "Defensa y guardián\nRespuesta inmediata ante riesgo alto", ROJO),
         ]:
             # 96 en vez de 104, para que CypherX no quede pegado al borde inferior.
-            self._etiqueta_imagen(centro, ruta, (96, 96), "●", color).pack(pady=(4, 2))
-            ctk.CTkLabel(
+            # LOGIN-GUARDIA-V1 anillo: solo la guardia lleva color.
+            anillo = ctk.CTkFrame(
+                centro, fg_color="transparent", corner_radius=52,
+                border_width=1, border_color="#222222")
+            anillo.pack(pady=(4, 2))
+            self._anillos_guardia[clave] = anillo
+            self._etiqueta_imagen(
+                anillo, ruta, (96, 96), "\u25cf", color).pack(padx=3, pady=3)
+            etiqueta_nombre = ctk.CTkLabel(
                 centro, text=nombre,
                 font=ctk.CTkFont(size=12, weight="bold"), text_color=color,
-            ).pack()
+            )
+            etiqueta_nombre.pack()
+            self._nombres_guardia[clave] = etiqueta_nombre
             ctk.CTkLabel(
                 centro, text=rol,
                 font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
             ).pack(pady=(0, 6))
+
+
+    # -- LOGIN-GUARDIA-V1: marco de la IA en guardia ------------------
+    def _texto_ingresar(self):
+        return GUARDIA_LOGIN[self._guardia]["boton"]
+
+    def _aplicar_guardia(self):
+        """Repinta el marco segun la guardia; no toca campos ni foco."""
+        g = GUARDIA_LOGIN[self._guardia]
+        color = g["color"]
+        self._acento_superior.configure(fg_color=color)
+        self._label_trinity.configure(text_color=color)
+        self._tarjeta_login.configure(border_color=color)
+        self._label_saludo.configure(text=g["saludo"])
+        self._label_estado_guardia.configure(
+            text=g["turno"] + "  \u00b7  " + g["estado"],
+            text_color=color)
+        self._label_subfrase.configure(text=g["subfrase"])
+        self._label_usuario.configure(text=g["usuario"], text_color=color)
+        self._label_password.configure(text=g["password"], text_color=color)
+        self.user_entry.configure(placeholder_text=g["placeholder"])
+        self._label_pie_sistema.configure(text=g["pie"], text_color=color)
+        self._btn_ojo.configure(border_color=color, text_color=color)
+        # El boton solo toma el texto de guardia en modo login;
+        # crear FIXER / recuperar / cambiar conservan el suyo.
+        if getattr(self, "_modo_login", "login") == "login":
+            self.btn.configure(text=g["boton"])
+        self.btn.configure(fg_color=color, hover_color=g["hover"])
+        for clave, anillo in self._anillos_guardia.items():
+            if clave == self._guardia:
+                anillo.configure(border_width=2, border_color=color)
+            else:
+                anillo.configure(border_width=1, border_color="#222222")
+        for clave, etiqueta in self._nombres_guardia.items():
+            etiqueta.configure(
+                text_color=GUARDIA_LOGIN[clave]["color"]
+                if clave == self._guardia else "#666666")
+
+    def _revisar_turno_login(self):
+        """Si cambia el turno con el login abierto, cambia el marco.
+
+        No borra lo escrito, no mueve el foco y no cambia el
+        destino del boton: solo acento y textos de la guardia.
+        """
+        if not self.winfo_exists():
+            return
+        actual = _guardia_actual()
+        if actual != self._guardia:
+            self._guardia = actual
+            self._aplicar_guardia()
+            g = GUARDIA_LOGIN[actual]
+            self._escribir_frase_guardia(g["frase"], g["tag"])
+        self.after(30000, self._revisar_turno_login)
+
+    def _escribir_frase_guardia(self, texto, tag):
+        try:
+            self._terminal.configure(state="normal")
+            self._terminal.insert("end", texto + "\n", tag)
+            self._terminal.see("end")
+            self._terminal.configure(state="disabled")
+        except Exception:
+            pass
+
+    def _alternar_mostrar_password(self):
+        self._mostrando_password = not self._mostrando_password
+        self.entry.configure(
+            show="" if self._mostrando_password else "*")
+        self._btn_ojo.configure(
+            text="Ocultar" if self._mostrando_password else "Mostrar")
+        self.entry.focus_set()
+
+    def _revisar_caps(self, evento):
+        # Bit de Bloq Mayus en el estado del evento (X11 LockMask).
+        activo = bool(getattr(evento, "state", 0) & 0x0002)
+        self._label_caps.configure(
+            text="Bloq May\u00fas activo" if activo else "")
+
+    def _foco_entrada(self, campo):
+        campo.configure(
+            border_color=GUARDIA_LOGIN[self._guardia]["color"])
+
+    def _foco_salida(self, campo):
+        campo.configure(border_color="#333333")
+
+    def _mensaje_error_login(self, resultado):
+        """Error generico en voz de la guardia.
+
+        Nunca revela si el usuario existe ni que campo fallo. Si
+        hay pausa por intentos, se avisa sin dar datos de la cuenta.
+        """
+        mensaje = str((resultado or {}).get("mensaje") or "").lower()
+        if "bloque" in mensaje or "minut" in mensaje or "espera" in mensaje:
+            return ("Acceso pausado por seguridad. "
+                    "Espera un momento e int\u00e9ntalo de nuevo.")
+        return GUARDIA_LOGIN[self._guardia]["error"]
 
     def _alternar_recuperacion(self):
         if self._modo_login == "recuperar":
             self._modo_login = "login"
             self.entry_codigo.pack_forget()
             self.entry_nueva.pack_forget()
-            self.btn.configure(text="Ingresar")
+            self.btn.configure(text=self._texto_ingresar())
             self.btn_recuperar.configure(text="Recuperar acceso FIXER")
             self.label.configure(text="Validar Credenciales", text_color=GRIS)
         else:
@@ -381,7 +592,7 @@ class LoginFrame(ctk.CTkFrame):
                 creado = _auth_roles.crear_primer_fixer(username, password)
                 self._modo_login = "login"
                 self.entry.delete(0, "end")
-                self.btn.configure(text="Ingresar")
+                self.btn.configure(text=self._texto_ingresar())
                 self.label.configure(
                     text="FIXER creado. Código de recuperación (guárdalo, "
                          "se muestra una sola vez): "
@@ -424,7 +635,5 @@ class LoginFrame(ctk.CTkFrame):
         else:
             _sonido_evento("login_error")
             self.label.configure(
-                text="ACCESO DENEGADO: "
-                     + str(resultado.get("mensaje")
-                           or "Usuario o contraseña incorrectos."),
+                text=self._mensaje_error_login(resultado),
                 text_color="red")
