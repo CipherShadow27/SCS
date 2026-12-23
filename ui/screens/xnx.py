@@ -200,8 +200,9 @@ class XentinelXFrame(ctk.CTkFrame):
             font=ctk.CTkFont(size=13, weight="bold"), text_color="#c86bff").pack(anchor="w", pady=(0, 4))
         self._tabs_acciones = ctk.CTkTabview(self.zona_acciones, fg_color="transparent")
         self._tabs_acciones.pack(fill="both", expand=True)
+        # PANEL-XNX-LIMPIO-V1 solo Acciones + Root; Revisiones
+        # duplicaba Intrusiones/Auditoría y el Deck.
         self._tab_acciones = self._tabs_acciones.add("Acciones")
-        self._tab_revisiones = self._tabs_acciones.add("Revisiones")
         self._tab_root = self._tabs_acciones.add("Root")
         self._tab_root_scroll = ctk.CTkScrollableFrame(self._tab_root, fg_color="transparent")
         self._tab_root_scroll.pack(fill="both", expand=True)
@@ -221,7 +222,10 @@ class XentinelXFrame(ctk.CTkFrame):
             state="normal" if _permiso("modules.run") else "disabled",
             command=self.ejecutar,
         )
-        self.boton.pack(fill="x", pady=3)
+        # PANEL-XNX-LIMPIO-V1 Inicializar NEURAL-NET vive en
+        # Génesis (tarjeta/flotante), no en esta pantalla. El
+        # objeto queda sin empaquetar para que ejecutar() siga
+        # disponible desde Génesis sin romper referencias.
 
         ctk.CTkButton(
             fila, text="Limpiar terminal", fg_color="transparent",
@@ -270,27 +274,14 @@ class XentinelXFrame(ctk.CTkFrame):
         ctk.CTkButton(fila,text="Historial",fg_color="transparent",
             border_width=1,border_color=self.color,
             command=self.abrir_chat_deck).pack(fill="x",pady=3)
-        _rev=ctk.CTkScrollableFrame(self._tab_revisiones,fg_color="transparent")
-        _rev.pack(fill="both",expand=True)
-        ctk.CTkLabel(self._tab_root_scroll,text="Sin root directo en XentinelX: laboratorio GHOST, pide dato autorizado antes de correr.",
+        # PANEL-XNX-LIMPIO-V1 Root sin botones de laboratorio:
+        # comando/mensaje/enlace/payload viven en el Deck y
+        # exposición/DNS/USB dentro de Intrusiones/Auditoría.
+        # Aquí solo entrará una acción root real (FIXER+pkexec).
+        ctk.CTkLabel(self._tab_root_scroll,
+            text="Sin acciones root activas. XentinelX trabaja sin root directo.",
             font=ctk.CTkFont(size=11),text_color="gray",wraplength=260,
             justify="left").pack(anchor="w",pady=(0,6))
-        try:
-            from core.pnx_bridge import catalogo as _catalogo_colectivo
-            _entradas=_catalogo_colectivo("xnx")
-        except Exception:
-            _entradas=[]
-        for _e in _entradas:
-            if _e[0] in ('xnx_cpu', 'xnx_ram', 'xnx_intrusiones'): continue
-            _perm=_e[6]; _ok=_permiso(_perm)
-            _req="FIXER" if _perm=="scripts.root" else "GHOST" if _perm=="lab.execute" else "RUNNER"
-            _padre=self._tab_root_scroll if _perm in ("lab.execute","scripts.root") else _rev
-            _b=ctk.CTkButton(_padre,text=(_e[2]+"\n"+_e[3]) if _ok else (_e[2]+"\nRequiere "+_req),
-                width=240,height=42,fg_color="transparent",border_width=1,
-                border_color=self.color,font=ctk.CTkFont(size=10),
-                state="normal" if _ok else "disabled",
-                command=lambda k=_e[0]: self.ejecutar_catalogo(k))
-            _b.pack(fill="x",pady=2); self.botones_catalogo.append(_b)
         # CARGA-CERBERUS-V1 si el overlay ya pinto el
         # historial, no repintar al mostrar la pantalla.
         self.after(300, lambda: None if getattr(
@@ -802,7 +793,7 @@ class XentinelXFrame(ctk.CTkFrame):
             import customtkinter as ctk
         except Exception:
             return
-        orden = ['Inicializar NEURAL-NET', 'Intrusiones', 'Auditoría']
+        orden = ['Intrusiones', 'Auditoría']  # PANEL-XNX-LIMPIO-V1
         inicializar = 'Inicializar NEURAL-NET'
         alias = {'Inicializar XentinelX': 'Inicializar NEURAL-NET', 'Auditoría XNX': 'Auditoría'}
         color = '#c86bff'
