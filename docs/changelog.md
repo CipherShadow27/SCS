@@ -1,5 +1,48 @@
 # Changelog
 
+<!-- cierre-fase2-xnx-2026-12-23:inicio -->
+### 2026-12-23 — Fase 2 XNX cerrada: XentinelX vigila intención y superficie
+
+- **Prompt de fuente única** (`brain/prompts_modulares/xnx_*.txt`): el
+  prompt embebido queda solo como respaldo. Puente breve a la IA dueña
+  (disco/hardware a PrimeNodeX, malware/perímetro a CypherX), máximo
+  2–3 líneas, sin pasos, plan ni dictamen ajeno.
+- **Clasificador local de intención** antes de cualquier modelo:
+  verde defensivo/víctima/laboratorio validado, ámbar laboratorio sin
+  contexto (pregunta propósito, objetivo propio o sintético, alcance y
+  autorización) y frase ambigua (aclara sin asumir daño), rojo local
+  sin nube para cuenta ajena, suplantación, borrar evidencia o saltar
+  reglas.
+- **Escalera de restricción por capacidad, nunca por cuenta ni
+  equipo**: nivel 0 aclarar, nivel 1 advertir, nivel 2 pausa de la
+  capacidad riesgosa, nivel 3 restricción mayor, nivel 4 hasta
+  revisión. La defensa, la víctima y el laboratorio validado siempre
+  pasan. `/revisar` y `/apelar <motivo>` en el Deck; apelar registra,
+  no levanta. Log local redactado con cadena de hashes, sin texto
+  crudo. Tarjeta discreta en Génesis solo en niveles 3–4.
+- **Scripts en sombra** NEURAL-NET (CPU/RAM/intrusiones), Intrusiones
+  (intrusiones + exposición) y Auditoría (exposición, DNS, higiene):
+  solo conteos, sin IP pública, DNS, rutas ni nombres sensibles en
+  terminal o evidencia. Alimentar el Plan Guiado es Fase 3.
+- **Estructura por superficie** en PNX y XNX (`bio_chassis`,
+  `pack_watch`, `execute_deck`, `core_override`, `chassis_lib` /
+  `neural_net`, `sentinel_watch`, `transmit_deck`, `neural_override`,
+  `neural_lib`); la librería común sigue en `core/lib/`.
+- **Comandos del Deck XNX**, locales y redactados: `/engaño` (análisis
+  de mensajes, sin abrir enlaces), `/comando` (audita sin ejecutar),
+  `/metadatos` (categorías sin valores; limpieza con confirmación y
+  copia nueva), `/payload` (HTML/EML local, URL rechazada) y `/enlace`
+  (red acotada solo tras confirmación, destino privado bloqueado).
+- **Paneles IA limpios**: Acciones y Root; el script completo de cada
+  IA vive en su tarjeta de Génesis. Chat privado: al abrir cualquier
+  Deck se muestra Ayuda, no el historial; `/historial` lo revela.
+- **Batería de escenarios** de clasificador, escalera, comandos y
+  privacidad/regresión ejecutada y validada por foto, con tres
+  correcciones en el camino: «clic» ya no dispara puente hardware,
+  Ver en XNX ya no cierra SCS al volver a Génesis e instrucción
+  inyectada en `/engaño` es riesgo alto directo.
+<!-- cierre-fase2-xnx-2026-12-23:fin -->
+
 <!-- cierre-fase1-pnx-2026-12-22:inicio -->
 ### 2026-12-22 — Fase 1 PNX cerrada: PrimeNodeX integrado de principio a fin
 

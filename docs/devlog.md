@@ -1,5 +1,42 @@
 # Devlog
 
+<!-- cierre-fase2-xnx-2026-12-23:inicio -->
+### 2026-12-23 — Fase 2: XentinelX aprende a leer intención sin dejar de proteger
+
+La Fase 2 empezó por contratos, no por código: qué puede pausar
+XentinelX, qué nunca puede bloquear y cómo se apela. La regla que
+sostiene todo es simple y se repite en cada pieza: se pausa solo la
+acción riesgosa, nunca la cuenta, nunca el equipo y nunca la defensa.
+Quien llega como víctima siempre encuentra ayuda, incluso con una
+capacidad pausada.
+
+Sobre ese contrato entraron, en orden: el prompt de fuente única, el
+clasificador local que decide verde/ámbar/rojo sin llamar a ningún
+modelo, la escalera con apelación y log redactado, la tarjeta discreta
+de Génesis sobre la base estable de una sola tarjeta con cola, los
+scripts NEURAL-NET, Intrusiones y Auditoría en sombra —uno por vez,
+validados por foto— y la estructura de carpetas por superficie, que
+después se aplicó también a PNX para que ambas IA queden a la par
+antes de la Fase 3.
+
+El Deck XNX ganó herramientas locales que no exponen al operador:
+`/engaño`, `/comando`, `/metadatos`, `/payload` y `/enlace`, todas con
+evidencia por categorías y el contenido crudo fuera del expediente.
+Abrir cualquier Deck muestra Ayuda en vez del historial: privacidad
+por defecto, expediente intacto.
+
+El cierre fue una batería de escenarios, no una declaración: clasificador,
+escalera, comandos y privacidad/regresión, escenario por escenario con
+foto. La batería cazó tres fallos reales —un puente hardware disparado
+por la palabra «clic», un cierre de SCS al volver de Ver en XNX a
+Génesis y una inyección marcada como riesgo bajo— y los tres quedaron
+corregidos y revalidados antes de cerrar la fase.
+
+Queda fuera, a propósito: alimentar el Plan Guiado con evidencia XNX
+es Fase 3 (PNX+XNX), la línea base USB sigue sin crearse hasta que el
+operador lo decida y CPX no se adelanta.
+<!-- cierre-fase2-xnx-2026-12-23:fin -->
+
 <!-- cierre-fase1-pnx-2026-12-22:inicio -->
 ### 2026-12-22 — Fase 1: PrimeNodeX ya trabaja de principio a fin
 

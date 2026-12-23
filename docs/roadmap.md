@@ -1,5 +1,30 @@
 # Roadmap — Beta SCS_App
 
+<!-- cierre-fase2-xnx-2026-12-23:inicio -->
+### Actualización 2026-12-23 — Fase 2 XNX cerrada
+
+- [x] **Fase 2 — XNX**: XentinelX vigila intención y superficie sin
+  depender de PNX/CPX.
+  - [x] Contratos XNX: restricción solo por capacidad, defensa nunca
+    bloqueada, apelación y log redactado.
+  - [x] Prompt de fuente única y puente breve a la IA dueña.
+  - [x] Clasificador local verde/ámbar/rojo antes de cualquier modelo.
+  - [x] Escalera niveles 0–4 con `/revisar`, `/apelar` y tarjeta
+    Génesis niveles 3–4.
+  - [x] NEURAL-NET, Intrusiones y Auditoría en sombra, solo conteos.
+  - [x] Estructura por superficie en XNX y PNX.
+  - [x] `/engaño`, `/comando`, `/metadatos`, `/payload`, `/enlace`
+    locales y redactados; chat privado con Ayuda al abrir.
+  - [x] Batería de escenarios completa validada por foto.
+  - [ ] Checkpoint de repositorio + respaldo (tar) del cierre de
+    Fase 2, a decisión del operador.
+- [ ] **Fase 3 — PNX+XNX**: evidencia XNX alimenta resumen y Plan
+  Guiado de PrimeNodeX; delegación real entre ambas.
+- [ ] Fases siguientes en el orden definido: CPX, XNX+CPX, Trinity
+  completa (cierre Beta) y SCS Final con instalador probado en un
+  equipo que no sea producción.
+<!-- cierre-fase2-xnx-2026-12-23:fin -->
+
 <!-- cierre-fase1-pnx-2026-12-22:inicio -->
 ### Actualización 2026-12-22 — Fase 1 PNX cerrada
 
