@@ -1,3 +1,16 @@
+"""
+============================================================
+ BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+ Module:  CypherX Engine
+ Version: 0.1.0-beta "Genesis"
+------------------------------------------------------------
+ @Author:     CypherWolf
+ @Module:     .py
+ @Description: 
+ ============================================================
+"""
+
 import time
 import tkinter as tk
 from core.sistema.config_turnos import COLORES_AGENTES

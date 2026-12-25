@@ -22,3 +22,5 @@ Pillow                 # Imágenes de TrinityOX / Cerberus / Génesis
 # --- Calidad y pruebas (desarrollo, opcional) ---
 # pytest==8.0.0
 # black==24.2.0
+# pyotp 
+# qrcode

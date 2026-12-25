@@ -1,0 +1,77 @@
+usuario root 
+contraseña toor 
+llave maestra MASTER-9900-SYS)
+
+
+Cómo pasar tus credenciales reales en Linux (Kali/Debian)
+
+# 1. Generar el hash de tu contraseña real y llave maestra
+echo -n "MiClaveSecreta2026" | sha256sum
+echo -n "MI-LLAVE-MAESTRA-USB" | sha256sum
+
+# 2. Exportar variables en tu sesión o script lanzador
+export APP_ADMIN_USER="tu_usuario"
+export APP_ADMIN_PASS_HASH="el_hash_generado_1"
+export APP_RECOVERY_HASH="el_hash_generado_2"
+
+# 3. Ejecutar la aplicación
+python3 main.py
+
+
+pip install pyotp pip customtkinter pillow pyotp qrcode
+
+
+
+=======================================================
+  GENERADOR DE CREDENCIALES // CYBERSEC TERMINAL
+=======================================================
+
+[1] Ingresa el nombre de usuario (ej. root): root
+[2] Ingresa la contraseña maestra (oculta): 
+    [!] Error: La contraseña debe tener al menos 6 caracteres.
+[2] Ingresa la contraseña maestra (oculta): 
+[3] Confirma la contraseña maestra: 
+
+-------------------------------------------------------
+  CÓDIGOS DE RESPALDO DE UN SOLO USO (GUÁRDALOS SEGURO)
+-------------------------------------------------------
+  -> BSL-5BPH-L9J8
+  -> BSL-PDGS-54OE
+  -> BSL-TKQD-KM8S
+
+-------------------------------------------------------
+  VARIABLES DE ENTORNO PARA TU TERMINAL O SCRIPT .SH
+-------------------------------------------------------
+export APP_ADMIN_USER="root"
+export APP_SALT="32a78acb6063d6a217e9cff6e0f8f1ef"
+export APP_ADMIN_PASS_HASH="031a920bda86faaa58f66eca0751634d8d2da96e89a374ebb3df5afc41abde13"
+export APP_TOTP_SECRET="HCP6MFEHWLMZNJEX4MTK26EWIFK6IE23"
+export APP_BACKUP_CODES="BSL-5BPH-L9J8,BSL-PDGS-54OE,BSL-TKQD-KM8S"
+=======================================================
+
+
+2. Guarda tus 3 códigos de respaldo (RCV-XXXX-XXXX) en tu gestor de contraseñas (como KeePassXC).
+3. Crea un script lanzador (por ejemplo, iniciar.sh con permisos chmod 700 iniciar.sh) pegando las 5 líneas export que imprimió el script seguidas de python3 main.py:bash
+#!/bin/bash
+export APP_ADMIN_USER="tu_usuario"
+export APP_SALT="..."
+export APP_ADMIN_PASS_HASH="..."
+export APP_TOTP_SECRET="..."
+export APP_BACKUP_CODES="RCV-...,RCV-...,RCV-..."
+
+python3 main.py
+Usa el código con precaución.
+4. Vincula tu 2FA: Al ejecutar ./iniciar.sh, abre el botón QR en la interfaz de login para escanear tu nuevo secreto TOTP único.
+
+
+tu_proyecto/
+├── cerberus_keygen.py       # Punto de entrada / Orquestador del candado
+├── cypher_forge_scs.py      # Forja de llaves y variables BSL_*
+└── cerberus_core/           # (O en la misma carpeta)
+    ├── __init__.py
+    ├── glyphs_scs.py        # Glifos vectoriales en memoria
+    ├── cpx_kernel_scs.py    # Motor CypherX + Telemetría XentinelX
+    └── cerberus_gate_scs.py # Interfaz del guardián de 3 cabezas
+
+
+

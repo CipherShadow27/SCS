@@ -7,15 +7,18 @@ Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
 @Author:     CypherWolf
 @Module:     app.py
-@Description: contenedor principal de la aplicación
+@Description: Contenedor principal y orquestador de flujo
 ============================================================
 """
 
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
-from ui.login_frame import LoginFrame
+
+from ui.cerberus_login_frame import LoginFrame
 from ui.widgets.loading_frame import Cerberus
 from ui.dashboard_frame import DashboardFrame
+from core.ia.cpx_kernel_scs import CypherKernel
+
 
 class BigShadowApp(ctk.CTk):
     def __init__(self):
@@ -23,50 +26,97 @@ class BigShadowApp(ctk.CTk):
         self.geometry("1200x720")
         self.minsize(1100, 650)
         self.title("BigShadow Labs - Core System")
-        
+
+        # --- CONTROL DE INACTIVIDAD GLOBAL ---
+        self.tiempo_inactividad = 300  # 5 minutos (ajusta según necesites)
+        self._timer_inactividad = None
+        self._sesion_activa = False
+        self.operador_actual = None
+        self._auditoria = CypherKernel()
+
         self.current_frame = None
+        self._marco = None
+
+        # Detectar actividad del operador en toda la ventana
+        self.bind_all("<Key>", self._reiniciar_inactividad)
+        self.bind_all("<Motion>", self._reiniciar_inactividad)
+        self.bind_all("<Button>", self._reiniciar_inactividad)
+
         self.show_login()
 
     def clear_screen(self):
-        if self.current_frame:
+        if self.current_frame is not None:
             self.current_frame.destroy()
-
-    def show_login(self):
-        self.clear_screen()
-        try:
-            from core.sistema.config_turnos import obtener_turno_actual
-            from ui.widgets.efectos.marco_pantalla import MarcoPantallaTactica
-            self._marco = MarcoPantallaTactica(self, turno=obtener_turno_actual())
-            self._marco.place(relx=0, rely=0, relwidth=1, relheight=1)
-        except Exception:
+            self.current_frame = None
+        if getattr(self, "_marco", None) is not None:
+            self._marco.destroy()
             self._marco = None
-        self.current_frame = LoginFrame(self, on_success=self.show_loading)
-        self.current_frame.configure(fg_color="transparent")
-        self.current_frame.pack(fill="both", expand=True)
-        self.current_frame.lift()
 
-    def show_loading(self):
+    def show_login(self, motivo_alerta: str = None):
+        self._sesion_activa = False
+        if self._timer_inactividad:
+            self.after_cancel(self._timer_inactividad)
+            self._timer_inactividad = None
+
         self.clear_screen()
-        # Cerberus espera un callback para cuando termine
+
+        # LoginFrame ya construye su propio MarcoPantallaTactica y CerberusGateFrame
+        self.current_frame = LoginFrame(self, on_success=self.show_loading)
+        self.current_frame.pack(fill="both", expand=True)
+
+        # Si viene de un auto-bloqueo por inactividad, notificar en la terminal y tarjeta
+        if motivo_alerta and hasattr(self.current_frame, "_tarjeta"):
+            self.current_frame._tarjeta.lbl_subtitulo.configure(
+                text=motivo_alerta, text_color="#EF4444"
+            )
+            self.current_frame._reportar_a_terminal("CypherX", f"CONTRAMEDIDA: {motivo_alerta}")
+
+    def show_loading(self, operador: str = "root"):
+        self.operador_actual = operador
+        self.clear_screen()
+
+        # Cerberus actúa como pantalla intermedia antes de abrir Génesis
         self.current_frame = Cerberus(self, on_complete_callback=self.show_dashboard)
         self.current_frame.pack(fill="both", expand=True)
 
     def show_dashboard(self):
         self.clear_screen()
-        self.current_frame = DashboardFrame(self, show_frame_callback=None, 
-        on_logout=self.show_login,
-        on_exit=self.salir_app)
+        self._sesion_activa = True
+
+        self.current_frame = DashboardFrame(
+            self,
+            show_frame_callback=None,
+            on_logout=self._cerrar_sesion_manual,
+            on_exit=self.salir_app
+        )
         self.current_frame.pack(fill="both", expand=True)
-    
+        self._reiniciar_inactividad()
+
+    def _reiniciar_inactividad(self, event=None):
+        if not self._sesion_activa:
+            return
+        if self._timer_inactividad:
+            self.after_cancel(self._timer_inactividad)
+        self._timer_inactividad = self.after(
+            self.tiempo_inactividad * 1000, self._bloquear_por_inactividad
+        )
+
+    def _bloquear_por_inactividad(self):
+        if not self._sesion_activa:
+            return
+        self._auditoria.xentinel.warning(
+            f"SESIÓN EXPIRADA POR INACTIVIDAD ({self.tiempo_inactividad}s) | Operador: {self.operador_actual}"
+        )
+        self.show_login(motivo_alerta="SESIÓN EXPIRADA · INACTIVIDAD")
+
+    def _cerrar_sesion_manual(self):
+        self._auditoria.xentinel.info(f"PERÍMETRO SELLADO POR OPERADOR: {self.operador_actual}")
+        self.show_login(motivo_alerta="PERÍMETRO SELLADO · GUARDIA ACTIVA")
+
     def salir_app(self):
         self.destroy()
+
 
 if __name__ == "__main__":
     app = BigShadowApp()
     app.mainloop()
-
-
-
-
-
-

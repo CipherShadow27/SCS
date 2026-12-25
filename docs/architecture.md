@@ -13,106 +13,114 @@ requiere privilegios, y ese lo muestra el sistema operativo.
 Login ──► Cerberus (carga) ──► Génesis ──┬─► Módulo PrimeNodeX
                                          ├─► Módulo XentinelX
                                          ├─► Módulo CypherX
-                                         ├─► Extras / Herramientas
+                                         ├─► KERNEL
                                          └─► Salir ──► Login
 ```
 
-- **Login.** Tarjeta de acceso centrada, terminal decorativa y las tres IAs.
-  Foco automático y navegación con Enter.
+- **Login.** Marco táctico con LED según la IA en guardia, logo BigShadow
+  Labs con retroiluminación, terminal Trinity en vivo (frases con efecto
+  máquina de escribir, limpiar, pausar, forzar siguiente y `exit`), tarjeta
+  de acceso centrada con iconos de campo y mostrar contraseña, las tres IA
+  con anillo de color —la guardia más grande y con anillo marcado— y enlaces
+  sociales minimalistas que abren en el navegador externo y quedan
+  registrados en la terminal. Al ingresar, la contraseña se cifra
+  visualmente antes de pasar a Cerberus; si falla, la tarjeta se sacude y
+  los intentos quedan pausados por seguridad.
 - **Cerberus.** Pantalla de carga con las tres cabezas: la IA en guardia a
   todo color y las demás atenuadas, indicadores SYS/SEC/NET/PWR y sello de
   acceso concedido. Las imágenes de lobo de Cerberus son exclusivas de esta
   pantalla; Génesis y los módulos usan las formas principales de cada IA.
-- **Génesis.** Lobby del sistema: tarjetas de TrinityOX, IA en guardia en
-  forma humana, dock de control, diálogo de personalidad, `SISTEMA // EN
-  VIVO` y `RED // EN VIVO`. Salir es un botón rectangular tipo paro de
-  emergencia.
-- **Módulos.** Cada IA tiene su pantalla con terminal embebida: encabezado,
-  estado del script (en espera / ejecutando / listo / error), reloj en vivo
-  e Inicializar. Desde Génesis, el botón de cada IA no-guardia ejecuta todos
-  sus scripts; el dock entra al módulo sin ejecutar, para elegir uno.
-- **Extras / Herramientas.** Pestañas General, IA, Herramientas y Sistema,
-  dentro de la misma ventana. En Herramientas la terminal es fija arriba y
-  solo desplazan las tarjetas; cada herramienta limpia la salida anterior y
-  puede cancelarse con un botón que termina el árbol de procesos completo.
+- **Génesis.** Lobby del sistema: tarjetas de TrinityOX, IA en guardia,
+  dock de control, tarjetas de alerta en una sola posición con cola y
+  contador, y chat de la guardia bajo demanda. Salir es un botón
+  rectangular tipo paro de emergencia.
+- **Módulos IA.** Esquema de cuatro secciones idéntico en las tres IA:
+  terminal y Plan Guiado arriba, Deck de chat amplio abajo a la izquierda y
+  Acciones/Root abajo a la derecha. El Plan Guiado es siempre de
+  PrimeNodeX. El script completo de cada IA vive en su tarjeta de Génesis,
+  no dentro de su pantalla.
+- **KERNEL.** Configuración del aplicativo en pestañas NÚCLEO, RED_NEURAL,
+  UTIL_DECK, HARDWARE y DOSSIER, dentro de la misma ventana.
+
+## IA en guardia
+
+La interfaz cambia de identidad según el turno, sin cambiar la función:
+6–12 PrimeNodeX, 12–19 XentinelX y 19–6 CypherX. El marco, los encabezados,
+las tarjetas y el pie toman la voz y el color de la guardia; los destinos
+GÉNESIS/PNX/XNX/CPX/KERNEL y SALIR permanecen literales. El cambio de turno
+se repinta en vivo sin cerrar la aplicación.
 
 ## Estructura del proyecto
 
 ```text
 SCS/
 ├── main.py            Punto de entrada
-├── ui/                Pantallas y widgets (login, Cerberus, Génesis, módulos)
-├── core/              Núcleo: tema, red en vivo, ejecución root, sonidos
-│   └── lib/           Librerías bash compartidas (scs_lib.sh y visuales)
-├── logic/             Lógica de negocio
-├── brain/             Asistente Trinity y cerebro de chat
-├── config/            Configuración
-├── data/  db/         Datos y base de datos local
+├── ui/
+│   ├── login_frame.py     Login
+│   ├── dashboard_frame.py Génesis, dock y KERNEL
+│   ├── screens/           Pantallas PNX, XNX y CPX
+│   └── widgets/
+│       ├── chat/          Deck, overlay y terminal Trinity
+│       ├── ia/            Esquema IA, personalidad y notificaciones
+│       ├── carga/         Cerberus y pantallas de carga
+│       ├── efectos/       Marco táctico, glitch y efecto cifrado
+│       └── entradas/      Iconos de campo y sociales
+├── core/
+│   ├── app.py             Flujo de ventana única
+│   ├── auth_manager.py    Autenticación y roles
+│   ├── sesion.py          Sesión activa
+│   ├── registro/          Manifiestos, chequeos y expediente
+│   ├── ia/                Acciones, planes y puentes entre IA
+│   ├── kernel/            Salud, extras y base de roles
+│   ├── red/               Red en vivo y sensor .onion
+│   ├── sistema/           Turnos, recursos, temas y ejecución root
+│   └── lib/               Librería común scs_lib
+├── brain/             Prompts modulares y clasificador de intención
+├── TrinityOX/
+│   ├── pnx/           Superficies de PrimeNodeX
+│   ├── xnx/           Superficies de XentinelX
+│   └── cpx/           Superficies de CypherX
+├── assets/            Imágenes, fuentes y sonidos
+├── data/  db/         Datos locales y base de datos (nunca en el repo)
 ├── docs/              Esta documentación
-├── tests/             Pruebas (nunca código definitivo)
-├── assets/            Imágenes y sonidos
-├── logs/              Bitácoras locales
-└── TrinityOX/
-    ├── pnx/           Scripts de PrimeNodeX
-    ├── xnx/           Scripts de XentinelX
-    ├── cpx/           Scripts de CypherX
-    └── util_deck/           Herramientas
+└── tests/             Pruebas
 ```
+
+Nombres funcionales en `core/` y `ui/widgets/`; nombres de identidad
+cyberpunk solo en las superficies de cada IA. Ningún script suelto: cada
+archivo vive en la carpeta de su función y las pantallas llaman módulos
+compartidos en vez de mezclar responsabilidades.
+
+## Fases
+
+1. **PrimeNodeX** — cerrada: Plan Guiado, Deck, scripts de salud y
+   consolidación sin re-ejecutar.
+2. **XentinelX** — cerrada: clasificador de intención, escalera de
+   restricción solo sobre la acción, apelación y comandos locales de
+   análisis de engaño, comandos, metadatos, payloads y enlaces.
+3. **PrimeNodeX + XentinelX** — comunicación entre IA: la evidencia de
+   XentinelX alimenta el resumen y el Plan Guiado de PrimeNodeX.
+4. **CypherX** — defensa local y contención.
+5. **XentinelX + CypherX.**
+6. **Trinity completa** — beta final.
+7. **SCS FINAL** — instalador probado fuera de producción.
 
 ## Principios
 
 - **Modular:** un módulo roto se repara sin tocar los demás. Las funciones
   nuevas se integran sobre las pantallas validadas, no las reemplazan.
-- **Ligero:** lecturas de CPU, RAM y red desde `/proc`, sin dependencias
-  pesadas. Pensado para hardware modesto.
+- **Ligero:** pensado para hardware modesto; pantallas ocultas dormidas,
+  un trabajo a la vez y sin efectos que muevan ventanas ni dejen procesos
+  vivos.
 - **Coherente:** los mensajes emergentes los emite solo la interfaz Python;
-  los scripts escriben en la terminal embebida (ver `scripts_trinityox.md`).
+  los scripts escriben en la terminal embebida con nombre de producto,
+  nunca con nombre de archivo.
 - **Seguro por defecto:** solo lectura salvo confirmación explícita; root
-  solo vía pkexec, sin que la app vea la contraseña.
-
-## Extras en la beta (decidido 2026-12-18)
-
-Diseño cerrado tras revisar capturas reales; depende de la base de datos
-con roles (Fase 2 del roadmap). Génesis queda como está.
-
-- **General:** sin selectores de tema e idioma (post-beta; no se promete
-  lo que no existe). Usuario logueado visible en línea del dock con su
-  rol y constancia en General. Botón de bandeja como referencia: al
-  pulsarlo, tarjeta de la IA en guardia indicando fase beta y
-  habilitación próxima. Cerrar sigue siendo cerrar normal.
-- **Acerca de:** pestaña propia con quiénes somos resumido, misión y
-  valores, contacto y botón hacia la web pública.
-- **IA:** prompts solo con máximos permisos; temperaturas en solo
-  lectura para roles normales y editables para administración. Fuente
-  única de prompts entre Extras y el chat.
-- **Herramientas:** modo experto solo con máximos permisos, con
-  Laboratorio dentro y terminal dedicada coherente con la de
-  Herramientas.
-- **Sistema:** logs en vivo, estado en tiempo real de IA en nube y
-  local, IP pública enmascarada por defecto.
-
-<!-- cierre-docs-2026-12-20 -->
-## Actualización 2026-12-20 — Pantalla KERNEL [VALIDADO]
-
-La antigua pantalla Extras es ahora **KERNEL** en la interfaz, dentro de la
-misma ventana única. Solo cambió la etiqueta visible y la organización; los
-módulos internos conservan su nombre para no romper lo validado.
-
-| Pestaña | Responsabilidad |
-|---|---|
-| NÚCLEO | Sesión, sonido, idioma/formato regional, arranque y sesión, actualizaciones manuales, limpieza propia |
-| RED_NEURAL | Estado nube/local, rol y límites por IA, temperaturas, prompts modulares versionados |
-| UTIL_DECK | Utilidades públicas y Laboratorio solo con máximos permisos |
-| HARDWARE | Telemetría de módulos, equipo/red con privacidad, registro de eventos |
-| DOSSIER | Identidad, créditos, contacto oficial y documentos en visor interno |
-
-Principios que la pantalla cumple: información visible sin ser reveladora
-(usuario solo en NÚCLEO, datos sensibles enmascarados, ticker sin IP
-pública); modificación protegida por permisos sin ocultar información
-(temperaturas y prompts); nada sale de SCS salvo la web oficial; y un solo
-punto de decisión de administración en la sesión, listo para que la beta lo
-sustituya por roles reales sin tocar la pantalla.
-
-Salir también forma parte de la arquitectura de cierre: confirmación en la
-misma ventana, limpieza solo de procesos hijos propios verificados,
-registro de la salida y cierre. Cancelar no altera ningún proceso.
+  solo vía pkexec y solo para el rol FIXER, sin que la app vea la
+  contraseña. Secretos solo en `.env` local; nada del equipo del operador
+  viaja en el repositorio.
+- **Roles:** FIXER, RUNNER, VIGÍA y GHOST en la interfaz, con permisos por
+  acción. VIGÍA conversa pero no ejecuta; GHOST es el laboratorio.
+- **Privacidad:** información visible sin ser reveladora; usuario y rol
+  solo en NÚCLEO, datos sensibles enmascarados, documentos y prompts dentro
+  de SCS y solo la web oficial abre el navegador.
