@@ -546,8 +546,10 @@ class _TrinityFrame(ctk.CTkFrame):
             _nombre_turno, ia_turno, _c = _turno_actual()
             if ia_turno != getattr(self, "_ia_turno", None):
                 self.actualizar_guardia(ia_turno)
+            self.color_turno = _c
             self.lbl_turno.configure(
-                text=f"{_datos_guardia(ia_turno)['encabezado']}  ·  {datetime.now().strftime('%H:%M:%S')}")
+                text=f"{_datos_guardia(ia_turno)['encabezado']}  ·  {datetime.now().strftime('%H:%M:%S')}",
+                text_color=_c)
         except Exception:
             pass
         self.after(1000, lambda g=getattr(self, '_opt_gen', 0): self._actualizar_turno(g))
@@ -964,10 +966,16 @@ class DashboardFrame(ctk.CTkFrame):
     # -- HUD heredado de Cerberus -----------------------------------------
     def _crear_hud(self):
         # Marco fino que une las 4 esquinas (1px, color del turno).
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=900, height=1).place(relx=0.5, y=10, anchor="n")
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=900, height=1).place(relx=0.5, rely=1.0, y=-10, anchor="s")
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=1, height=540).place(x=10, rely=0.5, anchor="w")
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=1, height=540).place(relx=1.0, x=-10, rely=0.5, anchor="e")
+        self._marco_hud = []
+        for _kw, _place in (
+            (dict(width=900, height=1), dict(relx=0.5, y=10, anchor="n")),
+            (dict(width=900, height=1), dict(relx=0.5, rely=1.0, y=-10, anchor="s")),
+            (dict(width=1, height=540), dict(x=10, rely=0.5, anchor="w")),
+            (dict(width=1, height=540), dict(relx=1.0, x=-10, rely=0.5, anchor="e")),
+        ):
+            _f = ctk.CTkFrame(self, fg_color=self.color_turno, **_kw)
+            _f.place(**_place)
+            self._marco_hud.append(_f)
 
         self._leds = []
         self._led_indice = 0
@@ -1820,6 +1828,9 @@ class DashboardFrame(ctk.CTkFrame):
             if ia_turno != getattr(self, "_ia_guardia_actual", None):
                 self._ia_guardia_actual = ia_turno
                 self._nombre_turno, self._ia_turno = nombre_turno, ia_turno
+                self.color_turno = color_turno
+                for _f in getattr(self, "_marco_hud", []):
+                    _f.configure(fg_color=color_turno)
                 datos = _datos_guardia(ia_turno)
                 self.lbl_guardia_sidebar.configure(
                     text=f"● {ia_turno.upper()} EN GUARDIA", text_color=color_turno)
