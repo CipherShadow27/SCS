@@ -38,6 +38,11 @@ class BotonIconoSocial(tk.Canvas):
     )
 
   def on_enter(self, event=None):
+    self.color_actual = "#FFFFFF"
+    self.dibujar()
+    self.after(60, self._glitch_icono)
+
+  def _glitch_icono(self):
     self.color_actual = self.get_color_turno()
     self.dibujar()
 

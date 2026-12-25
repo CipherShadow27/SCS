@@ -48,9 +48,11 @@ class LoginFrame(ctk.CTkFrame):
                 from PIL import Image
                 from core.sistema.resource_manager import Images
                 self._logo_img = ctk.CTkImage(
-                    Image.open(Images.LOGO_PURO), size=(120, 120))
-                ctk.CTkLabel(lateral, image=self._logo_img,
-                             text="").pack(pady=(0, 6))
+                    Image.open(Images.LOGO_PURO), size=(150, 150))
+                self._logo_etiqueta = ctk.CTkLabel(
+                    lateral, image=self._logo_img, text="",
+                    fg_color="#0D0303", corner_radius=90)
+                self._logo_etiqueta.pack(pady=(0, 6))
             except Exception:
                 pass
             self._logo_texto = ctk.CTkLabel(
@@ -64,7 +66,8 @@ class LoginFrame(ctk.CTkFrame):
                          text_color=self._color).pack(pady=(0, 10))
             self._terminal = TerminalEnVivo(
                 lateral, width=310, height=265,
-                callback_salir=lambda: self.winfo_toplevel().destroy())
+                callback_salir=lambda: self.winfo_toplevel().destroy(),
+                callback_forzar_mensaje=self._siguiente_frase)
             self._terminal.pack()
             self._frases = []
             try:
@@ -98,10 +101,20 @@ class LoginFrame(ctk.CTkFrame):
             ):
                 try:
                     from PIL import Image
-                    img = ctk.CTkImage(Image.open(ruta), size=(84, 84))
+                    guardia = {"MATUTINO": "PrimeNodeX", "VESPERTINO": "XentinelX",
+                               "NOCTURNO": "CypherX"}.get(self._turno)
+                    tam = 124 if nombre == guardia else 92
+                    img = ctk.CTkImage(Image.open(ruta), size=(tam, tam))
                     self._ia_imgs.append(img)
-                    ctk.CTkLabel(derecho, image=img, text="",
-                                 fg_color="transparent").pack()
+                    etiqueta_ia = ctk.CTkLabel(
+                        derecho, image=img, text="",
+                        fg_color="#070709", corner_radius=70,
+                        border_width=3 if nombre == guardia else 1,
+                        border_color=color)
+                    etiqueta_ia.pack()
+                    if nombre == guardia:
+                        self._guardia_etiqueta = etiqueta_ia
+                        self._guardia_ruta = ruta
                 except Exception:
                     ctk.CTkLabel(derecho, text="●",
                                  font=ctk.CTkFont(size=28),
@@ -278,6 +291,35 @@ class LoginFrame(ctk.CTkFrame):
         self.entry.configure(show="" if self._mostrando else "*")
         self._ojo.configure(
             text="Ocultar" if self._mostrando else "Mostrar")
+
+
+    def _pulso_guardia(self, grande=True):
+        if not self.winfo_exists():
+            return
+        try:
+            from PIL import Image
+            tam = 132 if grande else 124
+            self._guardia_img = ctk.CTkImage(
+                Image.open(self._guardia_ruta), size=(tam, tam))
+            self._guardia_etiqueta.configure(image=self._guardia_img)
+        except Exception:
+            return
+        self.after(900, lambda: self._pulso_guardia(not grande))
+
+
+    def _pulso_logo(self, grande=True):
+        if not self.winfo_exists():
+            return
+        try:
+            from PIL import Image
+            from core.sistema.resource_manager import Images
+            tam = 158 if grande else 150
+            self._logo_img = ctk.CTkImage(
+                Image.open(Images.LOGO_PURO), size=(tam, tam))
+            self._logo_etiqueta.configure(image=self._logo_img)
+        except Exception:
+            return
+        self.after(1100, lambda: self._pulso_logo(not grande))
 
     def _alternar_recuperacion(self):
         if self._modo_login == "recuperar":
