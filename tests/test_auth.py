@@ -1,3 +1,16 @@
+"""
+============================================================
+ BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+ Module:  CypherX Engine
+ Version: 0.1.0-beta "Genesis"
+------------------------------------------------------------
+ @Author:     CypherWolf
+ @Module:     test_auth.py
+ @Description: vvalidador de credenciales
+ ============================================================
+"""
+
 from logic.auth import AuthManager
 import getpass
 

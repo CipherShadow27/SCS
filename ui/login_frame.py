@@ -13,7 +13,7 @@ Version: 0.1.0-beta "Genesis"
       + mini terminal viva: las 3 IAs van escribiendo
       líneas en ciclo, cada una con su color, con after()
       (sin hilos, sin congelar la app).
-    - Centro: tarjeta de acceso cyberpunk / Umbrella.
+    - Centro: tarjeta de acceso
     - Derecha: las 3 IAs de assets/images/trinityox/*/*.png
       con su color y su rol.
     Si una imagen no está, se pone su punto de color y
