@@ -26,6 +26,7 @@ class Images:
       FAVICON = ASSETS / "images" / "favicon" / "bsl.svg"
       LOGO_RGB = ASSETS / "images" / "logo_bsl" / "main.png"
       LOGO_MONO = ASSETS / "images" / "logo_bsl" / "mono.png"
+      LOGO_PURO = ASSETS / "images" / "logo_bsl" / "sintexto.png"
 
 class Trinity:
       AVATAR = ASSETS / "images" / "trinityox" / "tnx" / "avatar.png"

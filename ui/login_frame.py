@@ -42,11 +42,23 @@ class LoginFrame(ctk.CTkFrame):
         # Lateral izquierdo: logo + terminal Trinity en vivo.
         try:
             from ui.widgets.chat.terminal_tnx import TerminalEnVivo
-            lateral = ctk.CTkFrame(self, fg_color="transparent")
+            lateral = ctk.CTkFrame(self, fg_color="#070709")
             lateral.place(relx=0.04, rely=0.5, anchor="w")
-            ctk.CTkLabel(lateral, text="BIGSHADOW LABS",
-                         font=ctk.CTkFont(size=16, weight="bold"),
-                         text_color="white").pack(pady=(0, 2))
+            try:
+                from PIL import Image
+                from core.sistema.resource_manager import Images
+                self._logo_img = ctk.CTkImage(
+                    Image.open(Images.LOGO_PURO), size=(120, 120))
+                ctk.CTkLabel(lateral, image=self._logo_img,
+                             text="").pack(pady=(0, 6))
+            except Exception:
+                pass
+            self._logo_texto = ctk.CTkLabel(
+                lateral, text="BIGSHADOW LABS",
+                font=ctk.CTkFont(size=16, weight="bold"),
+                text_color="white")
+            self._logo_texto.pack(pady=(0, 2))
+            self.after(2500, self._glitch_logo)
             ctk.CTkLabel(lateral, text="TRINITYOX // EN VIVO",
                          font=ctk.CTkFont(size=10),
                          text_color=self._color).pack(pady=(0, 10))
@@ -54,6 +66,14 @@ class LoginFrame(ctk.CTkFrame):
                 lateral, width=310, height=265,
                 callback_salir=lambda: self.winfo_toplevel().destroy())
             self._terminal.pack()
+            self._frases = []
+            try:
+                from core.sistema.config_turnos import MENSAJES_LOG
+                self._frases = list(MENSAJES_LOG)
+            except Exception:
+                pass
+            self._indice_frase = 0
+            self.after(600, self._siguiente_frase)
         except Exception:
             self._terminal = None
 
@@ -67,14 +87,25 @@ class LoginFrame(ctk.CTkFrame):
             ctk.CTkLabel(derecho, text="Una sola mente, tres formas.",
                          font=ctk.CTkFont(size=10),
                          text_color=GRIS).pack(pady=(0, 14))
-            for nombre, rol, color in (
-                ("PrimeNodeX", "Lógica, líder y arquitecto", "#10B981"),
-                ("XentinelX", "Visión y centinela", "#8B5CF6"),
-                ("CypherX", "Defensa y guardián", "#EF4444"),
+            self._ia_imgs = []
+            for nombre, rol, color, ruta in (
+                ("PrimeNodeX", "Lógica, líder y arquitecto.\nContacto directo; siempre deja un plan", "#10B981",
+                 "assets/images/trinityox/pnx/pnx.png"),
+                ("XentinelX", "Visión y centinela.\nVigilancia e ingeniería social", "#8B5CF6",
+                 "assets/images/trinityox/xnx/xnx.png"),
+                ("CypherX", "Defensa y guardián.\nRespuesta inmediata ante riesgo alto", "#EF4444",
+                 "assets/images/trinityox/cpx/cpx.png"),
             ):
-                ctk.CTkLabel(derecho, text="●",
-                             font=ctk.CTkFont(size=28),
-                             text_color=color).pack()
+                try:
+                    from PIL import Image
+                    img = ctk.CTkImage(Image.open(ruta), size=(84, 84))
+                    self._ia_imgs.append(img)
+                    ctk.CTkLabel(derecho, image=img, text="",
+                                 fg_color="transparent").pack()
+                except Exception:
+                    ctk.CTkLabel(derecho, text="●",
+                                 font=ctk.CTkFont(size=28),
+                                 text_color=color).pack()
                 ctk.CTkLabel(derecho, text=nombre,
                              font=ctk.CTkFont(size=13, weight="bold"),
                              text_color=color).pack()
@@ -84,10 +115,36 @@ class LoginFrame(ctk.CTkFrame):
         except Exception:
             pass
 
+        # Links sociales minimalistas, color del turno.
+        try:
+            import webbrowser
+            enlaces = ctk.CTkFrame(self, fg_color="#070709")
+            enlaces.place(relx=0.5, rely=0.905, anchor="center")
+            from ui.widgets.entradas.iconos_sociales import BotonIconoSocial
+            def abrir(tipo, url):
+                webbrowser.open(url)
+                if getattr(self, "_terminal", None):
+                    try:
+                        self._terminal.insertar_inmediato(
+                            "CypherX", f"Enlace externo abierto: {tipo}")
+                    except Exception:
+                        pass
+            for tipo, url in (
+                ("GITHUB", "https://github.com/CipherShadow27/SCS"),
+                ("WEB", "https://bigshadowlabs.pages.dev/"),
+                ("PATREON", "https://www.patreon.com/"),
+            ):
+                BotonIconoSocial(
+                    enlaces, tipo, url, abrir,
+                    lambda: self._color).pack(side="left", padx=14)
+        except Exception:
+            pass
+
         # Cuadro sencillo al centro.
         tarjeta = ctk.CTkFrame(
             self, fg_color="#0B0B0E", border_width=1,
             border_color=self._color, corner_radius=12, width=380)
+        self._tarjeta = tarjeta
         tarjeta.place(relx=0.5, rely=0.5, anchor="center")
         tarjeta.pack_propagate(False)
         tarjeta.configure(height=430)
@@ -105,15 +162,27 @@ class LoginFrame(ctk.CTkFrame):
         ctk.CTkLabel(tarjeta, text="CREDENCIAL · USUARIO",
                      font=ctk.CTkFont(size=10),
                      text_color=self._color).pack(anchor="w", padx=32)
-        self.user_entry = ctk.CTkEntry(tarjeta, width=316, height=38)
+        self.user_entry = ctk.CTkEntry(tarjeta, width=316, height=42, fg_color='#0B0B0E', border_color=self._color, text_color='#22D3EE', justify='center', font=ctk.CTkFont(size=16))
         self.user_entry.pack(padx=32, pady=(2, 12))
 
         ctk.CTkLabel(tarjeta, text="CLAVE · CONTRASEÑA",
                      font=ctk.CTkFont(size=10),
                      text_color=self._color).pack(anchor="w", padx=32)
-        self.entry = ctk.CTkEntry(tarjeta, width=316, height=38, show="*")
+        self.entry = ctk.CTkEntry(tarjeta, width=316, height=42, show='*', fg_color='#0B0B0E', border_color=self._color, text_color='#22D3EE', justify='center', font=ctk.CTkFont(size=16))
         self.entry.pack(padx=32, pady=(2, 6))
         self.entry.bind("<Return>", lambda _e: self.verify())
+        try:
+            from ui.widgets.entradas.iconos_inputs import IconoCampo
+            IconoCampo(self.user_entry, "USER", self._color).place(x=6, rely=0.5, anchor="w")
+            IconoCampo(self.entry, "LOCK", self._color).place(x=6, rely=0.5, anchor="w")
+        except Exception:
+            pass
+        self._mostrando = False
+        self._ojo = ctk.CTkButton(
+            tarjeta, text="Mostrar", width=64, height=24,
+            fg_color="transparent", text_color=GRIS,
+            hover_color="#1A1A22", command=self._alternar_clave)
+        self._ojo.pack(anchor="e", padx=32)
 
         self.entry_codigo = ctk.CTkEntry(
             tarjeta, width=316, height=34,
@@ -125,7 +194,7 @@ class LoginFrame(ctk.CTkFrame):
         self.label = ctk.CTkLabel(
             tarjeta, text="Validar Credenciales",
             font=ctk.CTkFont(size=11), text_color=GRIS, wraplength=316)
-        self.label.pack(pady=(6, 8))
+        self.label.pack(pady=(6, 8), fill='x')
 
         self.btn = ctk.CTkButton(
             tarjeta, text="[ VERIFICAR ] · INGRESAR", width=316, height=42,
@@ -156,6 +225,59 @@ class LoginFrame(ctk.CTkFrame):
             pass
 
         self.user_entry.focus_set()
+
+
+    def _siguiente_frase(self):
+        if getattr(self, "_terminal", None) is None or not self._frases:
+            return
+        if not self.winfo_exists():
+            return
+        if not getattr(self._terminal, "pausado", False):
+            agente, texto = self._frases[self._indice_frase % len(self._frases)]
+            self._indice_frase += 1
+            try:
+                self._terminal.agregar_linea(agente, texto)
+            except Exception:
+                pass
+        self.after(4500, self._siguiente_frase)
+
+
+    def _sacudir(self, paso=0):
+        if not self.winfo_exists():
+            return
+        desplazamientos = [0, -12, 12, -8, 8, -4, 4, 0]
+        if paso >= len(desplazamientos):
+            self._tarjeta.place(relx=0.5, rely=0.5, anchor="center")
+            return
+        self._tarjeta.place(
+            relx=0.5, rely=0.5, anchor="center",
+            x=desplazamientos[paso])
+        self.after(45, lambda: self._sacudir(paso + 1))
+
+
+    def _glitch_logo(self, paso=0):
+        if not self.winfo_exists():
+            return
+        etiqueta = getattr(self, "_logo_texto", None)
+        if etiqueta is None:
+            return
+        variantes = ["BIGSHADOW LABS", "B1GSHAD0W LABS",
+                      "BIGSHADOW L4BS", "BIGSHADOW LABS"]
+        if paso < len(variantes):
+            etiqueta.configure(
+                text=variantes[paso],
+                text_color=self._color if paso % 2 else "white")
+            self.after(90, lambda: self._glitch_logo(paso + 1))
+        else:
+            etiqueta.configure(text="BIGSHADOW LABS", text_color="white")
+            self.after(4000, self._glitch_logo)
+
+
+    def _alternar_clave(self):
+        self._mostrando = not self._mostrando
+        self.entry.configure(show="" if self._mostrando else "*")
+        self._ojo.configure(
+            text="Ocultar" if self._mostrando else "Mostrar")
 
     def _alternar_recuperacion(self):
         if self._modo_login == "recuperar":
@@ -225,8 +347,16 @@ class LoginFrame(ctk.CTkFrame):
                     text="Debes cambiar tu contraseña para continuar.",
                     text_color=GRIS)
                 return
-            self.on_success()
+            try:
+                from ui.widgets.efectos.efecto_cifrado import (
+                    animar_codificacion_campo)
+                self.entry.configure(show="")
+                animar_codificacion_campo(
+                    self.entry, password, callback_fin=self.on_success)
+            except Exception:
+                self.on_success()
         else:
             self.label.configure(
                 text="Acceso denegado. Verifica tus credenciales.",
                 text_color="red")
+            self._sacudir()
