@@ -32,8 +32,17 @@ class BigShadowApp(ctk.CTk):
 
     def show_login(self):
         self.clear_screen()
+        try:
+            from core.sistema.config_turnos import obtener_turno_actual
+            from ui.widgets.efectos.marco_pantalla import MarcoPantallaTactica
+            self._marco = MarcoPantallaTactica(self, turno=obtener_turno_actual())
+            self._marco.place(relx=0, rely=0, relwidth=1, relheight=1)
+        except Exception:
+            self._marco = None
         self.current_frame = LoginFrame(self, on_success=self.show_loading)
+        self.current_frame.configure(fg_color="transparent")
         self.current_frame.pack(fill="both", expand=True)
+        self.current_frame.lift()
 
     def show_loading(self):
         self.clear_screen()

@@ -40,8 +40,8 @@ MENSAJES_LOG = [
 
 def obtener_turno_actual():
   hora = datetime.now().hour
-  if 6 <= hora < 14:
+  if 6 <= hora < 12:
     return "MATUTINO"
-  elif 14 <= hora < 21:
+  elif 12 <= hora < 19:
     return "VESPERTINO"
   return "NOCTURNO"
