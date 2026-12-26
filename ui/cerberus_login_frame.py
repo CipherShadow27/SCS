@@ -174,7 +174,6 @@ class LoginFrame(ctk.CTkFrame):
         self._tarjeta.entry_operador.focus_set()
 
     def _reportar_a_terminal(self, agente: str, mensaje: str):
-        """Puente seguro entre CerberusGateFrame y tu TerminalEnVivo."""
         if getattr(self, "_terminal", None) is not None and self.winfo_exists():
             try:
                 self._terminal.insertar_inmediato(agente, mensaje)
@@ -224,7 +223,6 @@ class LoginFrame(ctk.CTkFrame):
         self.entry.configure(show="" if self._mostrando else "*")
         self._ojo.configure(
             text="Ocultar" if self._mostrando else "Mostrar")
-
 
     def _pulso_guardia(self, grande=True):
         if not self.winfo_exists():

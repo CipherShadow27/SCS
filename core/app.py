@@ -15,7 +15,6 @@ import customtkinter as ctk
 ctk.set_appearance_mode('dark')
 
 from ui.cerberus_login_frame import LoginFrame
-from ui.widgets.loading_frame import Cerberus
 from ui.dashboard_frame import DashboardFrame
 from core.ia.cpx_kernel_scs import CypherKernel
 
@@ -115,7 +114,6 @@ class BigShadowApp(ctk.CTk):
 
     def salir_app(self):
         self.destroy()
-
 
 if __name__ == "__main__":
     app = BigShadowApp()
