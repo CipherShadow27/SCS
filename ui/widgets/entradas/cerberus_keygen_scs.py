@@ -19,7 +19,7 @@ from ui.widgets.entradas.cerberus_gate_scs import CerberusGateFrame
 from core.sistema.config_turnos import TURNOS
 from core.sistema.wolf_assets import WolfAssetManager
 from core.ia.cpx_kernel_scs import CypherKernel
-from ui.widgets.entradas.glyphs_scs import forjar_glifo
+from ui.widgets.entradas.scs_glyphs import forjar_glifo
 
 
 def detectar_turno_actual() -> str:

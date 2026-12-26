@@ -133,7 +133,7 @@ class LoginFrame(ctk.CTkFrame):
             import webbrowser
             enlaces = ctk.CTkFrame(self, fg_color="#070709")
             enlaces.place(relx=0.5, rely=0.905, anchor="center")
-            from ui.widgets.entradas.iconos_sociales import BotonIconoSocial
+            from ui.widgets.entradas.scs_glyphs import IconsLogin as BotonIconoSocial
             def abrir(tipo, url):
                 webbrowser.open(url)
                 if getattr(self, "_terminal", None):
@@ -185,7 +185,7 @@ class LoginFrame(ctk.CTkFrame):
         self.entry.pack(padx=32, pady=(2, 6))
         self.entry.bind("<Return>", lambda _e: self.verify())
         try:
-            from ui.widgets.entradas.iconos_inputs import IconoCampo
+            from ui.widgets.entradas.scs_glyphs import IconoCampo
             IconoCampo(self.user_entry, "USER", self._color).place(x=6, rely=0.5, anchor="w")
             IconoCampo(self.entry, "LOCK", self._color).place(x=6, rely=0.5, anchor="w")
         except Exception:
