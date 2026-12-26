@@ -40,7 +40,7 @@ class ChecklistGuiado:
 
 if ctk is not None:
     # CORRECCIONES-PERSONALIDAD-IA-V4 Plan Guiado PrimeNodeX carpeta.
-    from ui.widgets.ia_personalidad import (
+    from ui.widgets.ia.ia_personalidad import (
         PlanGuiadoPNX as PNXGuidedAuditFrame)
 else:
     PNXGuidedAuditFrame=None

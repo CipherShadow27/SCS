@@ -6,7 +6,7 @@ Preguntar en una tarjeta de aviso), dentro de la misma ventana.
 La implementacion vive en ui/widgets/chat_adaptativo.py.
 """
 try:
-    from ui.widgets.chat_adaptativo import ChatOverlay
+    from ui.widgets.chat.chat_adaptativo import ChatOverlay
 except Exception:
     ChatOverlay = None
 

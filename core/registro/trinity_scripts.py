@@ -102,7 +102,7 @@ def run_bundle(bundle,root=None,emit=None,timeout=180,runner=subprocess.run):
         return {"estado":"error","resultados":[],"resumen":pnx_summary("Trinity",[{"estado":"error","nombre":bundle,"codename":"?","hallazgos":[]}])}
     ia,perm,scripts=BUNDLES[bundle]; base=root_of(root); results=[]
     try:
-        from core import registro_eventos as reg
+        from core.registro import registro_eventos as reg
     except Exception: reg=None
     for name,rel,codename in scripts:
         path=base/rel; lines=[]

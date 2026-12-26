@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
-    from core.registro_chequeos import resolver_herramienta
+    from core.registro.registro_chequeos import resolver_herramienta
 except Exception:
     resolver_herramienta = lambda n: None  # noqa: E731
 

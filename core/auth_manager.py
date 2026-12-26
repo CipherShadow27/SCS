@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import importlib
 try:  # repo: core/roles_db.py + core/sesion.py
-    from . import roles_db as db
+    from .kernel import roles_db as db
     from . import sesion
 except (ImportError, AttributeError):
     try:  # roles_src/: módulos planos core_*.py

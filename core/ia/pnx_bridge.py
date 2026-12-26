@@ -21,12 +21,12 @@ from datetime import date, datetime
 from pathlib import Path
 
 try:
-    from core.registro_chequeos import CATALOGO, POR_CLAVE as _REG
-    from core.registro_chequeos import catalogo, comando_para, root_of
+    from core.registro.registro_chequeos import CATALOGO, POR_CLAVE as _REG
+    from core.registro.registro_chequeos import catalogo, comando_para, root_of
 except Exception:  # import directo sin paquete core en path
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from core.registro_chequeos import CATALOGO, POR_CLAVE as _REG
-    from core.registro_chequeos import catalogo, comando_para, root_of
+    from core.registro.registro_chequeos import CATALOGO, POR_CLAVE as _REG
+    from core.registro.registro_chequeos import catalogo, comando_para, root_of
 
 _LOCK = threading.Lock()
 _ULTIMOS = []
@@ -519,7 +519,7 @@ def run_one(clave, root=None, emit=None, timeout=None,
         emit("> %s | %s - %s" % (c[5], c[2], c[3]))
         reg = None
         try:
-            from core import registro_eventos as reg
+            from core.registro import registro_eventos as reg
             reg.script(path.name, "inicio", ia=c[1])
         except Exception:
             reg = None

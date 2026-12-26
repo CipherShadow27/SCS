@@ -11,7 +11,7 @@ Version: 0.1.0-beta "Genesis"
 ============================================================
 """
 import json
-from core.resource_manager import Config
+from core.sistema.resource_manager import Config
 
 class ThemeManager:
     _theme_data = None

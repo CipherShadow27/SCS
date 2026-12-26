@@ -40,7 +40,7 @@ import customtkinter as ctk
 
 # OPT-P0-V1 coordinador unico: un trabajo a la vez.
 try:
-    from core.coordinador_trabajos import (
+    from core.sistema.coordinador_trabajos import (
         tomar as _coord_tomar, liberar as _coord_liberar,
         ocupado_por_otro as _coord_ocupado)
 except Exception:
@@ -357,7 +357,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         self.botones_catalogo=[]; self._ultimo_evento_colectivo=None
         self.boton_plan_pnx=None
         try:
-            from ui.widgets.pnx_guided_audit import PNXGuidedAuditFrame
+            from ui.widgets.ia.pnx_guided_audit import PNXGuidedAuditFrame
             self.panel_guiado=PNXGuidedAuditFrame(
                 self, on_explicar=self.pedir_plan_pnx,
                 on_detalle=self._ver_detalle,
@@ -368,7 +368,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             # PNX-LAYOUT-PERSISTENCIA-V1 zona C alterna plan/Deck.
             self.chat_amplio=None; self._plan_actual=None; self._paso_chat=None
             try:
-                from ui.widgets.pnx_chat_amplio import PNXChatAmplio
+                from ui.widgets.chat.pnx_chat_amplio import PNXChatAmplio
                 self.chat_amplio=PNXChatAmplio(self,on_volver=self._volver_plan)
                 self.chat_amplio.grid(row=4, column=0, columnspan=3, sticky="nsew", padx=(16, 6), pady=(8, 10))
                 pass  # PNX-4-SECCIONES-VISUAL-V1 chat siempre visible
@@ -497,7 +497,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
             # contrato: se borra el resultado anterior del
             # resumen para no consumir evidencia vieja.
             try:
-                from core import pnx_bridge as _bus_prep
+                from core.ia import pnx_bridge as _bus_prep
                 _bus_prep.preparar_resultado_analyze()
             except Exception:
                 pass
@@ -520,7 +520,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                         text=True, bufsize=1, env=env, start_new_session=True)
                     try:
-                        from core import procesos_scs as _proc
+                        from core.sistema import procesos_scs as _proc
                         _proc.registrar(proc, nombre, 'pnx')
                     except Exception:
                         pass
@@ -596,7 +596,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         # la de Salud/boot_doctor/higiene. Sin JSON valido o
         # fresco, el bus clasifica el texto como antes.
         try:
-            from core import pnx_bridge as _bus
+            from core.ia import pnx_bridge as _bus
             estado, ev = _bus.registrar_tostadora(
                 lineas, codigo)
             self._ultimo_evento_colectivo = ev
@@ -630,9 +630,9 @@ class PrimeNodeXFrame(ctk.CTkFrame):
     def _hilo_salud(self, clave):
         # PNX-UNIFICADO-V1: salud via bus; SMART una sola elevacion.
         try:
-            from core import pnx_bridge as _bus
-            from core import pnx_health as _salud
-            from core import registro_eventos as _reg
+            from core.ia import pnx_bridge as _bus
+            from core.ia import pnx_health as _salud
+            from core.registro import registro_eventos as _reg
         except Exception as error:
             self.cola.put(("salud_error", f"NO VALIDADO: {error}"))
             return
@@ -698,7 +698,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                     text=True, bufsize=1, env=env, start_new_session=True)
                 try:
-                    from core import procesos_scs as _proc
+                    from core.sistema import procesos_scs as _proc
                     _proc.registrar(proc, "smartctl", "pnx")
                 except Exception:
                     pass
@@ -1020,7 +1020,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         # Tarjeta/sidebar abren el plan ya armado, sin re-ejecutar.
         # Sin evidencia en sesion, corre Salud una sola vez.
         try:
-            from core import pnx_bridge as _bus
+            from core.ia import pnx_bridge as _bus
             # PLAN-POR-PANTALLA-V3 PNX solo ve lo suyo.
             datos = _bus.plan_datos(ia="pnx")
             # PLAN-CIERRE-V1 sin esto _guardar_expediente no guardaba.
@@ -1055,7 +1055,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         usuario=self._usuario_sesion()
         if not usuario: return None
         try:
-            from core.expediente import Expediente, plan_id
+            from core.registro.expediente import Expediente, plan_id
             plan=plan_id(self._plan_actual) if self._plan_actual else "chat_libre"
             return Expediente(usuario,"pnx",plan,str(paso))
         except Exception:
@@ -1078,7 +1078,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if not usuario:
             return
         try:
-            from core.plan_pnx_pendiente import leer_ultimo_plan
+            from core.ia.plan_pnx_pendiente import leer_ultimo_plan
             ultimo = leer_ultimo_plan(usuario)
             if not ultimo:
                 return
@@ -1136,7 +1136,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
 
     def _automatizar_pnx(self, accion, paso):
         # Solo registrada segura; root FIXER doble confirmacion existente.
-        from core.acciones_pnx import puede_automatizar, texto_confirmacion
+        from core.ia.acciones_pnx import puede_automatizar, texto_confirmacion
         permisos=[]
         try:
             from core import sesion as _s
@@ -1168,7 +1168,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         if self.ejecutando or _coord_ocupado(self):
             return
         try:
-            from core.pnx_bridge import POR_CLAVE
+            from core.ia.pnx_bridge import POR_CLAVE
             _perm=POR_CLAVE[clave][6]
         except Exception:
             return
@@ -1187,7 +1187,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
 
     def _hilo_catalogo(self, clave):
         try:
-            from core import pnx_bridge as _bus
+            from core.ia import pnx_bridge as _bus
             ev=_bus.run_one(clave,emit=lambda linea: self.cola.put(("log",linea)))
             self._ultimo_evento_colectivo=ev
             if ev["estado"] in ("atencion","error","no_validado"):
@@ -1254,7 +1254,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
                             ia="pnx")
                     if tipo in ("salud_fin", "salud_atencion", "plan_pnx"):
                         try:
-                            from core import pnx_bridge as _bus3
+                            from core.ia import pnx_bridge as _bus3
                             self._ocultar_detalle()
                             if getattr(self, "panel_guiado", None) is not None:
                                 datos = _bus3.plan_datos(ia="pnx")
@@ -1320,7 +1320,7 @@ class PrimeNodeXFrame(ctk.CTkFrame):
         try:
             if getattr(self, "asistente", None) is None:
                 # No venía del dashboard: crear uno propio en main_area.
-                from ui.widgets.notificacion_ia import AsistenteTrinity
+                from ui.widgets.ia.notificacion_ia import AsistenteTrinity
                 self.asistente = AsistenteTrinity(self.master)
             if self.asistente is not None:
                 self.asistente.avisar("script_error", texto)

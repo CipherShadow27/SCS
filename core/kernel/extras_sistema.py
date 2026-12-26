@@ -254,7 +254,7 @@ def datos_sistema(raiz, base_trafico=None):
 def leer_logs(raiz, max_lineas=60):
     """Registro vigente por modificación, nunca por nombre alfabético."""
     try:
-        from core import kernel_salud
+        from core.kernel import kernel_salud
         return kernel_salud.leer_logger(
             raiz, "debug", False, max_lineas)[0]
     except Exception:

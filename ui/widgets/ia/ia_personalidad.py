@@ -313,7 +313,7 @@ if ctk is not None:
                     wraplength=max(240, self._ancho - 20), justify="left"
                     ).pack(anchor="w", padx=10, pady=(6, 0))
             try:
-                from core.acciones_pnx import accion_para_paso
+                from core.ia.acciones_pnx import accion_para_paso
             except Exception:
                 accion_para_paso = lambda p: None
             for i, paso in enumerate(self.estado_plan.pasos):
@@ -384,7 +384,7 @@ if ctk is not None:
             if not paso or self._solo_texto:
                 return None, None
             try:
-                from core.acciones_pnx import accion_para_paso
+                from core.ia.acciones_pnx import accion_para_paso
                 return accion_para_paso(paso), paso
             except Exception:
                 return None, paso
@@ -472,7 +472,7 @@ if ctk is not None:
     # CHAT-ADAPTATIVO-V1 Deck adaptativo: identidad de la IA activa,
     # turno horario solo ambiente, burbujas chamfer con animacion
     # ligera y cola de respuestas en orden.
-    from ui.widgets.chat_adaptativo import DeckAdaptativo as _DeckAdaptativo
+    from ui.widgets.chat.chat_adaptativo import DeckAdaptativo as _DeckAdaptativo
 
     class DeckPersonalidad(_DeckAdaptativo):
         """Deck de PNX/XNX/CPX en su zona de siempre."""

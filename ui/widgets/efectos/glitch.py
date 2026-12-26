@@ -6,7 +6,7 @@
 #
 # Uso rápido (en login_frame.py, dashboard_frame.py o pnx/xnx/cpx.py):
 #
-#   from ui.widgets.glitch import GlitchLabel
+#   from ui.widgets.efectos.glitch import GlitchLabel
 #
 #   self.titulo_glitch = GlitchLabel(
 #       padre, texto="TrinityOX", color="#00ff88",

@@ -12,12 +12,12 @@ import sys
 from pathlib import Path
 
 try:
-    from core.registro_chequeos import (POR_CLAVE, SALUD, comando_para,
+    from core.registro.registro_chequeos import (POR_CLAVE, SALUD, comando_para,
                                         estado_herramienta,
                                         resolver_herramienta, root_of)
 except Exception:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from core.registro_chequeos import (POR_CLAVE, SALUD, comando_para,
+    from core.registro.registro_chequeos import (POR_CLAVE, SALUD, comando_para,
                                         estado_herramienta,
                                         resolver_herramienta, root_of)
 

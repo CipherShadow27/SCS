@@ -21,7 +21,7 @@ Regla para todo SCS, de aquí en adelante:
   alguien lo lance suelto sin confirmar, no hace nada.
 
 Uso desde cualquier pantalla:
-    from core.ejecutar_root import comando_pkexec, pkexec_disponible
+    from core.sistema.ejecutar_root import comando_pkexec, pkexec_disponible
     comando = comando_pkexec(ruta_script, "lockdown", "--confirmar")
     # comando = ["pkexec", "bash", "/ruta/script.sh", "lockdown", "--confirmar"]
 

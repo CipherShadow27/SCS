@@ -19,7 +19,7 @@ import customtkinter as ctk
 
 # OPT-P0-V1 coordinador unico: un trabajo a la vez.
 try:
-    from core.coordinador_trabajos import (
+    from core.sistema.coordinador_trabajos import (
         tomar as _coord_tomar, liberar as _coord_liberar,
         ocupado_por_otro as _coord_ocupado)
 except Exception:
@@ -31,7 +31,7 @@ except Exception:
         return False
 
 try:
-    from core.sonido_ia import sonar as _sonar_evento
+    from core.ia.sonido_ia import sonar as _sonar_evento
 except Exception:
     _sonar_evento = None
 try:
@@ -39,7 +39,7 @@ try:
 except Exception:
     _sesion = None
 try:
-    from core import extras_sistema as _sis
+    from core.kernel import extras_sistema as _sis
 except Exception:
     _sis = None
 try:
@@ -47,15 +47,15 @@ try:
 except Exception:
     _kcfg = None
 try:
-    from core import kernel_salud as _salud
+    from core.kernel import kernel_salud as _salud
 except Exception:
     _salud = None
 try:
-    from core import registro_eventos as _reg
+    from core.registro import registro_eventos as _reg
 except Exception:
     _reg = None
 try:
-    from core import procesos_scs as _procesos
+    from core.sistema import procesos_scs as _procesos
 except Exception:
     _procesos = None
 

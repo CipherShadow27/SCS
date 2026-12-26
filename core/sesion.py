@@ -15,13 +15,13 @@
 import threading
 
 try:  # repo: core/roles_db.py junto a este archivo
-    from . import roles_db as _db
+    from .kernel import roles_db as _db
 except Exception:
     try:  # roles_src/: módulos planos core_*.py
         import core_roles_db as _db
     except Exception:
         try:
-            from core import roles_db as _db
+            from core.kernel import roles_db as _db
         except Exception:  # sin catálogo: sesión cerrada, sin permisos
             _db = None
 

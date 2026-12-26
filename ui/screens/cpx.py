@@ -37,9 +37,9 @@ except Exception as _err_registro:  # sin core/ en el path, o archivo ausente
     _FALLA_REGISTRO = _err_registro
 
 try:
-    from core.ejecutar_root import comando_pkexec as _comando_pkexec
-    from core.ejecutar_root import mensaje_codigo_pkexec as _mensaje_pkexec
-    from core.ejecutar_root import pkexec_disponible as _pkexec_disponible
+    from core.sistema.ejecutar_root import comando_pkexec as _comando_pkexec
+    from core.sistema.ejecutar_root import mensaje_codigo_pkexec as _mensaje_pkexec
+    from core.sistema.ejecutar_root import pkexec_disponible as _pkexec_disponible
 except Exception:
     # Sin core/ejecutar_root.py, mismo comportamiento mínimo.
     import shutil as _shutil
@@ -58,7 +58,7 @@ import customtkinter as ctk
 
 # OPT-P0-V1 coordinador unico: un trabajo a la vez.
 try:
-    from core.coordinador_trabajos import (
+    from core.sistema.coordinador_trabajos import (
         tomar as _coord_tomar, liberar as _coord_liberar,
         ocupado_por_otro as _coord_ocupado)
 except Exception:
@@ -333,7 +333,7 @@ class CypherXFrame(ctk.CTkFrame):
 
         # XNX-CPX-4-SECCIONES-V1 plan zona 2, chat Deck zona 3, catalogo sin duplicados.
         self.botones_catalogo=[]; self._ultimo_evento_colectivo=None
-        from ui.widgets.ia_4_secciones import IAPlanPanel, IADeckChat
+        from ui.widgets.ia.ia_4_secciones import IAPlanPanel, IADeckChat
         self.panel_plan=IAPlanPanel(self,nombre="CypherX",color="#ff6b60",
             on_plan=self.pedir_plan_pnx,
             on_explicar=lambda paso=None: self._explicar_plan_pnx(paso),
@@ -352,7 +352,7 @@ class CypherXFrame(ctk.CTkFrame):
             font=ctk.CTkFont(size=11),text_color="gray",wraplength=260,
             justify="left").pack(anchor="w",pady=(0,6))
         try:
-            from core.pnx_bridge import catalogo as _catalogo_colectivo
+            from core.ia.pnx_bridge import catalogo as _catalogo_colectivo
             _entradas=_catalogo_colectivo("cpx")
         except Exception:
             _entradas=[]
@@ -501,7 +501,7 @@ class CypherXFrame(ctk.CTkFrame):
                 if callable(f) and f():
                     usuario = str(f()); break
             if usuario:
-                from core.expediente import Expediente
+                from core.registro.expediente import Expediente
                 exp = Expediente(usuario, "cpx", "chat_libre", "general")
         except Exception:
             exp = None
@@ -549,7 +549,7 @@ class CypherXFrame(ctk.CTkFrame):
         if not self.winfo_exists():
             return
         try:
-            from ui.widgets.ia_4_secciones import recursos
+            from ui.widgets.ia.ia_4_secciones import recursos
             cpu_h, ram_h, cpu_s, ram_s = recursos()
             ejecutando = bool(getattr(self, "ejecutando", False)) or ram_h > 0
             cpu = cpu_h if ejecutando else cpu_s
@@ -671,7 +671,7 @@ class CypherXFrame(ctk.CTkFrame):
                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                         text=True, bufsize=1, env=env, start_new_session=True)
                     try:
-                        from core import procesos_scs as _proc
+                        from core.sistema import procesos_scs as _proc
                         _proc.registrar(proc, nombre, 'cpx')
                     except Exception:
                         pass
@@ -714,7 +714,7 @@ class CypherXFrame(ctk.CTkFrame):
 
     def _hilo_auditoria_trinity(self, bundle):
         try:
-            from core import trinity_scripts as _trinity
+            from core.registro import trinity_scripts as _trinity
             resultado = _trinity.run_bundle(bundle, emit=lambda linea: self.cola.put(("log", linea)))
             estado = resultado.get("estado")
             if estado == "error":
@@ -734,7 +734,7 @@ class CypherXFrame(ctk.CTkFrame):
         if self.ejecutando or _coord_ocupado(self):
             return
         try:
-            from core.pnx_bridge import POR_CLAVE
+            from core.ia.pnx_bridge import POR_CLAVE
             _perm=POR_CLAVE[clave][6]
         except Exception:
             return
@@ -753,7 +753,7 @@ class CypherXFrame(ctk.CTkFrame):
 
     def _hilo_catalogo(self, clave):
         try:
-            from core import pnx_bridge as _bus
+            from core.ia import pnx_bridge as _bus
             ev=_bus.run_one(clave,emit=lambda linea: self.cola.put(("log",linea)))
             self._ultimo_evento_colectivo=ev
             if ev["estado"] in ("atencion","error","no_validado"):
@@ -772,7 +772,7 @@ class CypherXFrame(ctk.CTkFrame):
         # El Deck fijo sigue siendo solo de CypherX.
         datos = None
         try:
-            from core import pnx_bridge as _bus
+            from core.ia import pnx_bridge as _bus
             datos = _bus.plan_datos(ia="cpx")
         except Exception:
             datos = None
@@ -855,7 +855,7 @@ class CypherXFrame(ctk.CTkFrame):
         try:
             if getattr(self, "asistente", None) is None:
                 # No venía del dashboard: crear uno propio en main_area.
-                from ui.widgets.notificacion_ia import AsistenteTrinity
+                from ui.widgets.ia.notificacion_ia import AsistenteTrinity
                 self.asistente = AsistenteTrinity(self.master)
             if self.asistente is not None:
                 self.asistente.avisar("script_error", texto)

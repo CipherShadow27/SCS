@@ -14,7 +14,7 @@
 #   self.asistente.avisar("cpu_alto", "CPU en 87% desde hace 10 s.")
 
 try:
-    from ui.widgets.notificacion_ia import AsistenteTrinity, EVENTO_IA, IAS, MENSAJES
+    from ui.widgets.ia.notificacion_ia import AsistenteTrinity, EVENTO_IA, IAS, MENSAJES
 except Exception:
     AsistenteTrinity = None
     EVENTO_IA = {}

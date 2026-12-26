@@ -21,7 +21,7 @@ def redactar(texto):
     t0=re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b","[ip]",str(texto or ""))
     t0=re.sub(r"\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b","[ip]",t0)
     try:
-        from core.pnx_bridge import redact
+        from core.ia.pnx_bridge import redact
         return redact(t0)
     except Exception:
         t=t0

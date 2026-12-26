@@ -19,7 +19,7 @@ COLOR="#4dff88"
 
 if ctk is not None:
     # CORRECCIONES-PERSONALIDAD-IA-V4 PrimeNodeX-Deck con personalidad.
-    from ui.widgets.ia_personalidad import (
+    from ui.widgets.ia.ia_personalidad import (
         DeckPersonalidad as _DeckPNX)
     class PNXChatAmplio(_DeckPNX):
         def __init__(self, master, on_volver=None, usuario=None, **kw):

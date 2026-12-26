@@ -53,11 +53,11 @@ import tkinter as tk
 import urllib.request
 from datetime import datetime
 from pathlib import Path
-from core.resource_manager import Data
+from core.sistema.resource_manager import Data
 
 import customtkinter as ctk
 try:
-    from core.sonido_ia import sonar as _sonar_evento
+    from core.ia.sonido_ia import sonar as _sonar_evento
 except Exception:
     _sonar_evento = None
 
@@ -80,14 +80,14 @@ def _permiso(clave):
         return False
 
 try:
-    from core.red_en_vivo import RedEnVivo, estado_tor_vpn, formato
+    from core.red.red_en_vivo import RedEnVivo, estado_tor_vpn, formato
     try:
-        from core.red_en_vivo import interfaz_fisica
+        from core.red.red_en_vivo import interfaz_fisica
     except Exception:
         def interfaz_fisica():
             return "wlan0"
     try:
-        from core.red_en_vivo import registrar, HIST_RX, HIST_TX
+        from core.red.red_en_vivo import registrar, HIST_RX, HIST_TX
     except Exception:
         HIST_RX=[0.0]*114; HIST_TX=[0.0]*114
         def registrar(vrx,vtx):
@@ -233,25 +233,25 @@ except Exception:
     ExtrasFrame = None
 
 try:
-    from core.theme_manager import ThemeManager
+    from core.sistema.theme_manager import ThemeManager
 except Exception:
     ThemeManager = None
 
 # Glitch: solo el título TrinityOX en Génesis, cada 7 s, 180 ms.
 try:
-    from ui.widgets.glitch import GlitchLabel
+    from ui.widgets.efectos.glitch import GlitchLabel
 except Exception:
     GlitchLabel = None
 
 # Asistente Trinity, Fase 1: notificaciones no invasivas.
 # Si el módulo no está, la app sigue sin asistente, no se cae.
 try:
-    from ui.widgets.notificacion_ia import AsistenteTrinity
+    from ui.widgets.ia.notificacion_ia import AsistenteTrinity
 except Exception:
     AsistenteTrinity = None
 
 try:
-    from ui.widgets.chat_overlay import ChatOverlay
+    from ui.widgets.chat.chat_overlay import ChatOverlay
 except Exception:
     ChatOverlay = None
 
@@ -263,18 +263,18 @@ except Exception:
 
 # Sensor .onion -> tarjeta CPX (solo aviso): XentinelX detecta, CypherX firma la tarjeta.
 try:
-    from core.sensor_onion_tarjeta import VigilanteOnion
+    from core.red.sensor_onion_tarjeta import VigilanteOnion
 except Exception:
     VigilanteOnion = None
 
 # Tip random
 try:
-    from core.phrases_manager import PhraseManager
+    from core.ia.phrases_manager import PhraseManager
 except Exception:
     PhraseManager = None
 
 try:
-    from core.tip_manager import get_random_tip
+    from core.sistema.tip_manager import get_random_tip
 except Exception:
     def get_random_tip():
         return "El acceso root es un privilegio de emergencia, no una rutina de trabajo."
@@ -1349,7 +1349,7 @@ class DashboardFrame(ctk.CTkFrame):
         except Exception:
             pass
         try:
-            from core.plan_pnx_pendiente import (
+            from core.ia.plan_pnx_pendiente import (
                 mensaje_tarjeta, plan_pendiente, usuario_sesion)
             usuario = usuario_sesion()
         except Exception:
@@ -1728,8 +1728,8 @@ class DashboardFrame(ctk.CTkFrame):
         self._salud_manada_resultado = None
         def _hilo():
             try:
-                from core import pnx_health as _salud
-                from core import registro_eventos as _reg
+                from core.ia import pnx_health as _salud
+                from core.registro import registro_eventos as _reg
                 _reg.script("scs_pnx_plan_builder.py", "inicio", ia="pnx")
                 data = _salud.run_plan()
                 _reg.script("scs_pnx_plan_builder.py",
@@ -1749,11 +1749,11 @@ class DashboardFrame(ctk.CTkFrame):
             self.after(700, self._poll_salud_manada)
             return
         try:
-            from core import pnx_health as _salud
+            from core.ia import pnx_health as _salud
             mensaje = _salud.card_message(data)
             # IA-COLECTIVA-V2 briefing PNX 3 lineas, sin tarjeta si limpio.
             try:
-                from core import pnx_bridge as _bus
+                from core.ia import pnx_bridge as _bus
                 # PLAN-POR-PANTALLA-V3 briefing de salud PNX:
                 # solo su zona en esta fase.
                 self._briefing_pnx="\n".join(
@@ -1889,13 +1889,13 @@ class DashboardFrame(ctk.CTkFrame):
             # TRINITY-SCRIPTS-V1: dos lecturas confirman; inicial silencioso.
             try:
                 if getattr(self,"_detector_red",None) is None:
-                    from core.red_transiciones import DetectorRed
+                    from core.red.red_transiciones import DetectorRed
                     self._detector_red=DetectorRed(confirmaciones=2,cooldown=300)
                 _guardia={"PrimeNodeX":"pnx","XentinelX":"xnx","CypherX":"cpx"}.get(getattr(self,"_ia_turno","PrimeNodeX"),"pnx")
                 for _ev in self._detector_red.alimentar(clave,guardia=_guardia):
                     _sonido_evento(_ev["sonido"])  # sonido_ia respeta toggle
                     try:
-                        from core import registro_eventos as _reg_red
+                        from core.registro import registro_eventos as _reg_red
                         _reg_red.seguridad(_ev["evento"],"ok",f"{_ev['desde']}->{_ev['hacia']} via {_ev['ia']}")
                     except Exception: pass
                     if getattr(self,"asistente",None) is not None:
@@ -2333,7 +2333,7 @@ class DashboardFrame(ctk.CTkFrame):
     def _procesos_activos_salida(self):
         nombres = []
         try:
-            from core import procesos_scs as _procesos
+            from core.sistema import procesos_scs as _procesos
             nombres += [d["nombre"] for d in _procesos.activos()]
         except Exception:
             _procesos = None
@@ -2411,7 +2411,7 @@ class DashboardFrame(ctk.CTkFrame):
         fondo = getattr(self, "_confirmacion_salida", None)
         self._confirmacion_salida = None
         try:
-            from core import registro_eventos as _reg
+            from core.registro import registro_eventos as _reg
             _reg.sistema("salida_cancelada", resultado="cancelado",
                          detalle="confirmación de salida cancelada")
         except Exception:
@@ -2438,7 +2438,7 @@ class DashboardFrame(ctk.CTkFrame):
         def hilo():
             reporte = {}
             try:
-                from core import procesos_scs as _procesos
+                from core.sistema import procesos_scs as _procesos
                 reporte = _procesos.limpiar(timeout=3.0)
             except Exception:
                 reporte = {"error": "limpieza no validada"}
@@ -2455,7 +2455,7 @@ class DashboardFrame(ctk.CTkFrame):
             else f"{clave}={valor}"
             for clave, valor in (reporte or {}).items()) or "sin procesos"
         try:
-            from core import registro_eventos as _reg
+            from core.registro import registro_eventos as _reg
             _reg.sistema("cierre_scs", detalle=detalle)
         except Exception:
             pass

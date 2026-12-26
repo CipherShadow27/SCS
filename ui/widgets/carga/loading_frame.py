@@ -46,8 +46,8 @@ from pathlib import Path
 
 import customtkinter as ctk
 
-from core.theme_manager import ThemeManager
-from core.phrases_manager import PhraseManager
+from core.sistema.theme_manager import ThemeManager
+from core.ia.phrases_manager import PhraseManager
 
 try:
     from PIL import Image

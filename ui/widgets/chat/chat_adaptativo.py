@@ -1436,7 +1436,7 @@ if ctk is not None:
                             "cerebro; tu mensaje quedó guardado."), None
             if mensaje.startswith("/"):
                 try:
-                    from core import pnx_bridge as _bus
+                    from core.ia import pnx_bridge as _bus
                     from core import sesion as _ses
                     r = _bus.responder_comando(
                         ia, mensaje,
@@ -1510,7 +1510,7 @@ if ctk is not None:
             if not usuario:
                 return None
             try:
-                from core.expediente import Expediente
+                from core.registro.expediente import Expediente
                 return Expediente(usuario, ia, "chat_libre", "general")
             except Exception:
                 return None

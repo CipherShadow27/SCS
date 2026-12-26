@@ -140,7 +140,7 @@ class VigilanteOnion:
 
     def registrar_log(self, decision):
         try:
-            from core import registro_eventos as _reg
+            from core.registro import registro_eventos as _reg
             _nivel = decision.get('nivel', 'INFO')
             _reg.seguridad(
                 'sensor_onion',

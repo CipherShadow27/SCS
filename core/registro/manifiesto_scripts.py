@@ -14,7 +14,7 @@ from pathlib import Path
 def _desde_chequeos():
     salida = []
     try:
-        from core.registro_chequeos import CHEQUEOS
+        from core.registro.registro_chequeos import CHEQUEOS
     except Exception:
         return salida
     for c in CHEQUEOS:
@@ -46,7 +46,7 @@ def _desde_fase1():
 def _desde_trinity():
     salida = []
     try:
-        from core.trinity_scripts import BUNDLES, LAB
+        from core.registro.trinity_scripts import BUNDLES, LAB
     except Exception:
         return salida
     for bundle, (ia_nombre, permiso, scripts) in BUNDLES.items():

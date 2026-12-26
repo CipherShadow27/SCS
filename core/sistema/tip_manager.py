@@ -12,7 +12,7 @@ Version: 0.1.0-beta "Genesis"
 """
 import json
 import random
-from core.resource_manager import Data
+from core.sistema.resource_manager import Data
 
 
 class TipManager:
