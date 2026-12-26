@@ -27,17 +27,17 @@ import re
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-
+import importlib
 try:  # repo: core/roles_db.py + core/sesion.py
     from . import roles_db as db
     from . import sesion
-except Exception:
+except (ImportError, AttributeError):
     try:  # roles_src/: módulos planos core_*.py
-        import core_roles_db as db
-        import core_sesion as sesion
-    except Exception:
-        from core import roles_db as db
-        from core import sesion
+        db = importlib.import_module("core_roles_db")
+        sesion = importlib.import_module("core_sesion")
+    except ImportError:
+        db = importlib.import_module("core.roles_db")
+        sesion = importlib.import_module("core.sesion")
 
 # Re-exportados para que la UI capture un solo módulo.
 ErrorRoles = db.ErrorRoles

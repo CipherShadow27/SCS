@@ -72,6 +72,7 @@ db/*.sqlite
 db/*.sqlite3
 db/*.db-journal
 db/*.py
+data/*.lock
 # Registro de eventos vivo y cachés propias
 logs/
 *.log
@@ -115,3 +116,4 @@ Notes_CypherX.bin
 # --- Parcheadores de sesión: si se olvida borrarlos, no suben ---
 aplicar_*.py
 *_scs.zip
+tests/cerberus/

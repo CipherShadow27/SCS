@@ -6,10 +6,16 @@
  Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
  @Author:     CypherWolf
+<<<<<<< HEAD
  @Module:     efecto_cifrado.py
  @Description: Animación de cifrado sobre la contraseña al
                ingresar; el usuario público queda legible.
 ============================================================
+=======
+ @Module:     .py
+ @Description: 
+ ============================================================
+>>>>>>> d816ae4eda88d23da24a38549963ff04bdc7496a
 """
 
 import random

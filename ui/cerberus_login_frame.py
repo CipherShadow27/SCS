@@ -1,42 +1,35 @@
-"""
-============================================================
- BIGSHADOW LABS | Shadow Core Security
-------------------------------------------------------------
- Module:  CypherX Engine
- Version: 0.1.0-beta "Genesis"
-------------------------------------------------------------
- @Author:     CypherWolf
- @Module:     cerberus_login_frame.py
- @Description:  Pantalla dedicada a bienvenida y validación 
-                de credenciales mediante cerberus_keygen_scs
-============================================================
+"""Login SCS: marco táctico de Adamska + cuadro sencillo.
+
+La autenticación sigue en core.auth_manager (BD de roles).
+Este frame solo presenta: marco de fondo, credencial, clave,
+ingresar, recuperar FIXER. Sin lógica de negocio propia.
 """
 from __future__ import annotations
 
-import importlib
-import sys
-from pathlib import Path
-
 import customtkinter as ctk
-from ui.widgets.entradas.cerberus_gate_scs import CerberusGateFrame
 
-# Garantiza que el paquete "core" sea localizable aunque la aplicación
-# se haya iniciado desde fuera del directorio SCS.
-_SCS_ROOT = Path(__file__).resolve().parent.parent
-if str(_SCS_ROOT) not in sys.path:
-    sys.path.insert(0, str(_SCS_ROOT))
+try:
+    from core import auth_manager as _auth_roles
+except Exception:
+    _auth_roles = None
 
 GRIS = "#9CA3AF"
+VERDE = "#10B981"
+
 
 class LoginFrame(ctk.CTkFrame):
     def __init__(self, master, on_success):
         super().__init__(master, fg_color="#070709")
         self.on_success = on_success
+        self._modo_login = "login"
+        self._password_actual = ""
 
-        # 1. Marco táctico de fondo, color del turno
+        # Marco táctico de fondo, color del turno.
         try:
-            from core.sistema.config_turnos import TURNOS, obtener_turno_actual
-            from ui.widgets.efectos.marco_pantalla import MarcoPantallaTactica
+            from core.sistema.config_turnos import (
+                TURNOS, obtener_turno_actual)
+            from ui.widgets.efectos.marco_pantalla import (
+                MarcoPantallaTactica)
             self._turno = obtener_turno_actual()
             self._color = TURNOS[self._turno]["color"]
             self._marco = MarcoPantallaTactica(self, turno=self._turno)
@@ -46,7 +39,7 @@ class LoginFrame(ctk.CTkFrame):
             self._color = "#EF4444"
             self._marco = None
 
-        # 2. Lateral izquierdo: logo + terminal Trinity en vivo
+        # Lateral izquierdo: logo + terminal Trinity en vivo.
         try:
             from ui.widgets.chat.terminal_tnx import TerminalEnVivo
             lateral = ctk.CTkFrame(self, fg_color="#070709")
@@ -87,7 +80,7 @@ class LoginFrame(ctk.CTkFrame):
         except Exception:
             self._terminal = None
 
-        # 3. Lateral derecho: las tres IA, identidad por color
+        # Lateral derecho: las tres IA, identidad por color.
         try:
             derecho = ctk.CTkFrame(self, fg_color="#070709")
             derecho.place(relx=0.96, rely=0.5, anchor="e")
@@ -119,6 +112,9 @@ class LoginFrame(ctk.CTkFrame):
                         border_width=3 if nombre == guardia else 1,
                         border_color=color)
                     etiqueta_ia.pack()
+                    if nombre == guardia:
+                        self._guardia_etiqueta = etiqueta_ia
+                        self._guardia_ruta = ruta
                 except Exception:
                     ctk.CTkLabel(derecho, text="●",
                                  font=ctk.CTkFont(size=28),
@@ -132,19 +128,24 @@ class LoginFrame(ctk.CTkFrame):
         except Exception:
             pass
 
-        # 4. Links sociales minimalistas, color del turno
+        # Links sociales minimalistas, color del turno.
         try:
             import webbrowser
             enlaces = ctk.CTkFrame(self, fg_color="#070709")
-            enlaces.place(relx=0.5, rely=0.925, anchor="center")
+            enlaces.place(relx=0.5, rely=0.905, anchor="center")
             from ui.widgets.entradas.iconos_sociales import BotonIconoSocial
             def abrir(tipo, url):
                 webbrowser.open(url)
-                self._reportar_a_terminal("CypherX", f"Enlace externo abierto: {tipo}")
+                if getattr(self, "_terminal", None):
+                    try:
+                        self._terminal.insertar_inmediato(
+                            "CypherX", f"Enlace externo abierto: {tipo}")
+                    except Exception:
+                        pass
             for tipo, url in (
-                ("GITHUB", "https://github.com"),
-                ("WEB", "https://pages.dev"),
-                ("PATREON", "https://patreon.com"),
+                ("GITHUB", "https://github.com/CipherShadow27/SCS"),
+                ("WEB", "https://bigshadowlabs.pages.dev/"),
+                ("PATREON", "https://www.patreon.com/"),
             ):
                 BotonIconoSocial(
                     enlaces, tipo, url, abrir,
@@ -152,40 +153,92 @@ class LoginFrame(ctk.CTkFrame):
         except Exception:
             pass
 
-        # 5. PANEL CENTRAL: Nuevo CerberusGateFrame (PBKDF2 + 2FA + Fixer + Focus Neón)
-        contenedor_centro = ctk.CTkFrame(self, fg_color="#070709", width=390)
-        contenedor_centro.place(relx=0.5, rely=0.48, anchor="center")
+        # Cuadro sencillo al centro.
+        tarjeta = ctk.CTkFrame(
+            self, fg_color="#0B0B0E", border_width=1,
+            border_color=self._color, corner_radius=12, width=380)
+        self._tarjeta = tarjeta
+        tarjeta.place(relx=0.5, rely=0.5, anchor="center")
+        tarjeta.pack_propagate(False)
+        tarjeta.configure(height=430)
 
-        self._tarjeta = CerberusGateFrame(
-            master=contenedor_centro,
-            al_autenticar=self._al_validar_con_exito,
-            callback_log_ui=self._reportar_a_terminal,
-            width=380
-        )
-        self._tarjeta.pack(fill="x")
+        ctk.CTkLabel(tarjeta, text="BSL  //  KERNEL_V2.0",
+                     font=ctk.CTkFont(size=11), text_color=GRIS).pack(pady=(24, 4))
+        ctk.CTkLabel(tarjeta, text="Perímetro sellado.",
+                     font=ctk.CTkFont(size=24, weight="bold"),
+                     text_color="white").pack()
+        ctk.CTkLabel(
+            tarjeta,
+            text=f"TURNO {self._turno}  ·  EN GUARDIA",
+            font=ctk.CTkFont(size=11), text_color=self._color).pack(pady=(4, 16))
 
-        # Sincronizar color y subtítulo del turno actual con CerberusGateFrame
-        guardia_turno = {"MATUTINO": "PRIMENODEX", "VESPERTINO": "XENTINELX", "NOCTURNO": "CYPHERX"}.get(self._turno, "CYPHERX")
-        self._tarjeta.configure(border_color=self._color)
-        self._tarjeta.lbl_subtitulo.configure(
-            text=f"TURNO {self._turno} · {guardia_turno} EN GUARDIA",
-            text_color=self._color
-        )
-        self._tarjeta.entry_operador.focus_set()
+        ctk.CTkLabel(tarjeta, text="CREDENCIAL · USUARIO",
+                     font=ctk.CTkFont(size=10),
+                     text_color=self._color).pack(anchor="w", padx=32)
+        self.user_entry = ctk.CTkEntry(tarjeta, width=316, height=42, fg_color='#0B0B0E', border_color=self._color, text_color='#22D3EE', justify='center', font=ctk.CTkFont(size=16))
+        self.user_entry.pack(padx=32, pady=(2, 12))
 
-    def _reportar_a_terminal(self, agente: str, mensaje: str):
-        if getattr(self, "_terminal", None) is not None and self.winfo_exists():
-            try:
-                self._terminal.insertar_inmediato(agente, mensaje)
-            except Exception:
-                pass
-
-    def _al_validar_con_exito(self, operador: str = "root"):
-        """Dispara on_success hacia core/app.py (compatible con o sin parámetro operador)."""
+        ctk.CTkLabel(tarjeta, text="CLAVE · CONTRASEÑA",
+                     font=ctk.CTkFont(size=10),
+                     text_color=self._color).pack(anchor="w", padx=32)
+        self.entry = ctk.CTkEntry(tarjeta, width=316, height=42, show='*', fg_color='#0B0B0E', border_color=self._color, text_color='#22D3EE', justify='center', font=ctk.CTkFont(size=16))
+        self.entry.pack(padx=32, pady=(2, 6))
+        self.entry.bind("<Return>", lambda _e: self.verify())
         try:
-            self.on_success(operador)
-        except TypeError:
-            self.on_success()
+            from ui.widgets.entradas.iconos_inputs import IconoCampo
+            IconoCampo(self.user_entry, "USER", self._color).place(x=6, rely=0.5, anchor="w")
+            IconoCampo(self.entry, "LOCK", self._color).place(x=6, rely=0.5, anchor="w")
+        except Exception:
+            pass
+        self._mostrando = False
+        self._ojo = ctk.CTkButton(
+            tarjeta, text="Mostrar", width=64, height=24,
+            fg_color="transparent", text_color=GRIS,
+            hover_color="#1A1A22", command=self._alternar_clave)
+        self._ojo.pack(anchor="e", padx=32)
+
+        self.entry_codigo = ctk.CTkEntry(
+            tarjeta, width=316, height=34,
+            placeholder_text="Código de recuperación")
+        self.entry_nueva = ctk.CTkEntry(
+            tarjeta, width=316, height=34, show="*",
+            placeholder_text="Contraseña nueva")
+
+        self.label = ctk.CTkLabel(
+            tarjeta, text="Validar Credenciales",
+            font=ctk.CTkFont(size=11), text_color=GRIS, wraplength=316)
+        self.label.pack(pady=(6, 8), fill='x')
+
+        self.btn = ctk.CTkButton(
+            tarjeta, text="[ VERIFICAR ] · INGRESAR", width=316, height=42,
+            fg_color=self._color, hover_color=self._color,
+            text_color="black", font=ctk.CTkFont(size=14, weight="bold"),
+            command=self.verify)
+        self.btn.pack(padx=32)
+
+        self.btn_recuperar = ctk.CTkButton(
+            tarjeta, text="Recuperar acceso FIXER", width=316, height=34,
+            fg_color="transparent", border_width=1, border_color="#444444",
+            text_color=GRIS, command=self._alternar_recuperacion)
+        self.btn_recuperar.pack(padx=32, pady=(10, 4))
+
+        ctk.CTkLabel(tarjeta, text="ACCESO RESTRINGIDO · REGISTRO ACTIVO",
+                     font=ctk.CTkFont(size=9), text_color=self._color).pack(pady=(6, 18))
+
+        # Primer arranque: crear FIXER si la BD lo pide.
+        try:
+            estado = _auth_roles.inicializar() if _auth_roles else {}
+            if estado.get("necesita_crear_fixer"):
+                self._modo_login = "crear_fixer"
+                self.btn.configure(text="[ CREAR FIXER ]")
+                self.label.configure(
+                    text="Primer arranque: crea el operador FIXER.",
+                    text_color=GRIS)
+        except Exception:
+            pass
+
+        self.user_entry.focus_set()
+
 
     def _siguiente_frase(self):
         if getattr(self, "_terminal", None) is None or not self._frases:
@@ -201,6 +254,20 @@ class LoginFrame(ctk.CTkFrame):
                 pass
         self.after(4500, self._siguiente_frase)
 
+
+    def _sacudir(self, paso=0):
+        if not self.winfo_exists():
+            return
+        desplazamientos = [0, -12, 12, -8, 8, -4, 4, 0]
+        if paso >= len(desplazamientos):
+            self._tarjeta.place(relx=0.5, rely=0.5, anchor="center")
+            return
+        self._tarjeta.place(
+            relx=0.5, rely=0.5, anchor="center",
+            x=desplazamientos[paso])
+        self.after(45, lambda: self._sacudir(paso + 1))
+
+
     def _glitch_logo(self, paso=0):
         if not self.winfo_exists():
             return
@@ -208,7 +275,7 @@ class LoginFrame(ctk.CTkFrame):
         if etiqueta is None:
             return
         variantes = ["BIGSHADOW LABS", "B1GSHAD0W LABS",
-                     "BIGSHADOW L4BS", "BIGSHADOW LABS"]
+                      "BIGSHADOW L4BS", "BIGSHADOW LABS"]
         if paso < len(variantes):
             etiqueta.configure(
                 text=variantes[paso],
@@ -218,11 +285,13 @@ class LoginFrame(ctk.CTkFrame):
             etiqueta.configure(text="BIGSHADOW LABS", text_color="white")
             self.after(4000, self._glitch_logo)
 
+
     def _alternar_clave(self):
         self._mostrando = not self._mostrando
         self.entry.configure(show="" if self._mostrando else "*")
         self._ojo.configure(
             text="Ocultar" if self._mostrando else "Mostrar")
+
 
     def _pulso_guardia(self, grande=True):
         if not self.winfo_exists():
@@ -236,6 +305,7 @@ class LoginFrame(ctk.CTkFrame):
         except Exception:
             return
         self.after(900, lambda: self._pulso_guardia(not grande))
+
 
     def _pulso_logo(self, grande=True):
         if not self.winfo_exists():
@@ -272,22 +342,14 @@ class LoginFrame(ctk.CTkFrame):
     def verify(self):
         username = self.user_entry.get().strip()
         password = self.entry.get()
-        auth_roles = getattr(self, "_auth_roles", None)
-        if auth_roles is None:
-            try:
-                from core.auth.auth_roles_scs import auth_roles
-                auth_roles = auth_roles
-                self._auth_roles = auth_roles
-            except Exception:
-                auth_roles = None
-        if auth_roles is None:
+        if _auth_roles is None:
             self.label.configure(
                 text="NO VALIDADO: autenticación no disponible.",
                 text_color="red")
             return
         try:
             if self._modo_login == "crear_fixer":
-                creado = auth_roles.crear_primer_fixer(username, password)
+                creado = _auth_roles.crear_primer_fixer(username, password)
                 self._modo_login = "login"
                 self.entry.delete(0, "end")
                 self.btn.configure(text="[ VERIFICAR ] · INGRESAR")
@@ -298,7 +360,7 @@ class LoginFrame(ctk.CTkFrame):
                     text_color=VERDE)
                 return
             if self._modo_login == "recuperar":
-                auth_roles.usar_codigo_recuperacion(
+                _auth_roles.usar_codigo_recuperacion(
                     username, self.entry_codigo.get().strip(),
                     self.entry_nueva.get())
                 self._alternar_recuperacion()
@@ -307,12 +369,12 @@ class LoginFrame(ctk.CTkFrame):
                     text_color=VERDE)
                 return
             if self._modo_login == "cambiar":
-                auth_roles.cambiar_password(
+                _auth_roles.cambiar_password(
                     username, self._password_actual, password)
                 self._password_actual = ""
                 self.on_success()
                 return
-            resultado = auth_roles.autenticar(username, password)
+            resultado = _auth_roles.autenticar(username, password)
         except Exception as error:
             self.label.configure(text=f"NO VALIDADO: {error}",
                                  text_color="red")
