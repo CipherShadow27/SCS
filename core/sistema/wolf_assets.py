@@ -6,8 +6,8 @@
  Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
  @Author:     CypherWolf
- @Module:     .py
- @Description: 
+ @Module:     wolf_assets.py
+ @Description:Carga y cachea los emblemas de los 3 lobos
  ============================================================
 """
 

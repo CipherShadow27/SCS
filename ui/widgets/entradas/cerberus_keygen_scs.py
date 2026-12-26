@@ -14,7 +14,7 @@ CerberusGate + MarcoPantallaTactica
 
 import datetime
 import customtkinter as ctk
- from ui.widgets.efectos.marco_pantalla import MarcoPantallaTactica, MarcoPantallaHUD
+from ui.widgets.efectos.marco_pantalla import MarcoPantallaTactica, MarcoPantallaHUD
 from ui.widgets.entradas.cerberus_gate_scs import CerberusGateFrame
 from core.sistema.config_turnos import TURNOS
 from core.sistema.wolf_assets import WolfAssetManager

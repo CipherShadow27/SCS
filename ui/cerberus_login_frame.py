@@ -13,8 +13,18 @@
 """
 from __future__ import annotations
 
+import importlib
+import sys
+from pathlib import Path
+
 import customtkinter as ctk
 from ui.widgets.entradas.cerberus_gate_scs import CerberusGateFrame
+
+# Garantiza que el paquete "core" sea localizable aunque la aplicación
+# se haya iniciado desde fuera del directorio SCS.
+_SCS_ROOT = Path(__file__).resolve().parent.parent
+if str(_SCS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCS_ROOT))
 
 GRIS = "#9CA3AF"
 
@@ -264,14 +274,22 @@ class LoginFrame(ctk.CTkFrame):
     def verify(self):
         username = self.user_entry.get().strip()
         password = self.entry.get()
-        if _auth_roles is None:
+        auth_roles = getattr(self, "_auth_roles", None)
+        if auth_roles is None:
+            try:
+                from core.auth.auth_roles_scs import auth_roles
+                auth_roles = auth_roles
+                self._auth_roles = auth_roles
+            except Exception:
+                auth_roles = None
+        if auth_roles is None:
             self.label.configure(
                 text="NO VALIDADO: autenticación no disponible.",
                 text_color="red")
             return
         try:
             if self._modo_login == "crear_fixer":
-                creado = _auth_roles.crear_primer_fixer(username, password)
+                creado = auth_roles.crear_primer_fixer(username, password)
                 self._modo_login = "login"
                 self.entry.delete(0, "end")
                 self.btn.configure(text="[ VERIFICAR ] · INGRESAR")
@@ -282,7 +300,7 @@ class LoginFrame(ctk.CTkFrame):
                     text_color=VERDE)
                 return
             if self._modo_login == "recuperar":
-                _auth_roles.usar_codigo_recuperacion(
+                auth_roles.usar_codigo_recuperacion(
                     username, self.entry_codigo.get().strip(),
                     self.entry_nueva.get())
                 self._alternar_recuperacion()
@@ -291,12 +309,12 @@ class LoginFrame(ctk.CTkFrame):
                     text_color=VERDE)
                 return
             if self._modo_login == "cambiar":
-                _auth_roles.cambiar_password(
+                auth_roles.cambiar_password(
                     username, self._password_actual, password)
                 self._password_actual = ""
                 self.on_success()
                 return
-            resultado = _auth_roles.autenticar(username, password)
+            resultado = auth_roles.autenticar(username, password)
         except Exception as error:
             self.label.configure(text=f"NO VALIDADO: {error}",
                                  text_color="red")

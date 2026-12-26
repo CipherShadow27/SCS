@@ -6,8 +6,8 @@
  Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
  @Author:     CypherWolf
- @Module:     .py
- @Description: 
+ @Module:     glyphs_scs.py
+ @Description: forja gliflos para la ventana de validador 
  ============================================================
 """
 

@@ -6,8 +6,8 @@
  Version: 0.1.0-beta "Genesis"
 ------------------------------------------------------------
  @Author:     CypherWolf
- @Module:     .py
- @Description: 
+ @Module:     scs_cpx_forge.py
+ @Description: Forja credenciales para Cerberus y cypher
  ============================================================
 """
 
