@@ -1,23 +1,32 @@
 # BigShadow Labs — SCS_App (Beta 0.1.0-beta)
-# Dependencias reales de lo implementado hasta Fase 2 XNX.
-# Instalación Python:  pip install -r requirements.txt
+# Dependencias reales verificadas contra el entorno que funciona
+# (respaldo 2026-12-26). Instalación: pip install -r requirements.txt
 #
 # Herramientas del sistema que usan los scripts actuales (Debian):
 #   sudo apt install smartmontools libimage-exiftool-perl chkrootkit \
 #       iproute2 procps util-linux coreutils grep gawk sed
-#   - smartmontools: SMART completo de PrimeNodeX (disk_health).
-#   - exiftool: /metadatos de XentinelX (categorías y limpieza).
-#   - chkrootkit: auditorías de integridad cuando el script lo declara.
-#   - iproute2/procps/util-linux: sensores de red, CPU/RAM y vecinos LAN.
 # Si una herramienta falta, SCS lo declara NO INSTALADO; nunca instala
 # nada por su cuenta.
 #
-# Nota: el chat en la nube (Groq) usa solo la librería estándar.
-# La clave vive en .env local, nunca en el repositorio.
+# La clave Groq vive en .env local, nunca en el repositorio.
 
 # --- Interfaz gráfica ---
-customtkinter==5.2.2   # UI de una sola ventana (Login, Génesis, IA, KERNEL)
-Pillow                 # Imágenes de TrinityOX / Cerberus / Génesis
+customtkinter==6.0.0
+Pillow==12.3.0
+
+# --- Sistema y red ---
+psutil==5.9.8
+requests==2.31.0
+python-dotenv==1.0.1
+PyYAML==6.0.1
+
+# --- IA en la nube / local ---
+groq==1.7.0
+ollama==0.2.0
+
+# --- Cerberus 2FA ---
+pyotp
+qrcode
 
 # --- Calidad y pruebas (desarrollo, opcional) ---
 # pytest==8.0.0

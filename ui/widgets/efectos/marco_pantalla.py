@@ -1,5 +1,90 @@
+"""
+============================================================
+ BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+ Module:  CypherX Engine
+ Version: 0.1.0-beta "Genesis"
+------------------------------------------------------------
+ @Author:     CypherWolf
+ @Module:     marco_pantalla.py
+ @Description: Marco táctico y HUD de pantalla; pinta el
+               perímetro con el color de la IA en guardia.
+============================================================
+"""
+import math
+import random
 import tkinter as tk
+import customtkinter as ctk
+from datetime import datetime
+from pathlib import Path
 from core.sistema.config_turnos import TURNOS
+
+class MarcoPantallaHUD:
+    """Dibuja y anima los 4 esquineros HUD (SYS, SEC, NET, PWR) sobre cualquier contenedor."""
+
+    def __init__(self, contenedor, color_turno: str = "#ff3b30", bg_color: str = "#0a0a0a"):
+        self.contenedor = contenedor
+        self.color_turno = color_turno
+        self.bg_color = bg_color
+        self._leds = []
+        self._led_idx = 0
+        self._activo = True
+        self._leds = []
+        self._led_indice = 0
+        
+        self._construir_esquinas()
+        self._parpadear_leds()
+
+    def _construir_esquinas(self):
+        configs = [
+            ("SYS", {"relx": 0.0, "rely": 0.0, "x": 30, "y": 28, "anchor": "nw"}, "nw"),
+            ("SEC", {"relx": 1.0, "rely": 0.0, "x": -30, "y": 28, "anchor": "ne"}, "ne"),
+            ("NET", {"relx": 0.0, "rely": 1.0, "x": 30, "y": -32, "anchor": "sw"}, "sw"),
+            ("PWR", {"relx": 1.0, "rely": 1.0, "x": -30, "y": -32, "anchor": "se"}, "se"),
+        ]
+
+        for texto, pos, dir_esquina in configs:
+            canvas = tk.Canvas(
+                self.contenedor, width=76, height=34, bg=self.bg_color, highlightthickness=0
+            )
+            canvas.place(**pos)
+            if dir_esquina == "nw":
+                canvas.create_line(2, 24, 2, 2, 28, 2, fill=self.color_turno, width=2)
+                led = canvas.create_oval(12, 10, 18, 16, fill="#1a1a1a", outline="")
+                canvas.create_text(25, 13, text=texto, fill="#505050", font=("JetBrains Mono", 8, "bold"), anchor="w")
+            elif dir_esquina == "ne":
+                canvas.create_line(48, 2, 74, 2, 74, 24, fill=self.color_turno, width=2)
+                led = canvas.create_oval(58, 10, 64, 16, fill="#1a1a1a", outline="")
+                canvas.create_text(51, 13, text=texto, fill="#505050", font=("JetBrains Mono", 8, "bold"), anchor="e")
+            elif dir_esquina == "sw":
+                canvas.create_line(2, 10, 2, 32, 28, 32, fill=self.color_turno, width=2)
+                led = canvas.create_oval(12, 18, 18, 24, fill="#1a1a1a", outline="")
+                canvas.create_text(25, 21, text=texto, fill="#505050", font=("JetBrains Mono", 8, "bold"), anchor="w")
+            else:
+                canvas.create_line(48, 32, 74, 32, 74, 10, fill=self.color_turno, width=2)
+                led = canvas.create_oval(58, 18, 64, 24, fill="#1a1a1a", outline="")
+                canvas.create_text(51, 21, text=texto, fill="#505050", font=("JetBrains Mono", 8, "bold"), anchor="e")
+
+            self._leds.append((canvas, led))
+
+    def _parpadear_leds(self):
+        if not self._activo or not self.contenedor.winfo_exists():
+            return
+
+        for idx, (canvas, item) in enumerate(self._leds):
+            if canvas.winfo_exists():
+                color = self.color_turno if idx == self._led_idx else "#1d1d1d"
+                canvas.itemconfig(item, fill=color)
+
+        self._led_idx = (self._led_idx + 1) % len(self._leds)
+        self.contenedor.after(450, self._parpadear_leds)
+
+    def actualizar_color(self, nuevo_color: str):
+        """Permite cambiar el color del HUD en vivo (ej. al cambiar de turno o estado)."""
+        self.color_turno = nuevo_color
+
+    def detener(self):
+        self._activo = False
 
 class MarcoPantallaTactica(tk.Canvas):
 
@@ -127,7 +212,6 @@ class MarcoPantallaTactica(tk.Canvas):
         anchor="w",
         tags="marco",
     )
-
 
   def animar_barrido_pantalla(self):
     self.delete("scan")

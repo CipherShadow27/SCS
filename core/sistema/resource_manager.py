@@ -20,6 +20,8 @@ class Fonts:
       JETBRAINS = ASSETS / "fonts" / "JetBrainsMono.ttf"
       ORBITRON = ASSETS / "fonts" / "Orbitron-Regular.ttf"
       ROBOTO = ASSETS / "fonts" / "Roboto-Regular.ttf"
+      FONT_REGULAR = ASSETS / "fonts" / "Font-Regular.ttf"
+      M1_CODE_NERD = ASSETS / "fonts" / "M+1CodeNerdFontMono-Regular.ttf"
 
 class Images:
       BACKGROUND = ASSETS / "images"  / "background" / "bck_main.png"
@@ -28,6 +30,18 @@ class Images:
       LOGO_MONO = ASSETS / "images" / "logo_bsl" / "mono.png"
       LOGO_PURO = ASSETS / "images" / "logo_bsl" / "sintexto.png"
 
+class Sounds:
+      ALERTA_CPX = ASSETS / "sonidos" / "alerta_cpx.wav"
+      CPX = ASSETS / "sonidos" / "cpx.wav"
+      FIN = ASSETS / "sonidos" / "fin.wav"
+      LOGIN_ERROR = ASSETS / "sonidos" / "login_error.wav"
+      LOGIN_OK = ASSETS / "sonidos" / "login_ok.wav"
+      ONION = ASSETS / "sonidos" / "onion.wav"
+      PNX = ASSETS / "sonidos" / "pnx.wav"
+      SALIR = ASSETS / "sonidos" / "salir.wav"
+      VPN = ASSETS / "sonidos" / "vpn.wav"
+      XNX = ASSETS / "sonidos" / "xnx.wav"
+      
 class Trinity:
       AVATAR = ASSETS / "images" / "trinityox" / "tnx" / "avatar.png"
       BANNER_WOLF = ASSETS / "images" / "trinityox" / "tnx"/ "bnr_wolf.png"

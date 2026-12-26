@@ -14,7 +14,7 @@ Version: 0.1.0-beta "Genesis"
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
 from ui.login_frame import LoginFrame
-from ui.widgets.loading_frame import Cerberus
+from ui.widgets.carga.loading_frame import Cerberus
 from ui.dashboard_frame import DashboardFrame
 
 class BigShadowApp(ctk.CTk):

@@ -1,3 +1,17 @@
+"""
+============================================================
+ BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+ Module:  CypherX Engine
+ Version: 0.1.0-beta "Genesis"
+------------------------------------------------------------
+ @Author:     CypherWolf
+ @Module:     efecto_cifrado.py
+ @Description: Animación de cifrado sobre la contraseña al
+               ingresar; el usuario público queda legible.
+============================================================
+"""
+
 import random
 import string
 
