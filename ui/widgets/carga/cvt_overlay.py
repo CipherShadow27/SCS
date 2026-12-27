@@ -51,14 +51,41 @@ class CerberusTransitionOverlay(ctk.CTkFrame):
         self._step_idx = 0
         self.place(x=0, y=0, relwidth=1.0, relheight=1.0)
         self.lift()
+        self.update_idletasks()
+        self.lift()
         if not self._running:
             self._running = True
             self._animar()
             self._rotar_proceso()
 
-    def ocultar(self):
-        self._running = False
-        self.place_forget()
+    def ocultar(self, suave=True):
+        if not suave or not self.winfo_exists():
+            self._running=False; self.place_forget(); return
+        pasos=[("#00cc52","#8644c7","#cc2222","#2c96c7","#1e3a4c"),
+               ("#00993d","#643395","#991919","#217095","#172834"),
+               ("#006629","#432263","#661111","#164b63","#101920"),
+               ("#003314","#211131","#330808","#0b2531","#0a0e12")]
+        def _fade(i=0):
+            if not self.winfo_exists(): return
+            if i < len(pasos):
+                c1,c2,c3,core,borde=pasos[i]
+                self.configure(border_color=borde)
+                self.title_lbl.configure(text_color=core)
+                self.proc_lbl.configure(text_color=c1)
+                c=self.cv; c.delete("all")
+                c.create_arc(12,12,118,118,start=self._ang,extent=110,style="arc",outline=c1,width=3)
+                c.create_arc(24,24,106,106,start=-self._ang*1.3,extent=130,style="arc",outline=c2,width=3)
+                c.create_arc(36,36,94,94,start=self._ang*1.6,extent=150,style="arc",outline=c3,width=3)
+                c.create_oval(57,57,73,73,outline=core,width=2)
+                self._ang=(self._ang+6)%360
+                self.after(45, lambda: _fade(i+1))
+            else:
+                self._running=False
+                self.configure(border_color="#38bdf8")
+                self.title_lbl.configure(text_color="#38bdf8")
+                self.proc_lbl.configure(text_color="#00ff66")
+                self.place_forget()
+        self._running=False; _fade(0)
 
     def _rotar_proceso(self):
         if not self._running or not self.winfo_exists():

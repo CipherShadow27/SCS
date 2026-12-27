@@ -243,8 +243,16 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                 turno = "PrimeNodeX"
         self.cambiar_turno(turno)
         self._vigilar_turno()
+        self.after(1500, self._tarjeta_guardia)
         self._desplazar_footer()
         self._loop_metricas()
+
+    def _tarjeta_guardia(self):
+        cfg = self.TURNOS[self._ia_turno]
+        self.toasts.mostrar(agente=self._ia_turno, titulo="GUARDIA EN TURNO",
+            mensaje=cfg["frases"][0], btn_script_txt=cfg.get("accion_txt"),
+            on_script=lambda: self._accion_tarjeta_ia(cfg["key"]),
+            btn_chat_txt="Abrir chat", on_chat=lambda: print("[CHAT] guardia"))
 
     def _vigilar_turno(self):
         try:
@@ -315,6 +323,77 @@ class GenesisCitadelFrame(ctk.CTkFrame):
 
     def _cambiar_pantalla(self, key: str):
         print(f"[NAV] Cambiando a sector: {key}")
+        if not hasattr(self, "genesis_area"):
+            return
+        if not hasattr(self, "_pantallas"):
+            self._pantallas = {}
+            self._pantalla_actual = "genesis"
+            self._genesis_hijos = list(self.genesis_area.pack_slaves())
+        if key == self._pantalla_actual:
+            return
+        # ocultar actual
+        if self._pantalla_actual == "genesis":
+            for w in self._genesis_hijos:
+                w.pack_forget()
+        elif self._pantalla_actual in self._pantallas:
+            self._pantallas[self._pantalla_actual].pack_forget()
+        # mostrar destino
+        if key == "genesis":
+            for w in self._genesis_hijos:
+                w.pack(fill="x" if w is not self._genesis_hijos[-1] else "both",
+                       expand=(w is self._genesis_hijos[-1]), padx=12, pady=4)
+        else:
+            if key not in self._pantallas:
+                clases = {}
+                try:
+                    from ui.screens.pnx import PrimeNodeXFrame; clases["pnx"] = PrimeNodeXFrame
+                except Exception as e: print("[PNX]", e)
+                try:
+                    from ui.screens.xnx import XentinelXFrame; clases["xnx"] = XentinelXFrame
+                except Exception as e: print("[XNX]", e)
+                try:
+                    from ui.screens.cpx import CypherXFrame; clases["cpx"] = CypherXFrame
+                except Exception as e: print("[CPX]", e)
+                try:
+                    from ui.screens.extras import ExtrasFrame; clases["extras"] = ExtrasFrame
+                except Exception as e: print("[KERNEL]", e)
+                if key in clases:
+                    if key == "extras":
+                        self._pantallas[key] = clases[key](self.genesis_area)
+                    else:
+                        self._pantallas[key] = clases[key](self.genesis_area, show_frame_callback=self._cambiar_pantalla)
+            if key in self._pantallas:
+                self._pantallas[key].pack(fill="both", expand=True, padx=4, pady=4)
+        try:
+            if not hasattr(self, "_transicion"):
+                from ui.widgets.carga.cvt_overlay import CerberusTransitionOverlay
+                self._transicion = CerberusTransitionOverlay(self.genesis_area)
+            nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
+            self._transicion.mostrar(nombres.get(key, key))
+            self._transicion.lift(); self.update_idletasks(); self.after(180, lambda: self._transicion.ocultar(suave=True))
+        except Exception as e:
+            print("[TRANSICION]", e)
+        try:
+            if not hasattr(self, "_transicion"):
+                from ui.widgets.carga.cvt_overlay import CerberusTransitionOverlay
+                self._transicion = CerberusTransitionOverlay(self.genesis_area)
+            nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
+            self._transicion.mostrar(nombres.get(key, key))
+            self._transicion.lift(); self.update_idletasks(); self.after(180, lambda: self._transicion.ocultar(suave=True))
+        except Exception as e:
+            print("[TRANSICION]", e)
+        try:
+            if not hasattr(self, "_transicion"):
+                from ui.widgets.carga.cvt_overlay import CerberusTransitionOverlay
+                self._transicion = CerberusTransitionOverlay(self.genesis_area)
+            nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
+            self._transicion.mostrar(nombres.get(key, key))
+            self._transicion.lift(); self.update_idletasks(); self.after(180, lambda: self._transicion.ocultar(suave=True))
+        except Exception as e:
+            print("[TRANSICION]", e)
+        self._pantalla_actual = key
+        self.monitor.set_theme(self.TURNOS[self._ia_turno]["color"],
+            f"BSL_MONITOR // {key.upper()} · {self._ia_turno.upper()}")
 
     def _accion_tarjeta_ia(self, key: str):
         print(f"[ACTION] Acción rápida disparada en: {key}")

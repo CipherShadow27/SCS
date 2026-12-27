@@ -13,6 +13,7 @@ Version: 0.1.0-beta "Genesis"
 
 import os
 import time
+from pathlib import Path
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
 from ui.cp_login_frame import CerberusPerimeterFrame
@@ -64,6 +65,8 @@ class BigShadowApp(ctk.CTk):
         # LoginFrame ya construye su propio MarcoPantallaTactica y CerberusGateFrame
         self.current_frame = CerberusPerimeterFrame(self, on_success=self.show_loading)
         self.current_frame.pack(fill="both", expand=True)
+        self.update_idletasks()
+        self.after(300, self._warmup)
 
         # Si viene de un auto-bloqueo por inactividad, notificar en la terminal y tarjeta
         if motivo_alerta and hasattr(getattr(self.current_frame, "_tarjeta", None), "lbl_subtitulo"):
@@ -72,16 +75,30 @@ class BigShadowApp(ctk.CTk):
             )
             self.current_frame._reportar_a_terminal("CypherX", f"CONTRAMEDIDA: {motivo_alerta}")
 
+    def _warmup(self):
+        try:
+            from PIL import Image
+            for ruta in Path("assets/images/trinityox").rglob("*.png"):
+                Image.open(ruta).convert("RGBA").load()
+            import ui.screens.pnx, ui.screens.xnx, ui.screens.cpx, ui.screens.extras
+        except Exception:
+            pass
+
     def show_loading(self, operador: str = "root"):
         self.operador_actual = operador
         self.clear_screen()
         self._velo_inicio = time.monotonic()
-        self._dashboard_precargado = DashboardFrame(
-            self, show_frame_callback=None,
-            on_logout=self._cerrar_sesion_manual, on_exit=self.salir_app)
         self.current_frame = CerberusVeilFrame(self, on_complete_callback=self.show_dashboard)
         self.current_frame.pack(fill="both", expand=True)
         self.current_frame.lift()
+        self.update_idletasks()
+        def _precargar():
+            self._dashboard_precargado = DashboardFrame(
+                self, show_frame_callback=None,
+                on_logout=self._cerrar_sesion_manual, on_exit=self.salir_app)
+            self.current_frame.lift()
+            self.update_idletasks()
+        self.after(60, _precargar)
 
     def show_dashboard(self):
         espera = 3.0 - (time.monotonic() - getattr(self, "_velo_inicio", 0))
@@ -94,6 +111,7 @@ class BigShadowApp(ctk.CTk):
         self._sesion_activa = True
         self.current_frame = self._dashboard_precargado
         self.current_frame.pack(fill="both", expand=True)
+        self.update_idletasks()
         self._reiniciar_inactividad()
 
     def _reiniciar_inactividad(self, event=None):
