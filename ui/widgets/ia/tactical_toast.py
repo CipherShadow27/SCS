@@ -83,7 +83,7 @@ class TacticalToastManager(ctk.CTkFrame):
         for card in self._activas:
             card.pack(side="top", fill="x", pady=(6, 0))
 
-        self.place(x=18, rely=1.0, y=-18, anchor="sw")
+        self.place(x=16, rely=1.0, y=-16, anchor="sw")
         self.lift()
 
     def _al_cerrar(self, card):
@@ -170,44 +170,28 @@ class _TacticalToastCard(ctk.CTkFrame):
             anchor="w",
         ).pack(fill="x", padx=12, pady=(2, 8))
 
-        btns = ctk.CTkFrame(self, fg_color="transparent")
-        btns.pack(fill="x", padx=10, pady=(0, 6))
-        btns.grid_columnconfigure((0, 1), weight=1)
-
-        if on_script:
-            ctk.CTkButton(
-                btns,
-                text=f"▶ {btn_script_txt}",
-                height=26,
-                corner_radius=5,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
-                fg_color=color,
-                text_color="#041008" if color == "#00ff66" else "#ffffff",
-                command=lambda: (on_script(), self.cerrar()),
-            ).grid(row=0, column=0, padx=(0, 4), sticky="ew")
-
-        if on_chat:
-            ctk.CTkButton(
-                btns,
-                text=f"💬 {btn_chat_txt}",
-                height=26,
-                corner_radius=5,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
-                fg_color="#141923",
-                hover_color="#1f2736",
-                border_width=1,
-                border_color=color,
-                text_color=color,
-                command=lambda: (on_chat(), self.cerrar()),
-            ).grid(row=0, column=1, padx=(4, 0), sticky="ew")
-
+        if on_script or on_chat:
+            btns = ctk.CTkFrame(self, fg_color="transparent", height=28)
+            btns.pack(fill="x", padx=10, pady=(0, 6))
+            btns.grid_columnconfigure((0, 1), weight=1, uniform="toast_btns")
+            if on_script:
+                span = 1 if on_chat else 2
+                ctk.CTkButton(btns, text=f"▶ {btn_script_txt}", height=26, corner_radius=5,
+                    font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"), fg_color=color,
+                    text_color="#041008" if color == "#00ff66" else "#ffffff",
+                    command=lambda: (on_script(), self.cerrar())).grid(row=0, column=0, columnspan=span, padx=(0, 4 if on_chat else 0), sticky="ew")
+            if on_chat:
+                col_idx = 1 if on_script else 0
+                span = 1 if on_script else 2
+                ctk.CTkButton(btns, text=f"💬 {btn_chat_txt}", height=26, corner_radius=5,
+                    font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"), fg_color="#141923",
+                    hover_color="#1f2736", border_width=1, border_color=color, text_color=color,
+                    command=lambda: (on_chat(), self.cerrar())).grid(row=0, column=col_idx, columnspan=span, padx=(4 if on_script else 0, 0), sticky="ew")
         self.bar_cv = tk.Canvas(self, height=3, bg="#080a0e", highlightthickness=0)
         self.bar_cv.pack(fill="x", padx=8, pady=(0, 6))
-
         for w in (self, head):
             w.bind("<Enter>", lambda e: setattr(self, "_pausado", True))
             w.bind("<Leave>", lambda e: setattr(self, "_pausado", False))
-
         self._tick()
 
     def incrementar_repeticion(self, duracion_ms: int):

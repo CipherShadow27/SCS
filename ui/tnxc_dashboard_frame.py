@@ -7,6 +7,7 @@ from ui.widgets.dashboard.tactical_dock import CollapsibleTacticalDock
 from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
 from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 from ui.widgets.dashboard.nodal_salida import TacticalExitModal
+from ui.widgets.ia.tactical_toast import TacticalToastManager
 
 
 class GenesisCitadelFrame(ctk.CTkFrame):
@@ -220,6 +221,14 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.pulse_cv = tk.Canvas(pulse_box, bg="#07090d", highlightthickness=0)
         self.pulse_cv.pack(fill="both", expand=True, padx=12, pady=(0, 8))
 
+        self.toasts = TacticalToastManager(self.genesis_area, monitor_shell=self.monitor)
+        self.winfo_toplevel().bind("<F3>", lambda e: [self.toasts.mostrar(agente="CypherX", titulo=t, mensaje=m) for t, m in [("TRÁFICO .ONION DETECTADO","Actividad Tor sin VPN."),("VPN CAÍDA","Túnel perdido."),("ESCANEO DE PUERTOS","Sondeo externo detectado.")]])
+        self.winfo_toplevel().bind("<F2>", lambda e: self.toasts.mostrar(
+            agente=self._ia_turno, titulo="ALERTA DE GUARDIA",
+            mensaje="Prueba de tarjeta emergente.",
+            btn_script_txt={"PrimeNodeX":"Analizar la tostadora","XentinelX":"Veamos qué secretos ocultas","CypherX":"Activar Protocolo BSL"}.get(self._ia_turno, "Ejecutar"),
+            on_script=lambda: self._accion_tarjeta_ia(self.TURNOS[self._ia_turno]["key"]),
+            btn_chat_txt="Abrir chat", on_chat=lambda: print("[CHAT] guardia")))
         self.cambiar_turno(turno)
         self._desplazar_footer()
         self._loop_metricas()
