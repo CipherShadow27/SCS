@@ -93,6 +93,14 @@ class TrinityCardsGrid(ctk.CTkFrame):
                 height=78,
             )
             avatar_lbl.pack(pady=(14, 6))
+            _pulsos = {}
+            try:
+                from ui.widgets.efectos.scs_fx_phantom import NeuralVoicePulse, IrisOpticalScanner, SynapticGridPulse
+                _clase = {"pnx": NeuralVoicePulse, "xnx": IrisOpticalScanner, "cpx": SynapticGridPulse}[k]
+                _pulso = _clase(card, width=150, height=34, color=cfg["color"], activo=False)
+                _pulsos[k] = _pulso
+            except Exception:
+                _pulso = None
 
             # Nombre de la IA
             ctk.CTkLabel(
@@ -150,7 +158,7 @@ class TrinityCardsGrid(ctk.CTkFrame):
                 text_color="#475569",
                 cursor="hand2",
             )
-            dock_lbl.pack(side="bottom", pady=(0, 10))
+            # sin texto dock
             dock_lbl.bind("<Button-1>", lambda e, key=k: self.on_open_module(key) if self.on_open_module else None)
 
             self.cards[k] = {
@@ -159,7 +167,7 @@ class TrinityCardsGrid(ctk.CTkFrame):
                 "estado": estado_lbl,
                 "sub": sub_lbl,
                 "btn": action_btn,
-                "dock": dock_lbl, "avatar": avatar_lbl,
+                "dock": dock_lbl, "avatar": avatar_lbl, "pulso": _pulso,
             }
 
         self.set_turno(turno)
@@ -173,11 +181,20 @@ class TrinityCardsGrid(ctk.CTkFrame):
                 item["estado"].configure(text=cfg["estado_on"], text_color=cfg["color"])
                 item["sub"].configure(text=cfg["sub_on"], text_color="#cbd5e1")
                 item["dock"].configure(text_color=cfg["color"])
-                item["avatar"].configure(image=self.imagenes.get(k + "_bnr"))
+                item["avatar"].pack_forget()
+                if item.get("pulso") is not None:
+                    item["pulso"].pack(pady=(14, 6))
+                    item["pulso"].set_state(cfg["color"], True)
+                item["btn"].pack_forget()
             else:
                 off_txt = cfg["estados_off"].get(ia_turno, "EN ESPERA")
                 item["frame"].configure(border_color="#1c222d", border_width=1, fg_color="#0a0c10")
                 item["estado"].configure(text=off_txt, text_color="#64748b")
                 item["sub"].configure(text="", text_color="#475569")
                 item["dock"].configure(text_color="#475569")
+                if item.get("pulso") is not None:
+                    item["pulso"].set_state(cfg["color"], False)
+                    item["pulso"].pack_forget()
                 item["avatar"].configure(image=self.imagenes.get(k))
+                item["avatar"].pack(pady=(14, 6), before=item["estado"])
+                item["btn"].pack(fill="x", padx=22, pady=(2, 8))

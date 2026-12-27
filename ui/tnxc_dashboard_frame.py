@@ -130,7 +130,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
             border_width=1,
             border_color="#1b212c",
         )
-        self.footer_bar.pack(side="bottom", fill="x", padx=16, pady=(4, 10))
+        # footer solo en pantallas IA/KERNEL, no en Genesis
         self.footer_bar.pack_propagate(False)
 
         self.footer_dot = ctk.CTkLabel(
@@ -187,6 +187,9 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.tips_nombre.pack()
         self.tips_texto = ctk.CTkLabel(self.tips_card, text="", wraplength=320, justify="center", font=ctk.CTkFont(size=11), text_color="#cbd5e1")
         self.tips_texto.pack(padx=16, pady=8)
+        self.tips_btn = ctk.CTkButton(self.tips_card, text="", height=36, corner_radius=8,
+            font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"), text_color="#070709")
+        self.tips_btn.pack(fill="x", padx=24, pady=(4, 14))
 
         pulse_top = ctk.CTkFrame(pulse_box, fg_color="transparent")
         pulse_top.pack(fill="x", padx=12, pady=(8, 4))
@@ -242,6 +245,9 @@ class GenesisCitadelFrame(ctk.CTkFrame):
             self.tips_nombre.configure(text=ia_turno, text_color=col)
             self.tips_texto.configure(text=cfg["frases"][0])
             self.tips_card.configure(border_color=col)
+            _acciones = {"pnx": "Analizar la tostadora", "xnx": "Veamos qué secretos ocultas", "cpx": "Activar Protocolo BSL"}
+            self.tips_btn.configure(text=_acciones.get(clave, ""), fg_color=col, hover_color=col,
+                command=lambda k=clave: self._accion_tarjeta_ia(k))
         except Exception:
             pass
 
