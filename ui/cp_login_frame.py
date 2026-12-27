@@ -105,7 +105,7 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                     from PIL import Image
                     guardia = {"MATUTINO": "PrimeNodeX", "VESPERTINO": "XentinelX",
                                "NOCTURNO": "CypherX"}.get(self._turno)
-                    tam = 80
+                    tam = 96
                     img = ctk.CTkImage(Image.open(ruta), size=(tam, tam))
                     self._ia_imgs.append(img)
                     etiqueta_ia = ctk.CTkLabel(
