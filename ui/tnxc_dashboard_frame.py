@@ -190,7 +190,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.tips_texto.pack(padx=16, pady=8)
         self.tips_btn = ctk.CTkButton(self.tips_card, text="", height=36, corner_radius=8,
             font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"), text_color="#070709")
-        self.tips_btn.pack(fill="x", padx=24, pady=(4, 14))
+        # sin boton tips
 
         pulse_top = ctk.CTkFrame(pulse_box, fg_color="transparent")
         pulse_top.pack(fill="x", padx=12, pady=(8, 4))
@@ -315,28 +315,65 @@ class GenesisCitadelFrame(ctk.CTkFrame):
     def _loop_metricas(self):
         if not self.winfo_exists():
             return
-
-        cpu = random.uniform(14.0, 68.0)
-        ram_used = round(random.uniform(2.8, 4.9), 1)
-        rx = round(random.uniform(0.2, 42.0), 2)
-        tx = round(random.uniform(0.0, 14.0), 2)
-
-        self.dock.update_metrics(
-            cpu_pct=cpu,
-            ram_used_gb=ram_used,
-            ram_total_gb=8.0,
-            rx_kbps=rx,
-            tx_kbps=tx,
-            iface="wlan0",
-            surface_text="SUPERFICIE [VPN DESACTIVADA]",
-            surface_color="#ef4444",
-        )
-
-        self._net_history.append(min(95, int(rx * 2 + 10)))
+        try:
+            import psutil
+            cpu = psutil.cpu_percent(interval=None)
+            mem = psutil.virtual_memory()
+            ram_used, ram_total = mem.used/1073741824, mem.total/1073741824
+        except Exception:
+            cpu, ram_used, ram_total = 0, 0, 8.0
+        if not hasattr(self, "_red_vivo"):
+            try:
+                from core.red.red_en_vivo import RedEnVivo
+                self._red_vivo = RedEnVivo()
+            except Exception:
+                self._red_vivo = None
+            self._superficie = ("SUPERFICIE [VPN DESACTIVADA]", "#ef4444")
+            self._contador_red = 0
+        rx = tx = 0.0; iface = "wlan0"
+        if self._red_vivo:
+            try: rx, tx, iface = self._red_vivo.velocidades()
+            except Exception: pass
+        self._contador_red += 1
+        if self._contador_red % 5 == 1:
+            import threading
+            def _hilo():
+                try:
+                    from core.red.red_en_vivo import estado_tor_vpn
+                    clave, color, _t = estado_tor_vpn()
+                    texto = {"superficie":"SUPERFICIE [VPN DESACTIVADA]","vpn":"SUPERFICIE [VPN ACTIVA]","tor":"TOR [VPN DESACTIVADA]","tor_vpn":"TOR [VPN ACTIVA]"}.get(clave, clave)
+                    self._superficie = (texto, color)
+                    if not hasattr(self, "_detector_red"):
+                        from core.red.red_transiciones import DetectorRed
+                        self._detector_red = DetectorRed(confirmaciones=2, cooldown=300)
+                    guardia = self.TURNOS[self._ia_turno]["key"]
+                    for ev in self._detector_red.alimentar(clave, guardia=guardia):
+                        try:
+                            from core.ia.sonido_ia import sonar; sonar(ev["sonido"])
+                        except Exception: pass
+                        nombre = {"pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX"}.get(ev["ia"], "PrimeNodeX")
+                        self.after(0, lambda n=nombre, m=ev["mensaje"]: self.toasts.mostrar(agente=n, titulo="CAMBIO DE RED", mensaje=m))
+                except Exception: pass
+            threading.Thread(target=_hilo, daemon=True).start()
+        if self._contador_red == 20:
+            import threading
+            def _onion():
+                try:
+                    from core.red.sensor_onion_tarjeta import VigilanteOnion
+                    if not hasattr(self, "_vigilante_onion"): self._vigilante_onion = VigilanteOnion()
+                    d = self._vigilante_onion.revisar()
+                    if d["accion"] == "tarjeta":
+                        self.after(0, lambda m=d["mensaje"]: self.toasts.mostrar(agente="CypherX", titulo="TRÁFICO .ONION", mensaje=m or "Actividad .onion detectada."))
+                except Exception: pass
+            threading.Thread(target=_onion, daemon=True).start()
+        self.dock.update_metrics(cpu_pct=cpu, ram_used_gb=round(ram_used,1), ram_total_gb=round(ram_total,1),
+            rx_kbps=round(rx,2), tx_kbps=round(tx,2), iface=iface,
+            surface_text=self._superficie[0], surface_color=self._superficie[1])
+        self._net_history.append(min(95, int(rx*2+10)))
         self._net_history.pop(0)
         self._dibujar_pulse()
+        self.after(1000, self._loop_metricas)
 
-        self.after(800, self._loop_metricas)
 
     def _dibujar_pulse(self):
         c = self.pulse_cv

@@ -11,7 +11,8 @@ class TacticalToastManager(ctk.CTkFrame):
         "WARN": {"prioridad": 2, "color": "#f59e0b", "bg": "#171105", "tag": "OPSEC // PRECAUCIÓN"},
     }
 
-    MAX_VISIBLES = 3
+    MAX_VISIBLES = 4
+    MAX_POR_AGENTE = 2
 
     def __init__(self, master, monitor_shell=None, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
@@ -40,6 +41,10 @@ class TacticalToastManager(ctk.CTkFrame):
                 self._reordenar_pila()
                 return
 
+        del_mismo = [c for c in self._activas if c.agente == agente and not c._cerrado]
+        if len(del_mismo) >= self.MAX_POR_AGENTE:
+            del_mismo.sort(key=lambda c: c.restante_ms)
+            del_mismo[0].cerrar()
         # 2. Si ya hay MAX_VISIBLES tarjetas, descarta la de menor prioridad (o la más vieja)
         if len(self._activas) >= self.MAX_VISIBLES:
             self._activas.sort(key=lambda c: (c.prioridad, c.restante_ms))
