@@ -243,14 +243,14 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                 turno = "PrimeNodeX"
         self.cambiar_turno(turno)
         self._vigilar_turno()
-        self.after(1500, self._tarjeta_guardia)
+        self.after(6000, self._tarjeta_guardia)
         self._desplazar_footer()
         self._loop_metricas()
 
     def _tarjeta_guardia(self):
         cfg = self.TURNOS[self._ia_turno]
         self.toasts.mostrar(agente=self._ia_turno, titulo="GUARDIA EN TURNO",
-            mensaje=cfg["frases"][0], btn_script_txt=cfg.get("accion_txt"),
+            mensaje=cfg["frases"][0], btn_script_txt={"pnx":"Analizar la tostadora","xnx":"Veamos qué secretos ocultas","cpx":"Activar Protocolo BSL"}.get(cfg["key"]),
             on_script=lambda: self._accion_tarjeta_ia(cfg["key"]),
             btn_chat_txt="Abrir chat", on_chat=lambda: print("[CHAT] guardia"))
 
@@ -397,6 +397,10 @@ class GenesisCitadelFrame(ctk.CTkFrame):
 
     def _accion_tarjeta_ia(self, key: str):
         print(f"[ACTION] Acción rápida disparada en: {key}")
+        self._cambiar_pantalla(key)
+        pantalla = self._pantallas.get(key)
+        if pantalla and hasattr(pantalla, "ejecutar"):
+            self.after(1000, lambda: pantalla.ejecutar("status"))
 
     def _pedir_salida(self):
         try:
