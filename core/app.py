@@ -16,7 +16,7 @@ import customtkinter as ctk
 ctk.set_appearance_mode('dark')
 from ui.cp_login_frame import CerberusPerimeterFrame
 from ui.widgets.carga.cv_loading_frame import CerberusVeilFrame
-from ui.dashboard_frame import DashboardFrame
+from ui.tnxc_dashboard_frame import GenesisCitadelFrame as DashboardFrame
 from core.ia.cpx_kernel_scs import CypherKernel
 
 
@@ -65,7 +65,7 @@ class BigShadowApp(ctk.CTk):
         self.current_frame.pack(fill="both", expand=True)
 
         # Si viene de un auto-bloqueo por inactividad, notificar en la terminal y tarjeta
-        if motivo_alerta and hasattr(self.current_frame, "_tarjeta"):
+        if motivo_alerta and hasattr(getattr(self.current_frame, "_tarjeta", None), "lbl_subtitulo"):
             self.current_frame._tarjeta.lbl_subtitulo.configure(
                 text=motivo_alerta, text_color="#EF4444"
             )

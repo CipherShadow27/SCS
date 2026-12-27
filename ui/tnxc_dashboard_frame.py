@@ -7,7 +7,7 @@ from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
 from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 
 
-class GenesisDashboardTest(ctk.CTkFrame):
+class GenesisCitadelFrame(ctk.CTkFrame):
     """Dashboard Génesis completo con TacticalMonitorShell, dock colapsable y ticker."""
 
     TURNOS = {
@@ -51,10 +51,10 @@ class GenesisDashboardTest(ctk.CTkFrame):
         "Audita tus tareas programadas (cron jobs); ahí es donde se oculta la persistencia.",
     ]
 
-    def __init__(self, master, turno="PrimeNodeX", on_exit=None, **kwargs):
+    def __init__(self, master, turno="PrimeNodeX", on_exit=None, on_logout=None, show_frame_callback=None, **kwargs):
         super().__init__(master, fg_color="#050608", **kwargs)
         self._ia_turno = turno
-        self._on_exit = on_exit
+        self._on_exit = on_logout or on_exit
         self._net_history = [14] * 42
         self._ticker_pos = 0
         self._ticker_texto = ""
@@ -109,23 +109,6 @@ class GenesisDashboardTest(ctk.CTkFrame):
         )
         self.turno_lbl.pack(pady=(1, 0))
 
-        # Selector rápido de turnos
-        turno_bar = ctk.CTkFrame(header, fg_color="transparent")
-        turno_bar.pack(pady=(5, 0))
-        for ia, col in [("PrimeNodeX", "#00ff66"), ("XentinelX", "#a855f7"), ("CypherX", "#ff2a2a")]:
-            ctk.CTkButton(
-                turno_bar,
-                text=ia,
-                width=95,
-                height=21,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
-                fg_color="#11151d",
-                hover_color="#1b2230",
-                border_width=1,
-                border_color=col,
-                text_color=col,
-                command=lambda t=ia: self.cambiar_turno(t),
-            ).pack(side="left", padx=4)
 
         # 4. Cuadrícula simétrica de las 3 tarjetas de IA
         self.cards_grid = TrinityCardsGrid(
@@ -334,7 +317,7 @@ if __name__ == "__main__":
     app.title("TrinityOX — Genesis Citadel")
     app.geometry("1200x720")
 
-    dash = GenesisDashboardTest(app, turno="PrimeNodeX", on_exit=app.destroy)
+    dash = GenesisCitadelFrame(app, turno="PrimeNodeX", on_exit=app.destroy)
     dash.pack(fill="both", expand=True)
 
     app.bind("<Tab>", lambda e: (dash.dock.toggle_dock(), "break"))

@@ -1,3 +1,4 @@
+from pathlib import Path
 import customtkinter as ctk
 
 class TrinityCardsGrid(ctk.CTkFrame):
@@ -55,6 +56,15 @@ class TrinityCardsGrid(ctk.CTkFrame):
                  on_action=None, on_open_module=None, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
         self.imagenes = imagenes or {}
+        if not self.imagenes:
+            try:
+                from PIL import Image
+                import customtkinter as _ctk
+                _r = Path(__file__).resolve().parents[3] / "assets/images/trinityox"
+                for _k, _f in (("pnx","pnx/main_pnx.png"),("xnx","xnx/main_xnx.png"),("cpx","cpx/main_cpx.png"),("pnx_bnr","pnx/bnr_pnx.png"),("xnx_bnr","xnx/bnr_xnx.png"),("cpx_bnr","cpx/bnr_cpx.png")):
+                    self.imagenes[_k] = _ctk.CTkImage(Image.open(_r/_f), size=(78,78))
+            except Exception:
+                pass
         self.on_action = on_action
         self.on_open_module = on_open_module
         self.cards = {}
@@ -149,7 +159,7 @@ class TrinityCardsGrid(ctk.CTkFrame):
                 "estado": estado_lbl,
                 "sub": sub_lbl,
                 "btn": action_btn,
-                "dock": dock_lbl,
+                "dock": dock_lbl, "avatar": avatar_lbl,
             }
 
         self.set_turno(turno)
@@ -163,9 +173,11 @@ class TrinityCardsGrid(ctk.CTkFrame):
                 item["estado"].configure(text=cfg["estado_on"], text_color=cfg["color"])
                 item["sub"].configure(text=cfg["sub_on"], text_color="#cbd5e1")
                 item["dock"].configure(text_color=cfg["color"])
+                item["avatar"].configure(image=self.imagenes.get(k + "_bnr"))
             else:
                 off_txt = cfg["estados_off"].get(ia_turno, "EN ESPERA")
                 item["frame"].configure(border_color="#1c222d", border_width=1, fg_color="#0a0c10")
                 item["estado"].configure(text=off_txt, text_color="#64748b")
                 item["sub"].configure(text="", text_color="#475569")
                 item["dock"].configure(text_color="#475569")
+                item["avatar"].configure(image=self.imagenes.get(k))
