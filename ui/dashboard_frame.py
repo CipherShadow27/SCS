@@ -239,7 +239,7 @@ except Exception:
 
 # Glitch: solo el título TrinityOX en Génesis, cada 7 s, 180 ms.
 try:
-    from ui.widgets.efectos.glitch import GlitchLabel
+    from ui.widgets.efectos.scs_fx_phantom import GlitchLabel
 except Exception:
     GlitchLabel = None
 

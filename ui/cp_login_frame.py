@@ -17,7 +17,7 @@ GRIS = "#9CA3AF"
 VERDE = "#10B981"
 
 
-class LoginFrame(ctk.CTkFrame):
+class CerberusPerimeterFrame(ctk.CTkFrame):
     def __init__(self, master, on_success):
         super().__init__(master, fg_color="#070709")
         self.on_success = on_success
@@ -241,6 +241,23 @@ class LoginFrame(ctk.CTkFrame):
         self.user_entry.focus_set()
 
 
+
+    def _orbita_guardia(self, angulo=0):
+        """Gira lento la imagen del guardia: sus arcos orbitan."""
+        etiqueta = getattr(self, "_guardia_etiqueta", None)
+        ruta = getattr(self, "_guardia_ruta", None)
+        if etiqueta is None or not ruta or not etiqueta.winfo_exists():
+            return
+        try:
+            from PIL import Image
+            base = Image.open(ruta).convert("RGBA")
+            girada = base.rotate(angulo, resample=Image.BICUBIC, expand=False)
+            self._orbita_img = ctk.CTkImage(girada, size=(124, 124))
+            etiqueta.configure(image=self._orbita_img)
+        except Exception:
+            return
+        self.after(80, self._orbita_guardia, (angulo + 2) % 360)
+
     def _siguiente_frase(self):
         if getattr(self, "_terminal", None) is None or not self._frases:
             return
@@ -391,7 +408,7 @@ class LoginFrame(ctk.CTkFrame):
                     text_color=GRIS)
                 return
             try:
-                from ui.widgets.efectos.efecto_cifrado import (
+                from ui.widgets.efectos.scs_fx_phantom import (
                     animar_codificacion_campo)
                 self.entry.configure(show="")
                 animar_codificacion_campo(
@@ -403,3 +420,4 @@ class LoginFrame(ctk.CTkFrame):
                 text="Acceso denegado. Verifica tus credenciales.",
                 text_color="red")
             self._sacudir()
+

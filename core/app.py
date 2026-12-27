@@ -13,7 +13,7 @@ Version: 0.1.0-beta "Genesis"
 
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
-from ui.cerberus_login_frame import LoginFrame
+from ui.cp_login_frame import CerberusPerimeterFrame
 from ui.widgets.carga.loading_frame import Cerberus
 from ui.dashboard_frame import DashboardFrame
 from core.ia.cpx_kernel_scs import CypherKernel
@@ -60,7 +60,7 @@ class BigShadowApp(ctk.CTk):
         self.clear_screen()
 
         # LoginFrame ya construye su propio MarcoPantallaTactica y CerberusGateFrame
-        self.current_frame = LoginFrame(self, on_success=self.show_loading)
+        self.current_frame = CerberusPerimeterFrame(self, on_success=self.show_loading)
         self.current_frame.pack(fill="both", expand=True)
 
         # Si viene de un auto-bloqueo por inactividad, notificar en la terminal y tarjeta

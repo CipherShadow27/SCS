@@ -1,24 +1,8 @@
-# ui/widgets/glitch.py — efectos glitch / cyberpunk para SCS_App
-#
-# Módulo reutilizable, sin dependencias nuevas: solo CustomTkinter,
-# random y tkinter. No toca ninguna pantalla por sí solo: cada
-# pantalla decide dónde y cada cuánto se aplica, para no saturar.
-#
-# Uso rápido (en login_frame.py, dashboard_frame.py o pnx/xnx/cpx.py):
-#
-#   from ui.widgets.efectos.glitch import GlitchLabel
-#
-#   self.titulo_glitch = GlitchLabel(
-#       padre, texto="TrinityOX", color="#00ff88",
-#       intervalo_ms=7000, duracion_ms=180)
-#   self.titulo_glitch.pack(...)
-#
-# Y al cerrar la pantalla, si la hay, llama a:
-#   self.titulo_glitch.detener()
-#
-# Regla de la casa: un glitch cada 5-8 segundos, de 120-200 ms,
-# en un solo elemento por pantalla. Si glitchea todo, todo el
-# tiempo, deja de verse profesional y cansa la vista.
+# BIGSHADOW LABS | Shadow Core Security
+# @Module: scs_fx_phantom.py
+# Efectos Phantom unificados: glitch, cifrado de campo,
+# scanlines, parpadeo, barrido y cortina de arranque.
+
 
 import random
 
@@ -193,3 +177,125 @@ def parpadeo(widget, color_a, color_b, intervalo_ms=1200):
                 pass
 
     return detener
+
+
+import random
+import string
+
+CARACTERES_CIPHER = string.hexdigits.upper() + "#$%&@*!?"
+
+def animar_codificacion_campo(
+    entry, texto_original, callback_fin=None, paso=0, max_pasos=26
+):
+  """
+    Transforma visualmente el texto de un CTkEntry en una cadena cifrada
+    sin alterar el valor original capturado previamente.
+    """
+  if not texto_original:
+    if callback_fin:
+      callback_fin()
+    return
+
+  largo = len(texto_original)
+
+  if paso < max_pasos:
+    # Mezcla caracteres aleatorios que se van estabilizando
+    fijos = int((paso / max_pasos) * largo)
+    parte_estable = "".join(
+        random.choice("0123456789ABCDEF") for _ in range(fijos)
+    )
+    parte_ruido = "".join(
+        random.choice(CARACTERES_CIPHER) for _ in range(largo - fijos)
+    )
+
+    entry.configure(state="normal")
+    entry.delete(0, "end")
+    entry.insert(0, parte_estable + parte_ruido)
+    entry.configure(state="disabled")
+
+    entry.after(
+        35,
+        animar_codificacion_campo,
+        entry,
+        texto_original,
+        callback_fin,
+        paso + 1,
+        max_pasos,
+    )
+  else:
+    # Resultado visual final tipo hash
+    hash_visual = "".join(
+        random.choice("0123456789ABCDEF") for _ in range(max(largo, 12))
+    )
+    entry.configure(state="normal")
+    entry.delete(0, "end")
+    entry.insert(0, f"0x{hash_visual}")
+    entry.configure(state="disabled")
+
+    if callback_fin:
+      callback_fin()
+
+def restaurar_campo(entry, texto_original="", es_password=False):
+  """Devuelve el campo a su estado editable normal si el login falla."""
+  entry.configure(state="normal", show="*" if es_password else "")
+  entry.delete(0, "end")
+  if texto_original:
+    entry.insert(0, texto_original)
+def barrido_pantalla(canvas, color_scan="#170F2B", paso=3, intervalo_ms=35):
+    estado = {"y": 20, "activo": True}
+    def _tick():
+        if not estado["activo"] or not canvas.winfo_exists():
+            return
+        canvas.delete("scan")
+        w, h = canvas.winfo_width(), canvas.winfo_height()
+        if h > 100:
+            canvas.create_line(18, estado["y"], w - 18, estado["y"],
+                               fill=color_scan, width=2, tags="scan")
+            canvas.tag_lower("scan")
+            estado["y"] += paso
+            if estado["y"] > h - 18:
+                estado["y"] = 18
+        canvas.after(intervalo_ms, _tick)
+    _tick()
+    return lambda: estado.update(activo=False)
+
+
+def cortina_arranque(master, color, texto="ESTABLECIENDO PERIMETRO SEGURO...",
+                     al_terminar=None):
+    import customtkinter as ctk
+    cortina = ctk.CTkFrame(master, fg_color="#070709", corner_radius=0)
+    cortina.place(x=0, y=0, relwidth=1, relheight=1)
+    ctk.CTkLabel(cortina, text=texto, font=("Consolas", 13, "bold"),
+                 text_color=color).place(relx=0.5, rely=0.47, anchor="center")
+    barra = ctk.CTkProgressBar(cortina, width=280, height=4,
+                               fg_color="#14141D", progress_color=color)
+    barra.place(relx=0.5, rely=0.52, anchor="center")
+    barra.set(0.0)
+    def _avanzar(p=0.0):
+        if not cortina.winfo_exists():
+            return
+        if p < 1.0:
+            barra.set(min(1.0, p + 0.08))
+            cortina.after(22, _avanzar, p + 0.08)
+        else:
+            cortina.destroy()
+            if al_terminar:
+                al_terminar()
+    _avanzar()
+    return cortina
+
+
+def animar_orbitales(canvases, intervalo_ms=45, paso=4):
+    """Gira los arcos 'orbita' de cada canvas (iconos Trinity/chat)."""
+    estado = {"angulo": 0, "activo": True}
+    def _tick():
+        if not estado["activo"]:
+            return
+        estado["angulo"] = (estado["angulo"] + paso) % 360
+        for i, cv in enumerate(canvases):
+            if cv.winfo_exists():
+                cv.itemconfig("orbita", start=(estado["angulo"] + i * 120) % 360)
+        if canvases and canvases[0].winfo_exists():
+            canvases[0].after(intervalo_ms, _tick)
+    _tick()
+    return lambda: estado.update(activo=False)

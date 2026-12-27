@@ -39,6 +39,7 @@ class MarcoPantallaTactica(tk.Canvas):
         self.pantalla = pantalla
         self.estado_led = "reposo"
         self._led_idx = 0
+        self.scan_y = 20
         self._activo = True
         self.bind("<Configure>", self.redibujar_marco)
         self._tick()
@@ -65,7 +66,7 @@ class MarcoPantallaTactica(tk.Canvas):
             return
         self.redibujar_marco()
         self._led_idx = (self._led_idx + 1) % 4
-        self.after(_RITMO[self.estado_led], self._tick)
+        self.after(35, self._tick)
 
     def redibujar_marco(self, event=None):
         self.delete("marco")
@@ -110,21 +111,11 @@ class MarcoPantallaTactica(tk.Canvas):
                          anchor="center", tags="marco")
 
         # Scanline suave recorriendo la pantalla
-        paso = (self._led_idx * 137) % max(h - 40, 1)
-        self.create_line(m + 4, m + 20 + paso, w - m - 4, m + 20 + paso,
+        self.scan_y += 3
+        if self.scan_y > h - m - 4:
+            self.scan_y = m + 20
+        self.create_line(m + 4, self.scan_y, w - m - 4, self.scan_y,
                          fill=self.paleta["scan"], width=2, tags="marco")
-
-        # LEDs SYS/SEC/NET/PWR: uno encendido recorriendo esquinas
-        esquinas = [(m + 14, m + 14, "SYS", "w"), (w - m - 14, m + 14, "SEC", "e"),
-                    (m + 14, h - m - 14, "NET", "w"), (w - m - 14, h - m - 14, "PWR", "e")]
-        for i, (x, y, texto, anchor) in enumerate(esquinas):
-            encendido = i == self._led_idx
-            color_led = _COLOR_ESTADO.get(self.estado_led, c) if encendido else "#1D1D1D"
-            dx = 8 if anchor == "w" else -8
-            self.create_oval(x - 3, y - 3, x + 3, y + 3, fill=color_led,
-                             outline="", tags="marco")
-            self.create_text(x + dx, y, text=texto, fill="#505050",
-                             font=("JetBrains Mono", 8, "bold"), anchor=anchor, tags="marco")
 
 
 class MarcoPantallaHUD:
