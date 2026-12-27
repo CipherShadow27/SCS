@@ -54,8 +54,14 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         "Audita tus tareas programadas (cron jobs); ahí es donde se oculta la persistencia.",
     ]
 
-    def __init__(self, master, turno="PrimeNodeX", on_exit=None, on_logout=None, show_frame_callback=None, **kwargs):
+    def __init__(self, master, turno=None, on_exit=None, on_logout=None, show_frame_callback=None, **kwargs):
         super().__init__(master, fg_color="#050608", **kwargs)
+        if not turno:
+            try:
+                from core.sistema.scs_guardia import guardia_actual
+                turno = guardia_actual()["nombre"]
+            except Exception:
+                turno = "PrimeNodeX"
         self._ia_turno = turno
         self._on_exit = on_logout or on_exit
         self._net_history = [14] * 42
@@ -187,7 +193,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.tips_nombre = ctk.CTkLabel(self.tips_card, text="", font=ctk.CTkFont(family="JetBrains Mono", size=12, weight="bold"))
         self.tips_nombre.pack()
         self.tips_texto = ctk.CTkLabel(self.tips_card, text="", wraplength=320, justify="center", font=ctk.CTkFont(size=11), text_color="#cbd5e1")
-        self.tips_texto.pack(padx=16, pady=8)
+        self.tips_texto.pack(padx=16, pady=8, fill="both", expand=True)
         self.tips_btn = ctk.CTkButton(self.tips_card, text="", height=36, corner_radius=8,
             font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"), text_color="#070709")
         # sin boton tips
@@ -222,16 +228,33 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.pulse_cv.pack(fill="both", expand=True, padx=12, pady=(0, 8))
 
         self.toasts = TacticalToastManager(self.genesis_area, monitor_shell=self.monitor)
-        self.winfo_toplevel().bind("<F3>", lambda e: [self.toasts.mostrar(agente="CypherX", titulo=t, mensaje=m) for t, m in [("TRÁFICO .ONION DETECTADO","Actividad Tor sin VPN."),("VPN CAÍDA","Túnel perdido."),("ESCANEO DE PUERTOS","Sondeo externo detectado.")]])
+        self.winfo_toplevel().bind("<F3>", lambda e: [self.toasts.mostrar(agente="CypherX", titulo=t, mensaje=m) for t, m in [("TRÁFICO .ONION DETECTADO","Actividad Tor sin VPN."),("VPN CAÍDA","Túnel perdido."),("ESCANEO DE PUERTOS","Sondeo externo detectado.")]] or self.toasts.mostrar(agente="XentinelX", titulo="CONDUCTA EN RED", mensaje="Intención bajo observación."))
         self.winfo_toplevel().bind("<F2>", lambda e: self.toasts.mostrar(
             agente=self._ia_turno, titulo="ALERTA DE GUARDIA",
             mensaje="Prueba de tarjeta emergente.",
             btn_script_txt={"PrimeNodeX":"Analizar la tostadora","XentinelX":"Veamos qué secretos ocultas","CypherX":"Activar Protocolo BSL"}.get(self._ia_turno, "Ejecutar"),
             on_script=lambda: self._accion_tarjeta_ia(self.TURNOS[self._ia_turno]["key"]),
             btn_chat_txt="Abrir chat", on_chat=lambda: print("[CHAT] guardia")))
+        if not turno:
+            try:
+                from core.sistema.scs_guardia import guardia_actual
+                turno = guardia_actual()["nombre"]
+            except Exception:
+                turno = "PrimeNodeX"
         self.cambiar_turno(turno)
+        self._vigilar_turno()
         self._desplazar_footer()
         self._loop_metricas()
+
+    def _vigilar_turno(self):
+        try:
+            from core.sistema.scs_guardia import guardia_actual
+            actual = guardia_actual()["nombre"]
+            if actual != self._ia_turno:
+                self.cambiar_turno(actual)
+        except Exception:
+            pass
+        self.after(30000, self._vigilar_turno)
 
     def cambiar_turno(self, ia_turno: str):
         self._ia_turno = ia_turno
