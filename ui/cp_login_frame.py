@@ -178,8 +178,15 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
         # Cerberus integrado: gate central sobre la tarjeta base.
         try:
             from ui.widgets.entradas.cerberus_gate_scs import CerberusGateFrame
+            def _evento_gate(agente, mensaje):
+                if getattr(self, "_terminal", None):
+                    self._terminal.insertar_inmediato(agente, mensaje)
+                estado = "exito" if "confirmada" in mensaje or "Fixer" in mensaje else "cuarentena" if "ALERTA" in mensaje else "error_clave"
+                for w in (getattr(self, "_marco", None), getattr(self, "_hud", None)):
+                    if w is not None and hasattr(w, "set_estado"):
+                        w.set_estado(estado)
             self._gate = CerberusGateFrame(
-                self, al_autenticar=self.on_success, width=380)
+                self, al_autenticar=self.on_success, callback_log_ui=_evento_gate, width=380)
             self._gate.place(relx=0.5, rely=0.5, anchor="center")
             self._gate.lift()
             tarjeta.place_forget()
