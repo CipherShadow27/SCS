@@ -11,6 +11,7 @@ Version: 0.1.0-beta "Genesis"
 ============================================================
 """
 
+import time
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
 from ui.cp_login_frame import CerberusPerimeterFrame
@@ -73,21 +74,24 @@ class BigShadowApp(ctk.CTk):
     def show_loading(self, operador: str = "root"):
         self.operador_actual = operador
         self.clear_screen()
-
-        # Cerberus actúa como pantalla intermedia antes de abrir Génesis
+        self._velo_inicio = time.monotonic()
+        self._dashboard_precargado = DashboardFrame(
+            self, show_frame_callback=None,
+            on_logout=self._cerrar_sesion_manual, on_exit=self.salir_app)
         self.current_frame = CerberusVeilFrame(self, on_complete_callback=self.show_dashboard)
         self.current_frame.pack(fill="both", expand=True)
+        self.current_frame.lift()
 
     def show_dashboard(self):
-        self.clear_screen()
+        espera = 3.0 - (time.monotonic() - getattr(self, "_velo_inicio", 0))
+        if espera > 0:
+            self.after(int(espera * 1000), self.show_dashboard)
+            return
+        velo, self.current_frame = self.current_frame, None
+        if velo is not None:
+            velo.destroy()
         self._sesion_activa = True
-
-        self.current_frame = DashboardFrame(
-            self,
-            show_frame_callback=None,
-            on_logout=self._cerrar_sesion_manual,
-            on_exit=self.salir_app
-        )
+        self.current_frame = self._dashboard_precargado
         self.current_frame.pack(fill="both", expand=True)
         self._reiniciar_inactividad()
 
