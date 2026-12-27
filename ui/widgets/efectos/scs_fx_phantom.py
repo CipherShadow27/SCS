@@ -4,7 +4,9 @@
 # scanlines, parpadeo, barrido y cortina de arranque.
 
 
+import math
 import random
+import tkinter as tk
 
 import customtkinter as ctk
 
@@ -346,3 +348,157 @@ def crear_resplandor_difuminado(color, size=190, intensidad=100):
               fill=(r, g, b, max(0, min(255, intensidad))))
     img = img.filter(ImageFilter.GaussianBlur(size * 0.09))
     return ImageTk.PhotoImage(img)
+
+
+class PulsoIA:
+    """Pulso pequeno por IA: espectro PNX, matriz XNX, latido CPX."""
+
+    def __init__(self, canvas, tipo, color, activo=True):
+        import math, random
+        self._math, self._random = math, random
+        self.c, self.tipo, self.color = canvas, tipo, color
+        self.activo, self.t = activo, 0
+        self._animar()
+
+    def _animar(self):
+        if not self.c.winfo_exists():
+            return
+        self.c.delete("pulso")
+        w = int(self.c["width"]); h = int(self.c["height"]); cy = h // 2
+        if not self.activo:
+            self.c.create_line(4, cy, w - 4, cy, fill="#2A2A33", tags="pulso")
+            return
+        self.t += 1
+        if self.tipo == "espectro":
+            for i in range(14):
+                x = 6 + i * (w - 12) // 13
+                amp = abs(self._math.sin(self.t * 0.25 + i)) * (cy - 3) + 2
+                self.c.create_line(x, cy - amp, x, cy + amp,
+                                   fill=self.color, width=2, tags="pulso")
+        elif self.tipo == "matriz":
+            for fila in range(3):
+                for col in range(12):
+                    x, y = 6 + col * (w - 12) // 11, 4 + fila * (h - 8) // 2
+                    if self._random.random() < 0.35:
+                        self.c.create_rectangle(x, y, x + 4, y + 4,
+                                                fill=self.color, outline="",
+                                                tags="pulso")
+        else:
+            puntos = []
+            for x in range(4, w - 4, 3):
+                fase = (x + self.t * 3) % 60
+                y = cy - (10 if 28 < fase < 32 else -6 if 32 <= fase < 36 else 0)
+                puntos += [x, y]
+            self.c.create_line(*puntos, fill=self.color, width=2, tags="pulso")
+        self.c.after(90, self._animar)
+
+
+# 1. ESPECTRO DE VOZ
+# ============================================================
+class NeuralVoicePulse(ctk.CTkFrame):
+    def __init__(self, master, width=190, height=44, color="#00ff66", activo=True):
+        super().__init__(master, fg_color="transparent")
+        self.w, self.h, self.color, self.activo = width, height, color, activo
+        self._phase = random.uniform(0, 6.28)
+        self.cv = tk.Canvas(self, width=width, height=height, bg="#080a0e", highlightthickness=0)
+        self.cv.pack()
+        self._animar()
+
+    def set_state(self, color, activo):
+        self.color, self.activo = color, activo
+
+    def _animar(self):
+        if not self.winfo_exists():
+            return
+        self.cv.delete("all")
+        barras = 15
+        gap = self.w // (barras + 1)
+        cy = self.h // 2
+        for i in range(barras):
+            x = (i + 1) * gap
+            if self.activo:
+                onda = abs(math.sin(self._phase + i * 0.65)) * random.uniform(0.45, 1.0)
+                amp = max(2, int(onda * (cy - 4)))
+                col = self.color
+            else:
+                amp = 1
+                col = "#242936"
+            self.cv.create_line(x, cy - amp, x, cy + amp, fill=col, width=2, capstyle="round")
+        self._phase += 0.35
+        self.after(75, self._animar)
+
+
+# 3. MATRIZ SINÁPTICA DE CELDAS
+# ============================================================
+class SynapticGridPulse(ctk.CTkFrame):
+    def __init__(self, master, width=190, height=44, color="#00ff66", activo=True):
+        super().__init__(master, fg_color="transparent")
+        self.w, self.h, self.color, self.activo = width, height, color, activo
+        self.cv = tk.Canvas(self, width=width, height=height, bg="#080a0e", highlightthickness=0)
+        self.cv.pack()
+        self._animar()
+
+    def set_state(self, color, activo):
+        self.color, self.activo = color, activo
+
+    def _animar(self):
+        if not self.winfo_exists():
+            return
+        self.cv.delete("all")
+        cols, rows = 16, 4
+        cw, ch = 8, 6
+        gx, gy = 3, 3
+        ox = (self.w - (cols * (cw + gx) - gx)) // 2
+        oy = (self.h - (rows * (ch + gy) - gy)) // 2
+        for r in range(rows):
+            for c in range(cols):
+                x1, y1 = ox + c * (cw + gx), oy + r * (ch + gy)
+                if self.activo:
+                    p = random.random()
+                    col = self.color if p > 0.74 else ("#1f2633" if p > 0.35 else "#11151c")
+                else:
+                    col = "#151922"
+                self.cv.create_rectangle(x1, y1, x1 + cw, y1 + ch, fill=col, outline="")
+        self.after(130, self._animar)
+
+
+# 9. PULSO DE CONTENCIÓN / DOBLE LATIDO
+# ============================================================
+class HeartbeatLockMonitor(ctk.CTkFrame):
+    def __init__(self, master, width=190, height=44, color="#00ff66", activo=True):
+        super().__init__(master, fg_color="transparent")
+        self.w, self.h, self.color, self.activo = width, height, color, activo
+        self.pos = 0
+        self.cv = tk.Canvas(self, width=width, height=height, bg="#080a0e", highlightthickness=0)
+        self.cv.pack()
+        self._animar()
+
+    def set_state(self, color, activo):
+        self.color, self.activo = color, activo
+
+    def _animar(self):
+        if not self.winfo_exists():
+            return
+        self.cv.delete("all")
+        cy = self.h // 2
+        self.cv.create_line(6, cy, self.w - 6, cy, fill="#151922", width=1)
+        if self.activo:
+            mid = self.w // 2
+            pts = [
+                6, cy,
+                mid - 22, cy,
+                mid - 15, cy - 12,
+                mid - 9, cy + 14,
+                mid - 3, cy - 16,
+                mid + 4, cy + 8,
+                mid + 10, cy,
+                self.w - 6, cy,
+            ]
+            self.cv.create_line(*pts, fill=self.color, width=2)
+            sx = 6 + (self.pos % (self.w - 12))
+            self.cv.create_oval(sx - 3, cy - 3, sx + 3, cy + 3, fill="#ffffff", outline=self.color, width=1)
+            self.pos += 6
+        else:
+            self.cv.create_line(14, cy, self.w - 14, cy, fill="#242936", width=1)
+        self.after(50, self._animar)
+

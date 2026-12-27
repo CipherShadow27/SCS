@@ -108,12 +108,14 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                     tam = 96
                     img = ctk.CTkImage(Image.open(ruta), size=(tam, tam))
                     self._ia_imgs.append(img)
+                    fila_ia = ctk.CTkFrame(derecho, fg_color="#070709")
+                    fila_ia.pack(pady=(0, 2))
                     etiqueta_ia = ctk.CTkLabel(
-                        derecho, image=img, text="",
+                        fila_ia, image=img, text="",
                         fg_color="#070709", corner_radius=70,
                         border_width=3 if nombre == guardia else 1,
                         border_color=color)
-                    etiqueta_ia.pack()
+                    etiqueta_ia.pack(side="left")
                     self._ia_etiquetas.append((etiqueta_ia, ruta, color, nombre == guardia))
                     if nombre == guardia:
                         self._guardia_etiqueta = etiqueta_ia
@@ -125,9 +127,17 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                 ctk.CTkLabel(derecho, text=nombre,
                              font=ctk.CTkFont(size=13, weight="bold"),
                              text_color=color).pack()
-                ctk.CTkLabel(derecho, text=rol,
-                             font=ctk.CTkFont(size=10),
-                             text_color=GRIS).pack(pady=(0, 14))
+                pass  # rol fuera, solo nombre y pulso
+                try:
+                    from ui.widgets.efectos.scs_fx_phantom import (
+                        NeuralVoicePulse, SynapticGridPulse, HeartbeatLockMonitor)
+                    _clase = {"PrimeNodeX": NeuralVoicePulse,
+                              "XentinelX": SynapticGridPulse,
+                              "CypherX": HeartbeatLockMonitor}[nombre]
+                    _clase(fila_ia, width=130, height=32, color=color,
+                           activo=(nombre == guardia)).pack(side="left", padx=(8, 0))
+                except Exception:
+                    pass
         except Exception:
             pass
 
