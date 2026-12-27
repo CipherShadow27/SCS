@@ -1,3 +1,4 @@
+from pathlib import Path
 import random
 import re
 import tkinter as tk
@@ -164,15 +165,28 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         )
         self.footer_label.pack(side="left", fill="x", expand=True)
 
+        fila_pulso = ctk.CTkFrame(self.genesis_area, fg_color="transparent")
+        fila_pulso.pack(fill="both", expand=True, padx=16, pady=(2, 4))
+        fila_pulso.grid_columnconfigure(0, weight=55, uniform="pulso")
+        fila_pulso.grid_columnconfigure(1, weight=45, uniform="pulso")
+        fila_pulso.grid_rowconfigure(0, weight=1)
         # 6. Caja de Gráfica + Píldoras de Postura de Seguridad
         pulse_box = ctk.CTkFrame(
-            self.genesis_area,
+            fila_pulso,
             fg_color="#0a0d12",
             corner_radius=10,
             border_width=1,
             border_color="#1a1f29",
         )
-        pulse_box.pack(fill="both", expand=True, padx=16, pady=(2, 4))
+        pulse_box.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        self.tips_card = ctk.CTkFrame(fila_pulso, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a1f29")
+        self.tips_card.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        self.tips_img = ctk.CTkLabel(self.tips_card, text="")
+        self.tips_img.pack(pady=(12, 4))
+        self.tips_nombre = ctk.CTkLabel(self.tips_card, text="", font=ctk.CTkFont(family="JetBrains Mono", size=12, weight="bold"))
+        self.tips_nombre.pack()
+        self.tips_texto = ctk.CTkLabel(self.tips_card, text="", wraplength=320, justify="center", font=ctk.CTkFont(size=11), text_color="#cbd5e1")
+        self.tips_texto.pack(padx=16, pady=8)
 
         pulse_top = ctk.CTkFrame(pulse_box, fg_color="transparent")
         pulse_top.pack(fill="x", padx=12, pady=(8, 4))
@@ -219,6 +233,17 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.footer_dot.configure(text_color=col)
         self.tip_btn.configure(text_color=col)
         self._reconstruir_ticker()
+        try:
+            from PIL import Image
+            clave = cfg["key"]
+            ruta = Path(__file__).resolve().parent.parent / f"assets/images/trinityox/{clave}/bnr_{clave}.png"
+            self._tips_foto = ctk.CTkImage(Image.open(ruta), size=(72, 72))
+            self.tips_img.configure(image=self._tips_foto)
+            self.tips_nombre.configure(text=ia_turno, text_color=col)
+            self.tips_texto.configure(text=cfg["frases"][0])
+            self.tips_card.configure(border_color=col)
+        except Exception:
+            pass
 
     def _reconstruir_ticker(self):
         cfg = self.TURNOS[self._ia_turno]
