@@ -17,7 +17,7 @@ import tkinter as tk
 import customtkinter as ctk
 from datetime import datetime
 from pathlib import Path
-from core.sistema.config_turnos import TURNOS
+from core.sistema.scs_guardia import TURNOS
 
 class MarcoPantallaHUD:
     """Dibuja y anima los 4 esquineros HUD (SYS, SEC, NET, PWR) sobre cualquier contenedor."""

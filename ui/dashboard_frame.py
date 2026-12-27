@@ -233,7 +233,7 @@ except Exception:
     ExtrasFrame = None
 
 try:
-    from core.sistema.theme_manager import ThemeManager
+    from core.sistema.scs_guardia import ThemeManager
 except Exception:
     ThemeManager = None
 

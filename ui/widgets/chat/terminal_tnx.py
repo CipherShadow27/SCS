@@ -13,7 +13,7 @@
 
 import time
 import tkinter as tk
-from core.sistema.config_turnos import COLORES_AGENTES
+from core.sistema.scs_guardia import COLORES_AGENTES
 import customtkinter as ctk
 
 class TerminalEnVivo(ctk.CTkFrame):

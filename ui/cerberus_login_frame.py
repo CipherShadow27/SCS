@@ -26,7 +26,7 @@ class LoginFrame(ctk.CTkFrame):
 
         # Marco táctico de fondo, color del turno.
         try:
-            from core.sistema.config_turnos import (
+            from core.sistema.scs_guardia import (
                 TURNOS, obtener_turno_actual)
             from ui.widgets.efectos.marco_pantalla import (
                 MarcoPantallaTactica)
@@ -71,7 +71,7 @@ class LoginFrame(ctk.CTkFrame):
             self._terminal.pack()
             self._frases = []
             try:
-                from core.sistema.config_turnos import MENSAJES_LOG
+                from core.sistema.scs_guardia import MENSAJES_LOG
                 self._frases = list(MENSAJES_LOG)
             except Exception:
                 pass

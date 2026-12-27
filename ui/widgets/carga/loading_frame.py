@@ -46,7 +46,7 @@ from pathlib import Path
 
 import customtkinter as ctk
 
-from core.sistema.theme_manager import ThemeManager
+from core.sistema.scs_guardia import ThemeManager
 from core.ia.phrases_manager import PhraseManager
 
 try:
