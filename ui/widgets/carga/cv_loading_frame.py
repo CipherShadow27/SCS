@@ -71,7 +71,7 @@ def _turno_actual():
     return ("TURNO NOCTURNO", "CypherX", ROJO, "Cypher protege, guardia nocturna.")
 
 
-class Cerberus(ctk.CTkFrame):
+class CerberusVeilFrame(ctk.CTkFrame):
 
     def __init__(self, master, on_complete_callback):
         super().__init__(master)
@@ -185,59 +185,19 @@ class Cerberus(ctk.CTkFrame):
 
     # -- Esquinas HUD / LEDs -------------------------------------------
     def _crear_esquinas(self):
-        # Marco fino que une las 4 esquinas (1px, color del turno).
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=900, height=1).place(relx=0.5, y=10, anchor="n")
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=900, height=1).place(relx=0.5, rely=1.0, y=-10, anchor="s")
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=1, height=540).place(x=10, rely=0.5, anchor="w")
-        ctk.CTkFrame(self, fg_color=self.color_turno, width=1, height=540).place(relx=1.0, x=-10, rely=0.5, anchor="e")
+        """Marco tactico + HUD unificados, estado carga."""
+        from ui.widgets.efectos.marco_pantalla import (
+            MarcoPantallaTactica, MarcoPantallaHUD)
+        from core.sistema.scs_guardia import guardia_actual
+        self._marco = MarcoPantallaTactica(self, pantalla="CERBERUS VEIL")
+        self._marco.place(relx=0, rely=0, relwidth=1, relheight=1)
+        import tkinter as tk
+        tk.Misc.lower(self._marco)
+        self._hud = MarcoPantallaHUD(
+            self, color_turno=guardia_actual()["color"], bg_color="#070709")
+        self._hud.set_estado("carga")
+        self._marco.set_estado("carga")
 
-        self._leds = []
-        self._led_indice = 0
-        # Esquinas dibujadas con líneas, no con caracteres: así
-        # quedan simétricas en cualquier fuente. Cada esquina es
-        # una L de 28x28, 2px de grosor, en el color del turno.
-        # (relx, rely, x, y, anchor, texto_led, color_led, x_led)
-        esquinas = [
-            (0.0, 0.0, 10, 10, "nw", "SYS", VERDE, 44),
-            (1.0, 0.0, -10, 10, "ne", "SEC", self.color_turno, -44),
-            (0.0, 1.0, 10, -10, "sw", "NET", MORADO, 44),
-            (1.0, 1.0, -10, -10, "se", "PWR", self.color_turno, -44),
-        ]
-        for relx, rely, x, y, anchor, texto, color, x_led in esquinas:
-            # Línea horizontal de la L.
-            ctk.CTkFrame(self, fg_color=self.color_turno, width=28, height=2).place(
-                relx=relx, rely=rely, x=x, y=y, anchor=anchor)
-            # Línea vertical de la L.
-            ctk.CTkFrame(self, fg_color=self.color_turno, width=2, height=28).place(
-                relx=relx, rely=rely, x=x, y=y, anchor=anchor)
-            # LED + etiqueta, junto a la esquina, sin tocarla.
-            marco = ctk.CTkFrame(self, fg_color=FONDO)
-            marco.place(relx=relx, rely=rely, x=x_led, y=y, anchor=anchor)
-            led = ctk.CTkLabel(
-                marco, text="●", font=ctk.CTkFont(size=13, weight="bold"),
-                text_color="#222222",
-            )
-            led.pack(side="left", padx=(0, 2))
-            ctk.CTkLabel(
-                marco, text=texto,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS,
-            ).pack(side="left")
-            self._leds.append((led, color))
-        self.after(300, self._parpadear_leds)
-
-    def _parpadear_leds(self):
-        """Un solo LED encendido a la vez, recorriendo las esquinas."""
-        if not self.winfo_exists():
-            return
-        try:
-            for i, (led, color) in enumerate(self._leds):
-                led.configure(text_color=color if i == self._led_indice else "#222222")
-            self._led_indice = (self._led_indice + 1) % len(self._leds)
-        except Exception:
-            pass
-        self.after(450, self._parpadear_leds)
-
-    # -- Señal análoga --------------------------------------------------
     def _crear_senal(self):
         self._senal_activa = True
         self._senal_t = 0.0

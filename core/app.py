@@ -14,7 +14,7 @@ Version: 0.1.0-beta "Genesis"
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
 from ui.cp_login_frame import CerberusPerimeterFrame
-from ui.widgets.carga.loading_frame import Cerberus
+from ui.widgets.carga.cv_loading_frame import CerberusVeilFrame
 from ui.dashboard_frame import DashboardFrame
 from core.ia.cpx_kernel_scs import CypherKernel
 
@@ -75,7 +75,7 @@ class BigShadowApp(ctk.CTk):
         self.clear_screen()
 
         # Cerberus actúa como pantalla intermedia antes de abrir Génesis
-        self.current_frame = Cerberus(self, on_complete_callback=self.show_dashboard)
+        self.current_frame = CerberusVeilFrame(self, on_complete_callback=self.show_dashboard)
         self.current_frame.pack(fill="both", expand=True)
 
     def show_dashboard(self):
