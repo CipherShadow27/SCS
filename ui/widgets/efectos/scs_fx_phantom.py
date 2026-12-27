@@ -502,3 +502,44 @@ class HeartbeatLockMonitor(ctk.CTkFrame):
             self.cv.create_line(14, cy, self.w - 14, cy, fill="#242936", width=1)
         self.after(50, self._animar)
 
+
+
+# ============================================================
+class IrisOpticalScanner(ctk.CTkFrame):
+    def __init__(self, master, width=190, height=44, color="#00ff66", activo=True):
+        super().__init__(master, fg_color="transparent")
+        self.w, self.h, self.color, self.activo = width, height, color, activo
+        self.ang = 0
+        self.cv = tk.Canvas(self, width=width, height=height, bg="#080a0e", highlightthickness=0)
+        self.cv.pack()
+        self._animar()
+
+    def set_state(self, color, activo):
+        self.color, self.activo = color, activo
+
+    def _animar(self):
+        if not self.winfo_exists():
+            return
+        self.cv.delete("all")
+        cx, cy = self.w // 2, self.h // 2
+        r_ext = (self.h // 2) - 4
+        r_mid = r_ext - 5
+        r_pup = 4 + int(2 * math.sin(math.radians(self.ang * 2))) if self.activo else 3
+        col = self.color if self.activo else "#242936"
+
+        self.cv.create_oval(cx - r_ext, cy - r_ext, cx + r_ext, cy + r_ext, outline="#181d26", width=1)
+        if self.activo:
+            for off in (0, 120, 240):
+                self.cv.create_arc(cx - r_ext, cy - r_ext, cx + r_ext, cy + r_ext,
+                                   start=self.ang + off, extent=65, style="arc", outline=col, width=2)
+            for off in (45, 225):
+                self.cv.create_arc(cx - r_mid, cy - r_mid, cx + r_mid, cy + r_mid,
+                                   start=-self.ang + off, extent=90, style="arc", outline=col, width=1)
+            self.ang = (self.ang + 5) % 360
+
+        self.cv.create_oval(cx - r_pup, cy - r_pup, cx + r_pup, cy + r_pup, outline=col, width=2)
+        self.cv.create_line(cx - r_ext - 16, cy, cx - r_ext - 3, cy, fill=col, width=1)
+        self.cv.create_line(cx + r_ext + 3, cy, cx + r_ext + 16, cy, fill=col, width=1)
+        self.after(55, self._animar)
+
+

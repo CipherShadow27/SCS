@@ -130,10 +130,10 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                 pass  # rol fuera, solo nombre y pulso
                 try:
                     from ui.widgets.efectos.scs_fx_phantom import (
-                        NeuralVoicePulse, SynapticGridPulse, HeartbeatLockMonitor)
+                        NeuralVoicePulse, SynapticGridPulse, IrisOpticalScanner)
                     _clase = {"PrimeNodeX": NeuralVoicePulse,
-                              "XentinelX": SynapticGridPulse,
-                              "CypherX": HeartbeatLockMonitor}[nombre]
+                              "XentinelX": IrisOpticalScanner,
+                              "CypherX": SynapticGridPulse}[nombre]
                     _clase(fila_ia, width=130, height=32, color=color,
                            activo=(nombre == guardia)).pack(side="left", padx=(8, 0))
                 except Exception:
