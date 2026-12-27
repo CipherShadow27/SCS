@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from ui.widgets.dashboard.floating_deck_modal import UnifiedFloatingDeck
+from ui.widgets.chat.chat_overlay import UnifiedFloatingDeck
 
 class AgentWorkspaceView(ctk.CTkFrame):
     """Vista modular de 4 zonas para PNX / XNX / CPX con Plan Guiado PNX y Deck flotante."""

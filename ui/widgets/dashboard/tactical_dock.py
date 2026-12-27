@@ -1,6 +1,6 @@
 import tkinter as tk
 import customtkinter as ctk
-from ui.widgets.dashboard.telemetry_widgets import MiniSparkline, NetPacketBus
+from ui.widgets.dashboard.telemetria_ui_scs import MiniSparkline, NetPacketBus
 
 
 class CollapsibleTacticalDock(ctk.CTkFrame):
