@@ -5,6 +5,7 @@ import customtkinter as ctk
 from ui.widgets.dashboard.tactical_dock import CollapsibleTacticalDock
 from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
 from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
+from ui.widgets.dashboard.nodal_salida import TacticalExitModal
 
 
 class GenesisCitadelFrame(ctk.CTkFrame):
@@ -76,7 +77,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
             self.monitor.body,
             turno=self._ia_turno,
             on_select=self._cambiar_pantalla,
-            on_exit=self._cerrar_sesion,
+            on_exit=self._pedir_salida,
         )
         self.dock.pack(side="left", fill="y", padx=(4, 8), pady=4)
 
@@ -254,6 +255,16 @@ class GenesisCitadelFrame(ctk.CTkFrame):
 
     def _accion_tarjeta_ia(self, key: str):
         print(f"[ACTION] Acción rápida disparada en: {key}")
+
+    def _pedir_salida(self):
+        try:
+            from core.ia.sonido_ia import sonar
+            sonar("salir")
+        except Exception:
+            pass
+        if not hasattr(self, "_modal_salida"):
+            self._modal_salida = TacticalExitModal(self, on_confirm=self._cerrar_sesion)
+        self._modal_salida.mostrar()
 
     def _cerrar_sesion(self):
         self.dock.stop()

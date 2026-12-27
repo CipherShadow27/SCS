@@ -22,6 +22,7 @@ import time
 
 import pyotp
 import qrcode
+from pathlib import Path
 from PIL import Image
 
 from core import auth_manager
@@ -30,7 +31,7 @@ from core import auth_manager
 class CypherKernel:
     """Núcleo criptográfico de CypherX con telemetría de XentinelX."""
 
-    def __init__(self, xentinel_log="xentinel_audit.log", cerberus_lock="cerberus.lock"):
+    def __init__(self, xentinel_log="logs/xentinel_audit.log", cerberus_lock="cerberus.lock"):
         self.xentinel_log = xentinel_log
         self.cuarentena_segundos = 30
         self.intentos_hostiles = 0
@@ -41,6 +42,7 @@ class CypherKernel:
         self.xentinel = logging.getLogger("XentinelWatcher")
         self.xentinel.setLevel(logging.INFO)
         if not self.xentinel.handlers:
+            Path(self.xentinel_log).parent.mkdir(parents=True, exist_ok=True)
             handler = logging.FileHandler(self.xentinel_log, encoding="utf-8")
             handler.setFormatter(logging.Formatter(
                 "[%(asctime)s] [XENTINEL//%(levelname)s] %(message)s", datefmt="%H:%M:%S"))
