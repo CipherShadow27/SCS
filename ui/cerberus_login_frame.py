@@ -29,11 +29,12 @@ class LoginFrame(ctk.CTkFrame):
             from core.sistema.scs_guardia import (
                 TURNOS, obtener_turno_actual)
             from ui.widgets.efectos.marco_pantalla import (
-                MarcoPantallaTactica)
+                MarcoPantallaTactica, MarcoPantallaHUD)
             self._turno = obtener_turno_actual()
             self._color = TURNOS[self._turno]["color"]
             self._marco = MarcoPantallaTactica(self, turno=self._turno)
             self._marco.place(relx=0, rely=0, relwidth=1, relheight=1)
+            self._hud = MarcoPantallaHUD(self._marco, color_turno=self._color, bg_color="#070709")
         except Exception:
             self._turno = "NOCTURNO"
             self._color = "#EF4444"
