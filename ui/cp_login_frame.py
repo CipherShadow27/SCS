@@ -92,6 +92,7 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                          font=ctk.CTkFont(size=10),
                          text_color=GRIS).pack(pady=(0, 14))
             self._ia_imgs = []
+            self._ia_etiquetas = []
             for nombre, rol, color, ruta in (
                 ("PrimeNodeX", "Lógica, líder y arquitecto.\nContacto directo; siempre deja un plan", "#10B981",
                  "assets/images/trinityox/pnx/pnx.png"),
@@ -104,7 +105,7 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                     from PIL import Image
                     guardia = {"MATUTINO": "PrimeNodeX", "VESPERTINO": "XentinelX",
                                "NOCTURNO": "CypherX"}.get(self._turno)
-                    tam = 124 if nombre == guardia else 92
+                    tam = 80
                     img = ctk.CTkImage(Image.open(ruta), size=(tam, tam))
                     self._ia_imgs.append(img)
                     etiqueta_ia = ctk.CTkLabel(
@@ -113,6 +114,7 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                         border_width=3 if nombre == guardia else 1,
                         border_color=color)
                     etiqueta_ia.pack()
+                    self._ia_etiquetas.append((etiqueta_ia, ruta, color, nombre == guardia))
                     if nombre == guardia:
                         self._guardia_etiqueta = etiqueta_ia
                         self._guardia_ruta = ruta
@@ -250,24 +252,35 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
             pass
 
         self.user_entry.focus_set()
+        self.after(400, self._anillo_guardia)
 
-
-
-    def _orbita_guardia(self, angulo=0):
-        """Gira lento la imagen del guardia: sus arcos orbitan."""
-        etiqueta = getattr(self, "_guardia_etiqueta", None)
-        ruta = getattr(self, "_guardia_ruta", None)
-        if etiqueta is None or not ruta or not etiqueta.winfo_exists():
-            return
-        try:
-            from PIL import Image
-            base = Image.open(ruta).convert("RGBA")
-            girada = base.rotate(angulo, resample=Image.BICUBIC, expand=False)
-            self._orbita_img = ctk.CTkImage(girada, size=(124, 124))
-            etiqueta.configure(image=self._orbita_img)
-        except Exception:
-            return
-        self.after(80, self._orbita_guardia, (angulo + 2) % 360)
+    def _anillo_guardia(self):
+        """Anillo HUD en las tres IA; el guardia gira, reposo quieto."""
+        import tkinter as tk
+        from PIL import Image, ImageTk
+        from ui.widgets.efectos.scs_fx_phantom import AvatarGuardiaHUD
+        self._anillos = []
+        self._anillo_fotos = []
+        for etiqueta, ruta, color, es_guardia in getattr(self, "_ia_etiquetas", []):
+            if not etiqueta.winfo_exists():
+                continue
+            padre = etiqueta.master
+            x, y = etiqueta.winfo_x(), etiqueta.winfo_y()
+            w, h = etiqueta.winfo_width(), etiqueta.winfo_height()
+            lado = 104
+            cv = tk.Canvas(padre, width=lado, height=lado,
+                           bg="#070709", highlightthickness=0)
+            cv.place(x=x + w // 2 - lado // 2, y=y + h // 2 - lado // 2)
+            img = Image.open(ruta).convert("RGBA").resize((80, 80))
+            foto = ImageTk.PhotoImage(img)
+            self._anillo_fotos.append(foto)
+            cv.create_image(lado // 2, lado // 2, image=foto)
+            tk.Misc.lift(cv)
+            anillo = AvatarGuardiaHUD(cv, lado // 2, lado // 2,
+                                      radio_ext=46, color=color)
+            if not es_guardia:
+                anillo.stop()
+            self._anillos.append(anillo)
 
     def _siguiente_frase(self):
         if getattr(self, "_terminal", None) is None or not self._frases:
@@ -282,7 +295,6 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
             except Exception:
                 pass
         self.after(4500, self._siguiente_frase)
-
 
     def _sacudir(self, paso=0):
         desplazamientos = [-12, 12, -9, 9, -6, 6, -3, 3, 0]
@@ -316,20 +328,6 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
         self.entry.configure(show="" if self._mostrando else "*")
         self._ojo.configure(
             text="Ocultar" if self._mostrando else "Mostrar")
-
-
-    def _pulso_guardia(self, grande=True):
-        if not self.winfo_exists():
-            return
-        try:
-            from PIL import Image
-            tam = 132 if grande else 124
-            self._guardia_img = ctk.CTkImage(
-                Image.open(self._guardia_ruta), size=(tam, tam))
-            self._guardia_etiqueta.configure(image=self._guardia_img)
-        except Exception:
-            return
-        self.after(900, lambda: self._pulso_guardia(not grande))
 
 
     def _pulso_logo(self, grande=True):

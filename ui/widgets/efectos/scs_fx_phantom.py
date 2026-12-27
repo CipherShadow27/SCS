@@ -299,3 +299,38 @@ def animar_orbitales(canvases, intervalo_ms=45, paso=4):
             canvases[0].after(intervalo_ms, _tick)
     _tick()
     return lambda: estado.update(activo=False)
+
+
+class AvatarGuardiaHUD:
+    """Anillo exterior HUD con muescas girando alrededor del guardia."""
+
+    def __init__(self, canvas, cx, cy, radio_ext=70, color="#E61938"):
+        import math
+        self._math = math
+        self.c, self.cx, self.cy = canvas, cx, cy
+        self.r_ext, self.color = radio_ext, color
+        self.angulo = 0
+        self._running = True
+        self._animar_anillo()
+
+    def _animar_anillo(self):
+        if not self._running or not self.c.winfo_exists():
+            return
+        self.c.delete("hud_rotativo")
+        cx, cy, r, a = self.cx, self.cy, self.r_ext, self.angulo
+        bbox = (cx - r, cy - r, cx + r, cy + r)
+        for inicio in (a - 32, a + 148):
+            self.c.create_arc(bbox, start=inicio, extent=64, style="arc",
+                              outline=self.color, width=2, tags="hud_rotativo")
+        for deg in (a, a + 180):
+            rad = self._math.radians(deg)
+            self.c.create_line(cx + self._math.cos(rad) * r,
+                               cy - self._math.sin(rad) * r,
+                               cx + self._math.cos(rad) * (r + 8),
+                               cy - self._math.sin(rad) * (r + 8),
+                               fill=self.color, width=2, tags="hud_rotativo")
+        self.angulo = (self.angulo + 3) % 360
+        self.c.after(45, self._animar_anillo)
+
+    def stop(self):
+        self._running = False
