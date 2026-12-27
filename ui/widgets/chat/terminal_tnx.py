@@ -167,6 +167,7 @@ class TerminalEnVivo(ctk.CTkFrame):
       return
 
     self.escribiendo = True
+    self._agente_actual = agente
     hora = time.strftime("%H:%M")
 
     self.textbox.configure(state="normal")
@@ -188,7 +189,7 @@ class TerminalEnVivo(ctk.CTkFrame):
     self.textbox.delete("end-2c", "end-1c")
 
     if indice < len(texto):
-      self.textbox.insert("end", texto[indice], "sys")
+      self.textbox.insert("end", texto[indice], getattr(self, "_agente_actual", "sys"))
       self.textbox.insert("end", "█", "cursor")
       self.textbox.see("end")
       self.textbox.configure(state="disabled")
@@ -212,7 +213,7 @@ class TerminalEnVivo(ctk.CTkFrame):
 
     self.textbox.insert("end", f"[{hora}] ", "hora")
     self.textbox.insert("end", f"> {agente}: ", agente)
-    self.textbox.insert("end", f"{texto}\n", "sys")
+    self.textbox.insert("end", f"{texto}\n", agente)
     self.textbox.see("end")
     self.textbox.configure(state="disabled")
 

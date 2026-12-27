@@ -181,6 +181,11 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
             def _evento_gate(agente, mensaje):
                 if getattr(self, "_terminal", None):
                     self._terminal.insertar_inmediato(agente, mensaje)
+                try:
+                    from core.ia.sonido_ia import sonar
+                    sonar("login_ok" if "confirmada" in mensaje else "login_error")
+                except Exception:
+                    pass
                 estado = "exito" if "confirmada" in mensaje or "Fixer" in mensaje else "cuarentena" if "ALERTA" in mensaje else "error_clave"
                 for w in (getattr(self, "_marco", None), getattr(self, "_hud", None)):
                     if w is not None and hasattr(w, "set_estado"):

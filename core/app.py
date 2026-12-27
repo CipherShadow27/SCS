@@ -11,6 +11,7 @@ Version: 0.1.0-beta "Genesis"
 ============================================================
 """
 
+import os
 import time
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
@@ -28,7 +29,7 @@ class BigShadowApp(ctk.CTk):
         self.title("BigShadow Labs - Core System")
 
         # --- CONTROL DE INACTIVIDAD GLOBAL ---
-        self.tiempo_inactividad = 300  # 5 minutos (ajusta según necesites)
+        self.tiempo_inactividad = int(os.getenv("SCS_INACTIVIDAD", "300"))  # 5 minutos (ajusta según necesites)
         self._timer_inactividad = None
         self._sesion_activa = False
         self.operador_actual = None
