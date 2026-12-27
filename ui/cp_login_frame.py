@@ -163,6 +163,17 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
         tarjeta.pack_propagate(False)
         tarjeta.configure(height=430)
 
+        # Cerberus integrado: gate central sobre la tarjeta base.
+        try:
+            from ui.widgets.entradas.cerberus_gate_scs import CerberusGateFrame
+            self._gate = CerberusGateFrame(
+                self, al_autenticar=self.on_success, width=380)
+            self._gate.place(relx=0.5, rely=0.5, anchor="center")
+            self._gate.lift()
+            tarjeta.place_forget()
+        except Exception:
+            self._gate = None
+
         ctk.CTkLabel(tarjeta, text="BSL  //  KERNEL_V2.0",
                      font=ctk.CTkFont(size=11), text_color=GRIS).pack(pady=(24, 4))
         ctk.CTkLabel(tarjeta, text="Perímetro sellado.",
@@ -274,17 +285,13 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
 
 
     def _sacudir(self, paso=0):
-        if not self.winfo_exists():
-            return
-        desplazamientos = [0, -12, 12, -8, 8, -4, 4, 0]
-        if paso >= len(desplazamientos):
-            self._tarjeta.place(relx=0.5, rely=0.5, anchor="center")
-            return
-        self._tarjeta.place(
-            relx=0.5, rely=0.5, anchor="center",
-            x=desplazamientos[paso])
-        self.after(45, lambda: self._sacudir(paso + 1))
-
+        desplazamientos = [-12, 12, -9, 9, -6, 6, -3, 3, 0]
+        if idx < len(desplazamientos):
+            offset = desplazamientos[idx]
+            self.pack_configure(padx=(20 + offset, 20 - offset))
+            self.after(30, lambda: self._animar_temblor(idx + 1))
+        else:
+            self.pack_configure(padx=0)
 
     def _glitch_logo(self, paso=0):
         if not self.winfo_exists():

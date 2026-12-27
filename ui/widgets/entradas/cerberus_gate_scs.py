@@ -283,10 +283,10 @@ class CerberusGateFrame(ctk.CTkFrame):
         desplazamientos = [-12, 12, -9, 9, -6, 6, -3, 3, 0]
         if idx < len(desplazamientos):
             offset = desplazamientos[idx]
-            self.pack_configure(padx=(20 + offset, 20 - offset))
+            self.place_configure(relx=0.5, rely=0.5, x=offset, anchor='center')
             self.after(30, lambda: self._animar_temblor(idx + 1))
         else:
-            self.pack_configure(padx=0)
+            self.place_configure(relx=0.5, rely=0.5, x=0, anchor='center')
 
     def _sellar_perimetro(self, segundos: int):
         self.perimetro_sellado = True
@@ -336,13 +336,18 @@ class CerberusGateFrame(ctk.CTkFrame):
             box, text="SINCRONIZAR TOKEN CERBERUS", font=("Consolas", 11, "bold"), text_color="#00f0ff"
         ).pack(pady=(12, 8))
 
-        qr_pil = self.cypher.generar_qr_vinculacion()
+        try:
+            qr_pil = self.cypher.generar_qr_vinculacion()
+        except Exception:
+            ctk.CTkLabel(
+                box, text="2FA aun no enrolado.\nSe activa al crear el usuario asignado.",
+                font=("Consolas", 11), text_color="#94a3b8").pack(pady=40)
+            return
         qr_ctk = ctk.CTkImage(light_image=qr_pil, dark_image=qr_pil, size=(190, 190))
         ctk.CTkLabel(box, text="", image=qr_ctk).pack(pady=5)
-
         ctk.CTkLabel(
-            box, text=f"SEMILLA: {self.cypher.totp_semilla}", font=("Consolas", 10), text_color="#94a3b8"
-        ).pack(pady=(4, 10))
+            box, text="Escanea con tu app 2FA. La semilla no se muestra.",
+            font=("Consolas", 10), text_color="#94a3b8").pack(pady=(4, 10))
 
     def _abrir_modal_fixer(self):
         modal = ctk.CTkToplevel(self)
