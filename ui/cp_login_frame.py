@@ -44,7 +44,7 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
         try:
             from ui.widgets.chat.terminal_tnx import TerminalEnVivo
             lateral = ctk.CTkFrame(self, fg_color="#070709")
-            lateral.place(relx=0.04, rely=0.5, anchor="w")
+            lateral.place(relx=0.17, rely=0.5, anchor="center")
             try:
                 from PIL import Image
                 from core.sistema.resource_manager import Images
@@ -84,7 +84,7 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
         # Lateral derecho: las tres IA, identidad por color.
         try:
             derecho = ctk.CTkFrame(self, fg_color="#070709")
-            derecho.place(relx=0.96, rely=0.5, anchor="e")
+            derecho.place(relx=0.83, rely=0.5, anchor="center")
             ctk.CTkLabel(derecho, text="TRINITYOX",
                          font=ctk.CTkFont(size=16, weight="bold"),
                          text_color="white").pack(pady=(0, 2))
