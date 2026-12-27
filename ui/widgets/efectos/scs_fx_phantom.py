@@ -334,3 +334,15 @@ class AvatarGuardiaHUD:
 
     def stop(self):
         self._running = False
+
+
+def crear_resplandor_difuminado(color, size=190, intensidad=100):
+    """Aura radial suave detras del logo, intensidad 0-255."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageTk
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    r = int(color[1:3], 16); g = int(color[3:5], 16); b = int(color[5:7], 16)
+    d.ellipse((size * 0.18, size * 0.18, size * 0.82, size * 0.82),
+              fill=(r, g, b, max(0, min(255, intensidad))))
+    img = img.filter(ImageFilter.GaussianBlur(size * 0.09))
+    return ImageTk.PhotoImage(img)
