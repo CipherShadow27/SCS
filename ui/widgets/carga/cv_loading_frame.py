@@ -1,523 +1,558 @@
-"""
-============================================================
-BIGSHADOW LABS | Shadow Core Security
-------------------------------------------------------------
-Module:  CypherX Engine
-Version: 0.1.0-beta "Genesis"
-------------------------------------------------------------
-@Author:     CypherWolf
-@Module:     loading_frame.py
-@Description: pantalla de carga cerberus
-    Cerberus con color por hora / turno de la Trinity:
-    - Mañana 06:00-11:59: PrimeNodeX, verde, turno diurno.
-    - Tarde 12:00-18:59: XentinelX, morado, turno vespertino.
-    - Noche 19:00-05:59: CypherX, rojo, turno nocturno.
-    Ese color manda en el título, la barra, el borde de
-    la terminal y la etiqueta del turno.
-    Las 3 cabezas de Cerberus son los lobos wolf_pnx /
-    wolf_xnx / wolf_cpx: primero aparece una sola, se
-    funde a la siguiente (fade con Pillow, con after(),
-    sin hilos), y al final quedan las 3, con la IA en
-    turno centrada, más grande y con "EN GUARDIA".
-    Terminal con formato: hora [HH:MM:SS] en gris, nombre
-    de cada IA en su color, y barra de progreso
-    determinada con %.
-    Esquinas tipo HUD militar, como en la web: esquinas
-    dibujadas con líneas (simétricas, sin caracteres
-    ┌ ┐ └ ┘ que la fuente no dibuja bien) unidas por un
-    marco fino en el color del turno + un LED que va
-    recorriendo las 4 esquinas en ciclo (SYS / SEC /
-    NET / PWR), para que no sea solo la barra.
-    Señal análoga (osciloscopio) bajo la barra: onda en
-    el color del turno con picos ocasionales, como si
-    algo se hubiera infiltrado. Al terminar, sello
-    centrado "ACCESO CONCEDIDO" parpadeando.
-    Misma firma que el original: Cerberus(master,
-    on_complete_callback), mismos tiempos de carga y mismo
-    ScriptExecutor con Core_Security.sh.
-============================================================
-"""
-
 import math
 import random
+import string
+import time
 import tkinter as tk
-from datetime import datetime
-from pathlib import Path
-
 import customtkinter as ctk
-
-from core.sistema.scs_guardia import ThemeManager
-from core.ia.phrases_manager import PhraseManager
-
-try:
-    from PIL import Image
-except Exception:  # pragma: no cover - sin Pillow no hay imágenes
-    Image = None
-
-VERDE = "#00ff00"
-MORADO = "#c86bff"
-ROJO = "#ff3b30"
-GRIS = "#aaaaaa"
-FONDO = "#0a0a0a"
-
-
-def _turno_actual():
-    """(nombre_turno, ia_en_guardia, color, frase) según la hora local."""
-    hora = datetime.now().hour
-    if 6 <= hora < 12:
-        return ("TURNO DIURNO", "PrimeNodeX", VERDE, "Prime piensa, el sistema despierta.")
-    if 12 <= hora < 19:
-        return ("TURNO VESPERTINO", "XentinelX", MORADO, "Xentinel ve, vigilancia activa.")
-    return ("TURNO NOCTURNO", "CypherX", ROJO, "Cypher protege, guardia nocturna.")
-
+from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 
 class CerberusVeilFrame(ctk.CTkFrame):
+    """Pantalla de acceso megacorporativa con 3 lobos, ojo vigilante, terminal cifrada y mapa Onion."""
 
-    def __init__(self, master, on_complete_callback):
-        super().__init__(master)
-        self.on_complete_callback = on_complete_callback
+    FASES = [
+        (0, "PNX", "PrimeNodeX", "#00ff66", "VERIFICANDO ARQUITECTURA Y POLKIT...",
+         "PrimeNodeX: 'Núcleo lógico desbloqueado. Modo solo lectura verificado.'"),
+        (34, "XNX", "XentinelX", "#a855f7", "CALIBRANDO ÓPTICA DE RED Y SENSORES...",
+         "XentinelX: 'Te estoy observando... superficie de red escaneada sin intrusos.'"),
+        (68, "CPX", "CypherX", "#ff2a2a", "ARMANDO CONTENCIÓN Y PERÍMETRO...",
+         "CypherX: 'Perímetro sellado. Protocolos de defensa listos.'"),
+    ]
 
-        self.nombre_turno, self.ia_turno, self.color_turno, self.frase_turno = _turno_actual()
-        self._clave_turno = {"PrimeNodeX": "pnx", "XentinelX": "xnx", "CypherX": "cpx"}[self.ia_turno]
-        # Las 3 cabezas, en orden de carga.
-        self._cabezas = [
-            ("pnx", "PrimeNodeX", "Lógica", VERDE, "assets/images/trinityox/pnx/wolf_pnx.png"),
-            ("xnx", "XentinelX", "Visión", MORADO, "assets/images/trinityox/xnx/wolf_xnx.png"),
-            ("cpx", "CypherX", "Defensa", ROJO, "assets/images/trinityox/cpx/wolf_cpx.png"),
-        ]
-        self._fotos = {}  # (clave, tamaño, alfa) -> CTkImage, para no regenerar
-        self._cabeza_actual = 0
-        self._fundiendo = False
+    CHECKS = [
+        (18, "INTEGRIDAD DE KERNEL Y HASHES"),
+        (45, "SANDBOX SOLO LECTURA (OPSEC)"),
+        (72, "SENSORES .ONION Y TRÁFICO SALIENTE"),
+        (92, "SINCRONIZACIÓN TRINITYOX (3 NODOS)"),
+    ]
 
-        # Fondo oscuro fijo, igual que el login: antes era
-        # transparente y se veía el gris claro de la ventana,
-        # por eso se notaba el cuadrado al aplicar el fade.
-        self.configure(fg_color=FONDO)
+    def __init__(self, master, imagenes_lobos: dict = None, on_complete=None, on_complete_callback=None, **kwargs):
+        super().__init__(master, fg_color="#050608", **kwargs)
+        self.on_complete = on_complete or on_complete_callback
+        self.progreso = 0
+        self._fase_idx = -1
+        self._check_idx = 0
+        self._ang = 0
+        self._eye_x = 0.0
+        self._eye_target_x = 0.0
+        self._blink = 0
+        self._pkt_t = 0.0
+        self._running = True
+        self._tk_imgs = {}
 
-        # Acento del turno, fino, arriba de toda la pantalla.
-        ctk.CTkFrame(self, height=3, fg_color=self.color_turno, corner_radius=0).pack(fill="x")
+        if not imagenes_lobos:
+            from pathlib import Path as _P
+            _r = _P(__file__).resolve().parents[3] / "assets/images/trinityox"
+            imagenes_lobos = {"PNX": _r/"pnx/wolf_pnx.png", "XNX": _r/"xnx/wolf_xnx.png", "CPX": _r/"cpx/wolf_cpx.png"}
+        if imagenes_lobos:
+            try:
+                from PIL import Image, ImageDraw, ImageTk
+                for k, ruta in imagenes_lobos.items():
+                    if ruta:
+                        im = Image.open(ruta).convert("RGBA").resize((66, 66), Image.LANCZOS)
+                        mask = Image.new("L", (66, 66), 0)
+                        ImageDraw.Draw(mask).ellipse((0, 0, 66, 66), fill=255)
+                        im.putalpha(mask)
+                        self._tk_imgs[k] = ImageTk.PhotoImage(im)
+            except Exception:
+                pass
 
-        # Título
-        ctk.CTkLabel(
-            self, text="CERBERUS",
-            font=ctk.CTkFont(size=30, weight="bold"), text_color=self.color_turno,
-        ).pack(pady=(18, 2))
-        ctk.CTkLabel(
-            self, text="INICIALIZANDO SISTEMA…  ·  3 CABEZAS, 1 GUARDIÁN",
-            font=ctk.CTkFont(family="JetBrains Mono", size=12), text_color=GRIS,
-        ).pack()
-        ctk.CTkLabel(
-            self, text=f"{self.nombre_turno}  ·  {self.ia_turno.upper()}  ·  {datetime.now().strftime('%H:%M')}",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=self.color_turno,
-        ).pack(pady=(4, 2))
-        ctk.CTkLabel(
-            self, text=self.frase_turno,
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=GRIS,
-        ).pack(pady=(0, 8))
-
-        # Las 3 cabezas: primero una sola con fade, luego las 3 juntas.
-        self._crear_cabezas()
-
-        # Barra de progreso determinada, con porcentaje.
-        self.progress = ctk.CTkProgressBar(
-            self, width=680, height=14, mode="determinate",
-            fg_color="#1a1a1a", progress_color=self.color_turno,
+        self.monitor = TacticalMonitorShell(
+            self,
+            color="#38bdf8",
+            titulo="BSL_DEFENSE // RESTRICTED ACCESS TERMINAL",
         )
-        self.progress.pack()
-        self.progress.set(0)
+        self.monitor.pack(fill="both", expand=True)
+        body = self.monitor.body
 
-        fila_progreso = ctk.CTkFrame(self, fg_color=FONDO, width=680)
-        fila_progreso.pack(pady=(6, 4))
-        self.lbl_cargando = ctk.CTkLabel(
-            fila_progreso, text="CARGANDO: SYSTEM…",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=GRIS,
-        )
-        self.lbl_cargando.pack(side="left")
-        self.lbl_porcentaje = ctk.CTkLabel(
-            fila_progreso, text="0%",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"),
-            text_color=self.color_turno,
-        )
-        self.lbl_porcentaje.pack(side="right")
+        # 1. Encabezado clasificado Megacorpo
+        top_banner = ctk.CTkFrame(body, fg_color="#0b0e14", corner_radius=6, border_width=1, border_color="#1c2330")
+        top_banner.pack(fill="x", padx=75, pady=(2, 5))
 
-        # Señal análoga bajo la barra, tipo osciloscopio.
-        self._crear_senal()
-
-        # Cabecera de la terminal + reloj en vivo.
-        fila_terminal = ctk.CTkFrame(self, fg_color=FONDO, width=680)
-        fila_terminal.pack()
         ctk.CTkLabel(
-            fila_terminal, text="CERBERUS  //  LOG EN VIVO",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=GRIS,
-        ).pack(side="left")
-        self.lbl_reloj = ctk.CTkLabel(
-            fila_terminal, text=datetime.now().strftime("%H:%M:%S"),
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=self.color_turno,
-        )
-        self.lbl_reloj.pack(side="right")
-        self.after(1000, self._actualizar_reloj)
+            top_banner,
+            text="⚠  BIGSHADOW LABS  //  DIVISION DE CIBERSEGURIDAD TÁCTICA  ⚠",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            text_color="#38bdf8",
+        ).pack(pady=(4, 1))
 
-        # Consola de logs (donde veremos el output de los scripts)
-        self.console = ctk.CTkTextbox(
-            self, width=680, height=170, fg_color="#050505",
-            border_width=1, border_color=self.color_turno, corner_radius=8,
-            font=ctk.CTkFont(family="JetBrains Mono", size=12), text_color=GRIS,
+        ctk.CTkLabel(
+            top_banner,
+            text="CERBERUS  //  PROTOCOLO DE AUTORIZACIÓN TRINITY",
+            font=ctk.CTkFont(family="JetBrains Mono", size=16, weight="bold"),
+            text_color="#f8fafc",
+        ).pack(pady=(0, 4))
+
+        # 2. Zona Central: Tríada de 3 Lobos + Checklist
+        mid_row = ctk.CTkFrame(body, fg_color="transparent")
+        mid_row.pack(fill="x", padx=75, pady=(2, 4))
+        mid_row.grid_columnconfigure(0, weight=1, uniform="cerb_cols")
+        mid_row.grid_columnconfigure(1, weight=1, uniform="cerb_cols")
+
+        triad_box = ctk.CTkFrame(mid_row, fg_color="#080a0f", corner_radius=8, border_width=1, border_color="#1a202c")
+        triad_box.grid(row=0, column=0, padx=(0, 6), sticky="nsew")
+
+        ctk.CTkLabel(
+            triad_box,
+            text="TRINITY_NODES // 3 CABEZAS · 1 GUARDIÁN",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            text_color="#64748b",
+        ).pack(pady=(5, 2))
+
+        self.triad_cv = tk.Canvas(triad_box, width=340, height=160, bg="#06080c", highlightthickness=0)
+        self.triad_cv.pack(padx=8, pady=(0, 6))
+
+        check_box = ctk.CTkFrame(mid_row, fg_color="#080a0f", corner_radius=8, border_width=1, border_color="#1a202c")
+        check_box.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
+
+        ctk.CTkLabel(
+            check_box,
+            text="SECURITY CLEARANCE // AUDITORÍA DE ARRANQUE",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            text_color="#64748b",
+        ).pack(pady=(5, 6))
+
+        self.check_labels = []
+        for _, desc in self.CHECKS:
+            row_f = ctk.CTkFrame(check_box, fg_color="#0c0f16", corner_radius=5, height=27)
+            row_f.pack(fill="x", padx=12, pady=2)
+            row_f.pack_propagate(False)
+
+            st_lbl = ctk.CTkLabel(
+                row_f,
+                text="[ WAIT ]",
+                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+                text_color="#475569",
+                width=64,
+            )
+            st_lbl.pack(side="left", padx=(8, 4))
+
+            tx_lbl = ctk.CTkLabel(
+                row_f,
+                text=desc,
+                font=ctk.CTkFont(family="JetBrains Mono", size=9),
+                text_color="#94a3b8",
+                anchor="w",
+            )
+            tx_lbl.pack(side="left", fill="x", expand=True)
+            self.check_labels.append((st_lbl, tx_lbl))
+
+        # 3. Barra de progreso segmentada por bloques
+        prog_box = ctk.CTkFrame(body, fg_color="transparent")
+        prog_box.pack(fill="x", padx=75, pady=(3, 4))
+
+        self.bar_cv = tk.Canvas(prog_box, height=12, bg="#0a0d12", highlightthickness=1, highlightbackground="#1e2430")
+        self.bar_cv.pack(fill="x")
+
+        self.status_lbl = ctk.CTkLabel(
+            prog_box,
+            text="INICIANDO SECUENCIA...",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+            text_color="#38bdf8",
+        )
+        self.status_lbl.pack(pady=(3, 0))
+
+        # 4. Ojo Centinela (Overwatch)
+        bio_box = ctk.CTkFrame(body, fg_color="#080a0f", corner_radius=8, border_width=1, border_color="#1a202c")
+        bio_box.pack(fill="x", padx=75, pady=(2, 6))
+
+        self.bio_cv = tk.Canvas(bio_box, height=54, bg="#06080c", highlightthickness=0)
+        self.bio_cv.pack(fill="x", padx=8, pady=4)
+
+        # 5. SECCIÓN INFERIOR DIVIDIDA 50% / 50%:
+        # Izquierda: Terminal con desencriptado | Derecha: Mapa de Circuito Deep Web (.onion)
+        bottom_split = ctk.CTkFrame(body, fg_color="transparent")
+        bottom_split.pack(fill="both", expand=True, padx=75, pady=(0, 4))
+        bottom_split.grid_columnconfigure(0, weight=1, uniform="bot_cols")
+        bottom_split.grid_columnconfigure(1, weight=1, uniform="bot_cols")
+        bottom_split.grid_rowconfigure(0, weight=1)
+
+        # --- MITAD IZQUIERDA: Terminal Criptográfica ---
+        log_frame = ctk.CTkFrame(bottom_split, fg_color="#080a0e", corner_radius=8, border_width=1, border_color="#1c222d")
+        log_frame.grid(row=0, column=0, padx=(0, 6), sticky="nsew")
+
+        log_head = ctk.CTkFrame(log_frame, fg_color="#0d1017", height=22, corner_radius=5)
+        log_head.pack(fill="x", padx=6, pady=(5, 2))
+        log_head.pack_propagate(False)
+
+        ctk.CTkLabel(
+            log_head,
+            text="ENCRYPTED_STREAM // AES-256",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            text_color="#38bdf8",
+        ).pack(side="left", padx=8)
+
+        self.log_clock = ctk.CTkLabel(
+            log_head,
+            text=time.strftime("%H:%M:%S"),
+            font=ctk.CTkFont(family="JetBrains Mono", size=9),
+            text_color="#64748b",
+        )
+        self.log_clock.pack(side="right", padx=8)
+
+        self.log_box = ctk.CTkTextbox(
+            log_frame,
+            fg_color="transparent",
+            text_color="#cbd5e1",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9),
             wrap="word",
         )
-        self.console.pack(pady=(6, 10))
-        self.console.tag_config("verde", foreground=VERDE)
-        self.console.tag_config("morado", foreground=MORADO)
-        self.console.tag_config("rojo", foreground=ROJO)
-        self.console.tag_config("gris", foreground=GRIS)
-        self.console.tag_config("turno", foreground=self.color_turno)
-        self.console.configure(state="disabled")  # Solo lectura para el usuario
+        self.log_box.pack(fill="both", expand=True, padx=8, pady=(0, 4))
+        self.log_box.configure(state="disabled")
+
+        # --- MITAD DERECHA: Mapa Criptográfico Deep Web / Circuito Onion ---
+        map_frame = ctk.CTkFrame(bottom_split, fg_color="#080a0e", corner_radius=8, border_width=1, border_color="#1c222d")
+        map_frame.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
+
+        map_head = ctk.CTkFrame(map_frame, fg_color="#0d1017", height=22, corner_radius=5)
+        map_head.pack(fill="x", padx=6, pady=(5, 2))
+        map_head.pack_propagate(False)
 
         ctk.CTkLabel(
-            self, text="BigShadow Labs  ·  v0.1.0 Beta Genesis",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color="#666666",
-        ).pack()
+            map_head,
+            text="DEEPWEB_ROUTING // ONION_v3_MAP",
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            text_color="#a855f7",
+        ).pack(side="left", padx=8)
 
-        # Esquinas HUD con LEDs, por encima de todo lo demás.
-        self._crear_esquinas()
-
-        # Iniciar el proceso de seguridad
-        self.run_security_scan()
-
-    # -- Esquinas HUD / LEDs -------------------------------------------
-    def _crear_esquinas(self):
-        """Marco tactico + HUD unificados, estado carga."""
-        from ui.widgets.efectos.marco_pantalla import (
-            MarcoPantallaTactica, MarcoPantallaHUD)
-        from core.sistema.scs_guardia import guardia_actual
-        self._marco = MarcoPantallaTactica(self, pantalla="CERBERUS VEIL")
-        self._marco.place(relx=0, rely=0, relwidth=1, relheight=1)
-        import tkinter as tk
-        tk.Misc.lower(self._marco)
-        self._hud = MarcoPantallaHUD(
-            self, color_turno=guardia_actual()["color"], bg_color="#070709")
-        self._hud.set_estado("carga")
-        self._marco.set_estado("carga")
-
-    def _crear_senal(self):
-        self._senal_activa = True
-        self._senal_t = 0.0
-        self._senal_puntos = [17] * 114  # 680px / 6px por punto
-        self.canvas_senal = tk.Canvas(
-            self, width=680, height=34, bg="#050505",
-            highlightthickness=1, highlightbackground=self.color_turno,
+        self.onion_state_lbl = ctk.CTkLabel(
+            map_head,
+            text="3-HOP ISOLATED",
+            font=ctk.CTkFont(family="JetBrains Mono", size=8, weight="bold"),
+            text_color="#00ff66",
         )
-        self.canvas_senal.pack(pady=(2, 4))
-        self.after(80, self._actualizar_senal)
+        self.onion_state_lbl.pack(side="right", padx=8)
 
-    def _actualizar_senal(self):
-        if not self.winfo_exists() or not getattr(self, "_senal_activa", False):
-            return
-        try:
-            self._senal_t += 0.35
-            y = 17 + int(math.sin(self._senal_t) * 7) + random.randint(-3, 3)
-            # Pico ocasional, como si algo se infiltrara.
-            if random.random() < 0.06:
-                y += random.choice([-13, 13])
-            y = max(3, min(31, y))
-            self._senal_puntos.append(y)
-            self._senal_puntos.pop(0)
-            coords = []
-            for i, valor in enumerate(self._senal_puntos):
-                coords.extend([i * 6, valor])
-            self.canvas_senal.delete("all")
-            self.canvas_senal.create_line(0, 17, 680, 17, fill="#222222")
-            self.canvas_senal.create_line(coords, fill=self.color_turno, width=1)
-        except Exception:
-            pass
-        self.after(70, self._actualizar_senal)
+        self.map_cv = tk.Canvas(map_frame, bg="#06080c", highlightthickness=0)
+        self.map_cv.pack(fill="both", expand=True, padx=6, pady=(2, 6))
 
-    # -- Reloj ---------------------------------------------------------
-    def _actualizar_reloj(self):
+        self._log_encrypted("KERNEL", "Autenticando terminal en modo aislado...")
+        self._animar_visuales()
+        self._avanzar()
+
+    def _hex_hash(self, n=8) -> str:
+        return "".join(random.choice("0123456789ABCDEF") for _ in range(n))
+
+    def _log_encrypted(self, tag: str, msg: str):
+        """Inserta la línea primero cifrada en hexadecimal y la desencripta en vivo."""
         if not self.winfo_exists():
             return
-        try:
-            self.lbl_reloj.configure(text=datetime.now().strftime("%H:%M:%S"))
-        except Exception:
-            pass
-        self.after(1000, self._actualizar_reloj)
+        hora = time.strftime("%H:%M:%S")
+        cipher_prefix = f"0x{self._hex_hash(6)}"
+        prefijo = f"[{hora}] [{cipher_prefix}] [{tag}] > "
+        chars_cifrados = "#@%&*01X$?"
 
-    # -- Progreso y chips ----------------------------------------------
-    def _set_progreso(self, valor, cargando=None):
-        try:
-            self.progress.set(valor)
-            self.lbl_porcentaje.configure(text=f"{int(valor * 100)}%")
-            if cargando:
-                self.lbl_cargando.configure(text=cargando)
-        except Exception:
-            pass
+        self.log_box.configure(state="normal")
+        linea_inicio = self.log_box.index("end-1c")
+        self.log_box.insert("end", prefijo + ("*" * len(msg)) + "\n")
+        self.log_box.see("end")
+        self.log_box.configure(state="disabled")
 
-    def _marcar_modulo(self, clave, listo=True):
-        # El estado ahora vive en la cabeza que está en pantalla.
-        try:
-            if hasattr(self, "_trio_visible") and self._trio_visible:
-                etiqueta = self._trio_estado.get(clave)
-                if etiqueta is not None:
-                    _c, _nombre, _rol, color, _ruta = next(c for c in self._cabezas if c[0] == clave)
-                    etiqueta.configure(
-                        text=f"{'LISTO ✓' if listo else '…'}",
-                        text_color=color if listo else GRIS,
-                    )
-            elif clave == self._cabezas[self._cabeza_actual][0]:
-                self.lbl_estado_solo.configure(
-                    text="LISTO ✓" if listo else "DESPERTANDO…",
-                    text_color=self._cabezas[self._cabeza_actual][3] if listo else GRIS,
-                )
-        except Exception:
-            pass
-
-    # -- Las 3 cabezas ---------------------------------------------------
-    def _foto_lobo(self, clave, size, alfa=1.0):
-        """Imagen del lobo con alfa 0..1 (fundido con negro), o None."""
-        if Image is None:
-            return None
-        llave = (clave, size, alfa)
-        if llave in self._fotos:
-            return self._fotos[llave]
-        ruta_relativa = next(c[4] for c in self._cabezas if c[0] == clave)
-        bases = [
-            Path(__file__).resolve().parents[2],  # SCS/ (ui/widgets/loading_frame.py)
-            Path.cwd(),
-            Path(__file__).resolve().parent.parent.parent,
-        ]
-        for base in bases:
-            ruta = base / ruta_relativa
-            if ruta.is_file():
-                try:
-                    img = Image.open(ruta).convert("RGBA")
-                    img.thumbnail((size * 2, size * 2))  # OPT-P2-V1
-                    if alfa < 1.0:
-                        # Fundir con el mismo fondo de la pantalla (#0a0a0a),
-                        # para que el cuadrado no se note durante el fade.
-                        negro = Image.new("RGBA", img.size, (10, 10, 10, 255))
-                        img = Image.blend(negro, img, alfa)
-                    foto = ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
-                    self._fotos[llave] = foto
-                    return foto
-                except Exception:
-                    return None
-        return None
-
-    def _crear_cabezas(self):
-        # Contenedor fijo en su lugar: solo y trío viven dentro,
-        # así el trío no se va abajo de la terminal al aparecer.
-        self.marco_cabezas = ctk.CTkFrame(self, fg_color=FONDO, width=680, height=170)
-        self.marco_cabezas.pack(pady=(2, 6))
-        self.marco_cabezas.pack_propagate(False)
-
-        # Fase 1: una sola cabeza, centrada.
-        self.marco_solo = ctk.CTkFrame(self.marco_cabezas, fg_color=FONDO)
-        self.marco_solo.pack()
-        self.lbl_cabeza_solo = ctk.CTkLabel(self.marco_solo, text="●", font=ctk.CTkFont(size=48, weight="bold"), text_color=VERDE, fg_color=FONDO)
-        self.lbl_cabeza_solo.pack()
-        self.lbl_nombre_solo = ctk.CTkLabel(
-            self.marco_solo, text="PrimeNodeX",
-            font=ctk.CTkFont(size=13, weight="bold"), text_color=VERDE,
-        )
-        self.lbl_nombre_solo.pack()
-        self.lbl_estado_solo = ctk.CTkLabel(
-            self.marco_solo, text="DESPERTANDO…",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10), text_color=GRIS,
-        )
-        self.lbl_estado_solo.pack()
-
-        # Fase 2: las 3 juntas, con la de turno centrada y más grande.
-        self.marco_trio = ctk.CTkFrame(self.marco_cabezas, fg_color=FONDO)
-        self._trio_visible = False
-        self._trio_imagen = {}
-        self._trio_nombre = {}
-        self._trio_estado = {}
-        for col in range(3):
-            self.marco_trio.grid_columnconfigure(col, weight=1)
-        for col, (clave, nombre, rol, color, _ruta) in enumerate(self._cabezas):
-            celda = ctk.CTkFrame(self.marco_trio, fg_color=FONDO)
-            celda.grid(row=0, column=col, padx=12)
-            img = ctk.CTkLabel(celda, text="●", font=ctk.CTkFont(size=32, weight="bold"), text_color=color, fg_color=FONDO)
-            img.pack()
-            nom = ctk.CTkLabel(celda, text=nombre, font=ctk.CTkFont(size=11, weight="bold"), text_color=color)
-            nom.pack()
-            est = ctk.CTkLabel(celda, text="…", font=ctk.CTkFont(family="JetBrains Mono", size=9), text_color=GRIS)
-            est.pack()
-            self._trio_imagen[clave] = img
-            self._trio_nombre[clave] = nom
-            self._trio_estado[clave] = est
-
-    def _mostrar_solo(self, indice):
-        if not self.winfo_exists():
-            return
-        self._cabeza_actual = indice
-        self._fundiendo = False
-        clave, nombre, _rol, color, _ruta = self._cabezas[indice]
-        foto = self._foto_lobo(clave, 110, 1.0)
-        if foto is not None:
-            self.lbl_cabeza_solo.configure(image=foto, text="")
-        else:
-            self.lbl_cabeza_solo.configure(text="●", text_color=color)
-        self.lbl_nombre_solo.configure(text=nombre, text_color=color)
-        self.lbl_estado_solo.configure(text="DESPERTANDO…", text_color=GRIS)
-
-    def _fundir_a(self, destino):
-        """Fade out de la cabeza actual y fade in de la siguiente."""
-        if self._fundiendo or destino == self._cabeza_actual:
-            return
-        self._fundiendo = True
-        pasos = [0.6, 0.3, 0.0, 0.3, 0.6, 1.0]
-        self.after(90, lambda i=0: self._paso_fundido(destino, pasos, i))
-
-    def _paso_fundido(self, destino, pasos, i):
-        if not self.winfo_exists():
-            return
-        if i >= len(pasos):
-            self._mostrar_solo(destino)
-            return
-        alfa = pasos[i]
-        # Mitad del fundido: cambiar a la cabeza destino.
-        if i == 3:
-            self._cabeza_actual = destino
-            clave, nombre, _rol, color, _ruta = self._cabezas[destino]
-            self.lbl_nombre_solo.configure(text=nombre, text_color=color)
-            self.lbl_estado_solo.configure(text="DESPERTANDO…", text_color=GRIS)
-        clave = self._cabezas[self._cabeza_actual][0]
-        foto = self._foto_lobo(clave, 110, alfa)
-        if foto is not None:
-            self.lbl_cabeza_solo.configure(image=foto, text="")
-        self.after(90, lambda: self._paso_fundido(destino, pasos, i + 1))
-
-    def _mostrar_trio(self):
-        """Las 3 cabezas juntas, con la de turno centrada, más grande."""
-        if not self.winfo_exists():
-            return
-        self._trio_visible = True
-        try:
-            self.marco_solo.pack_forget()
-        except Exception:
-            pass
-        # Orden: la de turno en el centro, las otras a los lados.
-        orden = [c for c in self._cabezas if c[0] != self._clave_turno]
-        claves_centro = [orden[0][0], self._clave_turno, orden[1][0]]
-        for col, clave in enumerate(claves_centro):
-            _c, nombre, _rol, color, _ruta = next(c for c in self._cabezas if c[0] == clave)
-            es_turno = clave == self._clave_turno
-            size = 120 if es_turno else 80
-            alfa = 1.0 if es_turno else 0.45
-            foto = self._foto_lobo(clave, size, alfa)
-            img = self._trio_imagen[clave]
-            if foto is not None:
-                img.configure(image=foto, text="")
-            # Reubicar la celda en su columna final.
-            img.master.grid(row=0, column=col, padx=12)
-            self._trio_nombre[clave].configure(
-                text=nombre + ("  ★ EN GUARDIA" if es_turno else ""),
-                text_color=color if es_turno else GRIS,
+        def _desencriptar(revelados=0):
+            if not self.winfo_exists():
+                return
+            parcial = "".join(
+                ch if (ch == " " or i < revelados) else random.choice(chars_cifrados)
+                for i, ch in enumerate(msg)
             )
-            self._trio_estado[clave].configure(text="LISTO ✓", text_color=color)
-        self.marco_trio.pack()
-        self.update_console("SYSTEM: TRINITYOX ONLINE — 3 cabezas, 1 guardián.")
+            self.log_box.configure(state="normal")
+            self.log_box.delete(linea_inicio, f"{linea_inicio} lineend")
+            self.log_box.insert(linea_inicio, prefijo + parcial)
+            self.log_box.see("end")
+            self.log_box.configure(state="disabled")
 
-    # -- Consola ---------------------------------------------------------
-    def update_console(self, text):
-        # ScriptExecutor corre en un hilo: pasar la escritura al hilo de la UI.
-        self.after(0, lambda t=text: self._insertar_linea(t))
+            if revelados < len(msg):
+                self.after(20, lambda: _desencriptar(revelados + 3))
 
-    def _insertar_linea(self, text):
-        if not self.winfo_exists():
+        _desencriptar(0)
+
+    def _dibujar_lobo_ciber_fallback(self, c, cx, cy, color, activo):
+        borde = color if activo else "#242b38"
+        relleno = "#0d121a" if activo else "#07090d"
+        pts = [
+            cx - 19, cy - 25, cx - 8, cy - 11, cx + 8, cy - 11, cx + 19, cy - 25,
+            cx + 23, cy - 2, cx + 11, cy + 15, cx, cy + 23, cx - 11, cy + 15, cx - 23, cy - 2,
+        ]
+        c.create_polygon(pts, fill=relleno, outline=borde, width=2 if activo else 1)
+        c.create_line(cx, cy - 12, cx, cy + 22, fill=borde, width=1, dash=(2, 2))
+        ojo = color if activo else "#1e2430"
+        c.create_line(cx - 13, cy - 2, cx - 5, cy + 1, fill=ojo, width=2)
+        c.create_oval(cx + 5, cy - 4, cx + 13, cy + 4, outline=ojo, width=2)
+
+    def _dibujar_mapa_deepweb(self):
+        """Dibuja la topología de enrutamiento cebolla (Tor / Deep Web) con paquetes cifrados."""
+        mc = self.map_cv
+        mw, mh = mc.winfo_width(), mc.winfo_height()
+        if mw < 60 or mh < 40:
             return
-        texto = str(text).strip()
-        if not texto:
+        mc.delete("all")
+
+        # 1. Rejilla de coordenadas criptográficas de fondo
+        for gx in range(0, mw, 28):
+            mc.create_line(gx, 0, gx, mh, fill="#0d111a")
+        for gy in range(0, mh, 24):
+            mc.create_line(0, gy, mw, gy, fill="#0d111a")
+
+        # 2. Nodos del circuito Onion (Local -> Guard -> Relay -> Hidden .onion)
+        nodos = [
+            (int(mw * 0.14), int(mh * 0.62), "LOCAL", "#38bdf8"),
+            (int(mw * 0.38), int(mh * 0.30), "GUARD_01", "#00ff66"),
+            (int(mw * 0.64), int(mh * 0.68), "RELAY_02", "#a855f7"),
+            (int(mw * 0.87), int(mh * 0.34), ".ONION", "#ff2a2a"),
+        ]
+
+        # Nodos señuelo (ruido de red oscura) conectados tenuemente
+        decoys = [
+            (int(mw * 0.26), int(mh * 0.22)),
+            (int(mw * 0.52), int(mh * 0.24)),
+            (int(mw * 0.76), int(mh * 0.76)),
+        ]
+        for dx, dy in decoys:
+            mc.create_oval(dx - 3, dy - 3, dx + 3, dy + 3, fill="#19202e", outline="#283247")
+        mc.create_line(nodos[0][0], nodos[0][1], decoys[0][0], decoys[0][1], fill="#141924", dash=(2, 4))
+        mc.create_line(nodos[1][0], nodos[1][1], decoys[1][0], decoys[1][1], fill="#141924", dash=(2, 4))
+        mc.create_line(nodos[2][0], nodos[2][1], decoys[2][0], decoys[2][1], fill="#141924", dash=(2, 4))
+
+        # 3. Enlaces activos del túnel cifrado (3 saltos)
+        for i in range(len(nodos) - 1):
+            x1, y1, _, col1 = nodos[i]
+            x2, y2, _, _ = nodos[i + 1]
+            mc.create_line(x1, y1, x2, y2, fill="#242d3d", width=2)
+            mc.create_line(x1, y1, x2, y2, fill=col1, width=1, dash=(4, 4))
+
+        # 4. Paquete cifrado viajando por los 3 saltos (cambia de color por capa cebolla)
+        self._pkt_t = (self._pkt_t + 0.045) % 3.0
+        tramo = int(self._pkt_t)
+        frac = self._pkt_t - tramo
+        x1, y1, _, col_capa = nodos[tramo]
+        x2, y2, _, _ = nodos[tramo + 1]
+        px = x1 + (x2 - x1) * frac
+        py = y1 + (y2 - y1) * frac
+
+        mc.create_oval(px - 6, py - 6, px + 6, py + 6, outline=col_capa, width=1)
+        mc.create_oval(px - 3, py - 3, px + 3, py + 3, fill="#ffffff", outline=col_capa)
+
+        # 5. Dibujar los 4 nodos principales y sus etiquetas
+        for nx, ny, etiqueta, col in nodos:
+            mc.create_oval(nx - 8, ny - 8, nx + 8, ny + 8, fill="#090c12", outline=col, width=2)
+            mc.create_oval(nx - 3, ny - 3, nx + 3, ny + 3, fill=col, outline="")
+            mc.create_text(nx, ny + 14, text=etiqueta, fill="#cbd5e1", font=("JetBrains Mono", 7, "bold"))
+
+        # 6. Telemetría criptográfica inferior dentro del mapa
+        hash_vivo = f"SHA256:{self._hex_hash(4)}..{self._hex_hash(4)}"
+        mc.create_text(8, mh - 8, text=hash_vivo, anchor="sw", fill="#64748b", font=("JetBrains Mono", 7))
+        mc.create_text(mw - 8, mh - 8, text="ENC: 3-LAYER ONION", anchor="se", fill="#a855f7", font=("JetBrains Mono", 7, "bold"))
+
+    def _animar_visuales(self):
+        if not self._running or not self.winfo_exists():
             return
-        # Color según quién habla.
-        if texto.startswith("PrimeNodeX"):
-            tag = "verde"
-        elif texto.startswith("XentinelX"):
-            tag = "morado"
-        elif texto.startswith("CypherX"):
-            tag = "rojo"
-        elif texto.startswith("SYSTEM"):
-            tag = "gris"
+
+        # A. Tríada de lobos con anillos HUD
+        c = self.triad_cv
+        c.delete("all")
+        nodos = [
+            ("CPX", 170, 44, "#ff2a2a", self.progreso >= 68),
+            ("PNX", 84, 110, "#00ff66", self.progreso >= 0),
+            ("XNX", 256, 110, "#a855f7", self.progreso >= 34),
+        ]
+
+        c.create_line(170, 44, 84, 110, fill="#1e293b", width=1, dash=(3, 3))
+        c.create_line(170, 44, 256, 110, fill="#1e293b", width=1, dash=(3, 3))
+        c.create_line(84, 110, 256, 110, fill="#1e293b", width=1, dash=(3, 3))
+
+        for key, nx, ny, col, activo in nodos:
+            r_in = 32
+            r_out = 38
+            if key in self._tk_imgs:
+                c.create_image(nx, ny, image=self._tk_imgs[key])
+            else:
+                self._dibujar_lobo_ciber_fallback(c, nx, ny, col, activo)
+
+            c.create_oval(
+                nx - r_in, ny - r_in, nx + r_in, ny + r_in,
+                outline=col if activo else "#1c222e", width=2 if activo else 1
+            )
+
+            if activo:
+                bbox = (nx - r_out, ny - r_out, nx + r_out, ny + r_out)
+                c.create_arc(bbox, start=self._ang - 35, extent=70, style="arc", outline=col, width=2)
+                c.create_arc(bbox, start=self._ang + 145, extent=70, style="arc", outline=col, width=2)
+                for deg in (self._ang, self._ang + 180):
+                    rad = math.radians(deg)
+                    c.create_line(
+                        nx + math.cos(rad) * r_out, ny - math.sin(rad) * r_out,
+                        nx + math.cos(rad) * (r_out + 6), ny - math.sin(rad) * (r_out + 6),
+                        fill=col, width=2,
+                    )
+
+            c.create_text(
+                nx, ny + r_out + 8, text=key, fill=col if activo else "#475569",
+                font=("JetBrains Mono", 8, "bold")
+            )
+
+        self._ang = (self._ang + 4) % 360
+
+        # B. Ojo Centinela Overwatch
+        bc = self.bio_cv
+        bw, bh = bc.winfo_width(), bc.winfo_height()
+        if bw > 40:
+            bc.delete("all")
+            cx, cy = bw // 2, bh // 2
+
+            if random.random() < 0.06:
+                self._eye_target_x = random.uniform(-16.0, 16.0)
+            self._eye_x += (self._eye_target_x - self._eye_x) * 0.18
+
+            if self._blink == 0 and random.random() < 0.015:
+                self._blink = 4
+            if self._blink > 0:
+                self._blink -= 1
+
+            _, _, _, col_vigia, _, _ = self.FASES[max(0, self._fase_idx)]
+            if self.progreso >= 100:
+                col_vigia = "#00ff66"
+
+            bc.create_text(
+                14, 12, text="OVERWATCH // RETINA_LOCK", anchor="nw",
+                fill=col_vigia, font=("JetBrains Mono", 8, "bold")
+            )
+            bc.create_text(
+                14, bh - 10, text=f"GAZE_X: {self._eye_x:+.2f}  |  IRIS_SYNC: {self.progreso}%",
+                anchor="sw", fill="#64748b", font=("JetBrains Mono", 8)
+            )
+
+            bc.create_text(
+                bw - 14, 12, text="SUBJECT: OPERATOR_01", anchor="ne",
+                fill="#94a3b8", font=("JetBrains Mono", 8, "bold")
+            )
+            bc.create_text(
+                bw - 14, bh - 10, text="STATUS: WATCHING", anchor="se",
+                fill=col_vigia, font=("JetBrains Mono", 8, "bold")
+            )
+
+            ew, eh = 46, 18
+            bc.create_arc(
+                cx - ew, cy - eh * 2, cx + ew, cy + eh * 2, start=200, extent=140,
+                style="arc", outline=col_vigia, width=2
+            )
+            bc.create_arc(
+                cx - ew, cy - eh * 2, cx + ew, cy + eh * 2, start=20, extent=140,
+                style="arc", outline=col_vigia, width=2
+            )
+
+            if self._blink == 0:
+                px = cx + int(self._eye_x)
+                bc.create_oval(px - 13, cy - 13, px + 13, cy + 13, outline=col_vigia, width=2)
+                bc.create_oval(px - 9, cy - 9, px + 9, cy + 9, outline="#38bdf8", width=1, dash=(2, 2))
+                bc.create_oval(px - 4, cy - 4, px + 4, cy + 4, fill=col_vigia, outline="")
+                bc.create_line(px - 21, cy, px - 14, cy, fill=col_vigia, width=1)
+                bc.create_line(px + 14, cy, px + 21, cy, fill=col_vigia, width=1)
+            else:
+                bc.create_line(cx - ew + 6, cy, cx + ew - 6, cy, fill=col_vigia, width=2)
+
+        # C. Mapa Deep Web / Circuito Onion
+        self._dibujar_mapa_deepweb()
+
+        self.log_clock.configure(text=time.strftime("%H:%M:%S"))
+        self.after(45, self._animar_visuales)
+
+    def _avanzar(self):
+        if not self._running or not self.winfo_exists():
+            return
+
+        if self.progreso < 100:
+            self.progreso += 1
+
+            for idx, (umbral, _, nombre, col, msg_barra, msg_log) in enumerate(self.FASES):
+                if self.progreso >= umbral and idx > self._fase_idx:
+                    self._fase_idx = idx
+                    self._log_encrypted(nombre.upper(), msg_log.split(": ", 1)[1])
+
+            while self._check_idx < len(self.CHECKS) and self.progreso >= self.CHECKS[self._check_idx][0]:
+                st_lbl, tx_lbl = self.check_labels[self._check_idx]
+                st_lbl.configure(text="[  OK  ]", text_color="#00ff66")
+                tx_lbl.configure(text_color="#e2e8f0")
+                self._check_idx += 1
+
+            _, _, _, col_act, msg_barra, _ = self.FASES[self._fase_idx]
+            self.status_lbl.configure(text=f"{msg_barra}  [{self.progreso}%]", text_color=col_act)
+
+            bw = self.bar_cv.winfo_width()
+            if bw > 10:
+                self.bar_cv.delete("all")
+                bloques = 42
+                llenos = int((self.progreso / 100.0) * bloques)
+                step = (bw - 6) / bloques
+                for i in range(bloques):
+                    x1 = 3 + i * step + 1
+                    x2 = x1 + step - 3
+                    if i < llenos:
+                        col_b = "#00ff66" if i < 14 else ("#a855f7" if i < 28 else "#ff2a2a")
+                    else:
+                        col_b = "#12161f"
+                    self.bar_cv.create_rectangle(x1, 2, x2, 10, fill=col_b, outline="")
+
+            self.after(45, self._avanzar)
         else:
-            tag = "gris"
-        hora = datetime.now().strftime("%H:%M:%S")
-        try:
-            self.console.configure(state="normal")
-            self.console.insert("end", f"[{hora}] ", "gris")
-            self.console.insert("end", f"> {texto}\n", tag)
-            self.console.see("end")
-            self.console.configure(state="disabled")
-        except Exception:
-            pass
+            self._secuencia_acceso_concedido()
 
-    def run_security_scan(self):
-        # Ejecutamos el script de inicio
-        self._set_progreso(0.05, "CARGANDO: SYSTEM…")
-        self.update_console("SYSTEM: Initializing Security Protocol...")
+    def _secuencia_acceso_concedido(self):
+        objetivo = "CLEARANCE: OMEGA  //  ACCESO CONCEDIDO"
+        chars = string.ascii_uppercase + string.digits + "#@%&*"
 
-        # Las 3 cabezas: una sola con fade, luego las 3 juntas.
-        self.after(0, lambda: self._mostrar_solo(0))
-        self.after(1500, lambda: self._fundir_a(1))
-        self.after(3000, lambda: self._fundir_a(2))
-        self.after(4500, self._mostrar_trio)
+        def _scramble(paso=0):
+            if not self.winfo_exists():
+                return
+            if paso <= len(objetivo):
+                txt = "".join(
+                    ch if (ch == " " or i < paso) else random.choice(chars)
+                    for i, ch in enumerate(objetivo)
+                )
+                self.status_lbl.configure(text=txt, text_color="#00ff66")
+                self.after(22, lambda: _scramble(paso + 2))
+            else:
+                self.status_lbl.configure(text=objetivo, text_color="#00ff66")
+                self.monitor.set_theme("#00ff66", "BSL_DEFENSE // ACCESO CONCEDIDO")
 
-        ias = ["PrimeNodeX", "XentinelX", "CypherX"]
-        claves = ["pnx", "xnx", "cpx"]
-        progresos = [(0.20, 0.33), (0.45, 0.66), (0.80, 0.90)]
+                bw = self.bar_cv.winfo_width()
+                if bw > 10:
+                    self.bar_cv.delete("all")
+                    bloques = 42
+                    step = (bw - 6) / bloques
+                    for i in range(bloques):
+                        x1 = 3 + i * step + 1
+                        x2 = x1 + step - 3
+                        self.bar_cv.create_rectangle(x1, 2, x2, 10, fill="#00ff66", outline="")
 
-        for i, ia in enumerate(ias):
-            # Mensaje de inicialización
-            delay = 1500 + (i * 1500)
-            inicio, fin = progresos[i]
-            clave = claves[i]
+                self._log_encrypted("CERBERUS", "Identidad confirmada. ACCESO CONCEDIDO.")
+                if self.on_complete:
+                    self.after(1400, self._cerrar)
 
-            self.after(delay, lambda ia=ia, c=clave, p=inicio: (
-                self._marcar_modulo(c, listo=False),
-                self._set_progreso(p, f"CARGANDO: {ia.upper()} MODULE…"),
-                self.update_console(f"LOADING {ia.upper()} MODULE..."),
-            ))
+        _scramble(0)
 
-            # Frase aleatoria de la IA
-            self.after(delay + 800, lambda ia=ia, c=clave, p=fin: (
-                self._marcar_modulo(c, listo=True),
-                self._set_progreso(p),
-                self.update_console(f"{ia}: '{PhraseManager.get_random_phrase(ia)}'"),
-            ))
+    def _cerrar(self):
+        self._running = False
+        self.monitor.stop()
+        if self.on_complete:
+            self.on_complete()
 
-        # 3. Finalizar
-        self.after(6000, self.start_bash_execution)
+if __name__ == "__main__":
+    ctk.set_appearance_mode("dark")
+    app = ctk.CTk()
+    app.title("BigShadow Labs — Cerberus DeepWeb & Overwatch")
+    app.geometry("1180x700")
 
-    def start_bash_execution(self):
-        # Sin stub de seguridad: Cerberus no finge una
-        # verificación que no corre. El sensor y los scripts
-        # reales se activan en Génesis/módulos.
-        self._set_progreso(0.95, "CATÁLOGO DE SCRIPTS LISTO")
-        self.update_console(
-            "SYSTEM: Catálogo TrinityOX listo (sin stub).")
-        self.after(6500, self.finish_sequence)
+    rutas_lobos = {
+        "PNX": "/bsl-scs/Pruebas/ideas/Genesis_Citadel/assets/images/wolf_pnx.png",
+        "XNX": "/bsl-scs/Pruebas/ideas/Genesis_Citadel/assets/images/wolf_xnx.png",
+        "CPX": "/bsl-scs/Pruebas/ideas/Genesis_Citadel/assets/images/wolf_cpx.png",
+    }
 
-    def finish_sequence(self):
-        try:
-            self.progress.stop()
-        except Exception:
-            pass
-        self._senal_activa = False
-        self._set_progreso(1.0, "SISTEMA LISTO — ACCESO CONCEDIDO")
-        self.update_console("SYSTEM: Sistema listo. Acceso concedido.")
-        # Sello final centrado, parpadeando, antes de entrar.
-        self._sello = ctk.CTkFrame(
-            self, fg_color=FONDO, border_width=2,
-            border_color=self.color_turno, corner_radius=8,
-        )
-        self._sello.place(relx=0.5, rely=0.5, anchor="center")
-        ctk.CTkLabel(
-            self._sello, text="✓  ACCESO CONCEDIDO",
-            font=ctk.CTkFont(size=26, weight="bold"), text_color=self.color_turno,
-        ).pack(padx=28, pady=(16, 2))
-        ctk.CTkLabel(
-            self._sello, text="CERBERUS  ·  3 CABEZAS, 1 GUARDIÁN",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11), text_color=GRIS,
-        ).pack(padx=28, pady=(0, 16))
-        self.after(400, lambda: self._sello.place_forget())
-        self.after(700, lambda: self._sello.place(relx=0.5, rely=0.5, anchor="center"))
-        self.after(1400, self.on_complete_callback)
+    boot = CerberusVeilFrame(
+        app,
+        imagenes_lobos=rutas_lobos,
+        on_complete=lambda: print("-> Entrando a Génesis..."),
+    )
+    boot.pack(fill="both", expand=True)
+
+    app.mainloop()
+

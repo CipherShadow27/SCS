@@ -1,0 +1,454 @@
+.
+├── assets
+│   ├── fonts
+│   │   ├── Font-Regular.ttf
+│   │   ├── JetBrainsMono.ttf
+│   │   ├── M+1CodeNerdFontMono-Regular.ttf
+│   │   ├── Orbitron-Regular.ttf
+│   │   └── Roboto-Regular.ttf
+│   ├── images
+│   │   ├── background
+│   │   │   └── bck_main.png
+│   │   ├── favicon
+│   │   │   └── bsl.svg
+│   │   ├── logo_bsl
+│   │   │   ├── main.png
+│   │   │   ├── mono.png
+│   │   │   └── sintexto.png
+│   │   └── trinityox
+│   │       ├── cpx
+│   │       │   ├── bnr_cpx.png
+│   │       │   ├── cpx.png
+│   │       │   ├── main_cpx.png
+│   │       │   └── wolf_cpx.png
+│   │       ├── pnx
+│   │       │   ├── bnr_pnx.png
+│   │       │   ├── main_pnx.png
+│   │       │   ├── pnx.png
+│   │       │   └── wolf_pnx.png
+│   │       ├── tnx
+│   │       │   ├── avatar.png
+│   │       │   ├── bnr_wolf.png
+│   │       │   └── wolf_avatar.png
+│   │       └── xnx
+│   │           ├── bnr_xnx.png
+│   │           ├── main_xnx.png
+│   │           ├── wolf_xnx.png
+│   │           └── xnx.png
+│   └── sonidos
+│       ├── alerta_cpx.wav
+│       ├── cpx.wav
+│       ├── fin.wav
+│       ├── login_error.wav
+│       ├── login_ok.wav
+│       ├── onion.wav
+│       ├── pnx.wav
+│       ├── salir.wav
+│       ├── vpn.wav
+│       └── xnx.wav
+├── brain
+│   ├── asistente.py
+│   ├── chat_brain.py
+│   ├── clasificador_xnx.py
+│   ├── escalera_xnx.py
+│   ├── prompts
+│   │   ├── cpx.txt
+│   │   ├── pnx.txt
+│   │   └── xnx.txt
+│   ├── prompts_modulares
+│   │   ├── cpx_base.txt
+│   │   ├── cpx_contexto.txt
+│   │   ├── cpx_reglas.txt
+│   │   ├── manifiesto.json
+│   │   ├── pnx_base.txt
+│   │   ├── pnx_contexto.txt
+│   │   ├── pnx_reglas.txt
+│   │   ├── xnx_base.txt
+│   │   ├── xnx_contexto.txt
+│   │   └── xnx_reglas.txt
+│   ├── __pycache__
+│   │   ├── escalera_xnx.cpython-313.pyc
+│   │   └── seguridad.cpython-313.pyc
+│   └── seguridad.py
+├── config
+│   ├── kernel_prefs.json
+│   ├── __pycache__
+│   │   └── settings.cpython-313.pyc
+│   ├── settings.py
+│   └── themes.json
+├── CONTRIBUTING.md
+├── core
+│   ├── app.py
+│   ├── auth_manager.py
+│   ├── ia
+│   │   ├── acciones_pnx.py
+│   │   ├── cpx_kernel_scs.py
+│   │   ├── __init__.py
+│   │   ├── phrases_manager.py
+│   │   ├── plan_pnx_pendiente.py
+│   │   ├── pnx_bridge.py
+│   │   ├── pnx_health.py
+│   │   ├── __pycache__
+│   │   │   ├── cpx_kernel_scs.cpython-313.pyc
+│   │   │   ├── __init__.cpython-313.pyc
+│   │   │   ├── phrases_manager.cpython-313.pyc
+│   │   │   ├── pnx_bridge.cpython-313.pyc
+│   │   │   ├── pnx_health.cpython-313.pyc
+│   │   │   └── sonido_ia.cpython-313.pyc
+│   │   ├── scs_cpx_forge.py
+│   │   ├── smart_todos.py
+│   │   └── sonido_ia.py
+│   ├── kernel
+│   │   ├── extras_sistema.py
+│   │   ├── __init__.py
+│   │   ├── kernel_salud.py
+│   │   ├── __pycache__
+│   │   │   ├── extras_sistema.cpython-313.pyc
+│   │   │   ├── __init__.cpython-313.pyc
+│   │   │   ├── kernel_salud.cpython-313.pyc
+│   │   │   └── roles_db.cpython-313.pyc
+│   │   └── roles_db.py
+│   ├── lib
+│   │   ├── scs_lib.py
+│   │   ├── scs_lib.sh
+│   │   └── scs_lib.sh~
+│   ├── __pycache__
+│   │   ├── app.cpython-313.pyc
+│   │   ├── auth_manager.cpython-313.pyc
+│   │   └── sesion.cpython-313.pyc
+│   ├── red
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-313.pyc
+│   │   │   ├── red_en_vivo.cpython-313.pyc
+│   │   │   ├── red_transiciones.cpython-313.pyc
+│   │   │   └── sensor_onion_tarjeta.cpython-313.pyc
+│   │   ├── red_en_vivo.py
+│   │   ├── red_transiciones.py
+│   │   └── sensor_onion_tarjeta.py
+│   ├── registro
+│   │   ├── expediente.py
+│   │   ├── __init__.py
+│   │   ├── manifiesto_scripts.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-313.pyc
+│   │   │   ├── registro_chequeos.cpython-313.pyc
+│   │   │   └── registro_eventos.cpython-313.pyc
+│   │   ├── registro_chequeos.py
+│   │   ├── registro_eventos.py
+│   │   ├── scripts_fase1.py
+│   │   └── trinity_scripts.py
+│   ├── sesion.py
+│   └── sistema
+│       ├── coordinador_trabajos.py
+│       ├── ejecutar_root.py
+│       ├── __init__.py
+│       ├── procesos_scs.py
+│       ├── __pycache__
+│       │   ├── coordinador_trabajos.cpython-313.pyc
+│       │   ├── ejecutar_root.cpython-313.pyc
+│       │   ├── __init__.cpython-313.pyc
+│       │   ├── procesos_scs.cpython-313.pyc
+│       │   ├── resource_manager.cpython-313.pyc
+│       │   ├── scs_guardia.cpython-313.pyc
+│       │   └── tip_manager.cpython-313.pyc
+│       ├── resource_manager.py
+│       ├── scs_guardia.py
+│       ├── tip_manager.py
+│       └── wolf_assets.py
+├── data
+│   ├── expedientes
+│   │   └── wolf
+│   │       ├── cpx
+│   │       │   └── chat_libre__general.jsonl
+│   │       ├── pnx
+│   │       │   ├── chat_libre__1.jsonl
+│   │       │   ├── chat_libre__general.jsonl
+│   │       │   ├── plan-178030a427__1.jsonl
+│   │       │   ├── plan-178030a427__2.jsonl
+│   │       │   ├── plan-178030a427__3.jsonl
+│   │       │   ├── plan-178030a427__general.jsonl
+│   │       │   ├── plan-178030a427__plan.json
+│   │       │   ├── plan-180253d6ad__general.jsonl
+│   │       │   ├── plan-180253d6ad__plan.json
+│   │       │   ├── plan-2b3fed63fe__1.jsonl
+│   │       │   ├── plan-2b3fed63fe__2.jsonl
+│   │       │   ├── plan-2b3fed63fe__3.jsonl
+│   │       │   ├── plan-2b3fed63fe__plan.json
+│   │       │   ├── plan-2b7075e736__1.jsonl
+│   │       │   ├── plan-2b7075e736__2.jsonl
+│   │       │   ├── plan-2b7075e736__plan.json
+│   │       │   ├── plan-3f36958dd9__1.jsonl
+│   │       │   ├── plan-3f36958dd9__2.jsonl
+│   │       │   ├── plan-3f36958dd9__3.jsonl
+│   │       │   ├── plan-3f36958dd9__plan.json
+│   │       │   ├── plan-530023f0d5__1.jsonl
+│   │       │   ├── plan-530023f0d5__general.jsonl
+│   │       │   ├── plan-530023f0d5__plan.json
+│   │       │   ├── plan-5bf05a8870__1.jsonl
+│   │       │   ├── plan-5bf05a8870__general.jsonl
+│   │       │   ├── plan-5bf05a8870__plan.json
+│   │       │   ├── plan-741f939a06__1.jsonl
+│   │       │   ├── plan-741f939a06__2.jsonl
+│   │       │   ├── plan-741f939a06__3.jsonl
+│   │       │   ├── plan-741f939a06__general.jsonl
+│   │       │   ├── plan-741f939a06__plan.json
+│   │       │   ├── plan-7757ab91d8__1.jsonl
+│   │       │   ├── plan-7757ab91d8__2.jsonl
+│   │       │   ├── plan-7757ab91d8__general.jsonl
+│   │       │   ├── plan-7757ab91d8__plan.json
+│   │       │   ├── plan-9388352f69__1.jsonl
+│   │       │   ├── plan-9388352f69__2.jsonl
+│   │       │   ├── plan-9388352f69__3.jsonl
+│   │       │   ├── plan-9388352f69__general.jsonl
+│   │       │   ├── plan-9388352f69__plan.json
+│   │       │   ├── plan-96e5c80433__1.jsonl
+│   │       │   ├── plan-96e5c80433__general.jsonl
+│   │       │   ├── plan-96e5c80433__plan.json
+│   │       │   ├── plan-98b4091f19__1.jsonl
+│   │       │   ├── plan-98b4091f19__2.jsonl
+│   │       │   ├── plan-98b4091f19__general.jsonl
+│   │       │   ├── plan-98b4091f19__plan.json
+│   │       │   ├── plan-af4b944c40__1.jsonl
+│   │       │   ├── plan-af4b944c40__2.jsonl
+│   │       │   ├── plan-af4b944c40__general.jsonl
+│   │       │   ├── plan-af4b944c40__plan.json
+│   │       │   ├── plan-c6c6d3b9d9__1.jsonl
+│   │       │   ├── plan-c6c6d3b9d9__2.jsonl
+│   │       │   ├── plan-c6c6d3b9d9__general.jsonl
+│   │       │   ├── plan-c6c6d3b9d9__plan.json
+│   │       │   ├── plan-d2ba7f4da7__1.jsonl
+│   │       │   ├── plan-d2ba7f4da7__2.jsonl
+│   │       │   ├── plan-d2ba7f4da7__3.jsonl
+│   │       │   ├── plan-d2ba7f4da7__general.jsonl
+│   │       │   └── plan-d2ba7f4da7__plan.json
+│   │       └── xnx
+│   │           └── chat_libre__general.jsonl
+│   ├── network_tips.json
+│   ├── phrases.json
+│   ├── users.json.migrado
+│   ├── xnx_escalera
+│   └── xnx_escalera_prueba
+│       ├── estado.json
+│       └── evidencia.jsonl
+├── db
+│   ├── authorized_nodes.txt
+│   ├── bigshadow.db
+│   ├── bigshadow.py
+│   ├── README.md
+│   ├── scs.db
+│   ├── setup_db.py
+│   ├── user.py
+│   └── users.db
+├── docs
+│   ├── architecture.md
+│   ├── asistente_personalidad.md
+│   ├── cerberus_docs.md
+│   ├── changelog.md
+│   ├── cierre_migracion_bigshadowlabs.md
+│   ├── devlog.md
+│   ├── diagramas_flujo_scs.md
+│   ├── fase1_pnx.md
+│   ├── fase2_xnx.md
+│   ├── interfaz_ia.md
+│   ├── inventario_scripts_colectivo.md
+│   ├── migracion_bigshadowlabs_pages.md
+│   ├── privacidad.md
+│   ├── README.md
+│   ├── README.md~
+│   ├── roadmap.md
+│   ├── screenshots
+│   │   ├── 01-genesis-alerta-tor.png
+│   │   ├── 02-primenodex-plan-guiado.png
+│   │   ├── 03-xentinelx-intrusiones.png
+│   │   ├── 04-cypherx-auditoria.png
+│   │   ├── 05-genesis-atajos-chat.png
+│   │   ├── 06-kernel-roles-permisos.png
+│   │   ├── 07-kernel-registro-eventos.png
+│   │   ├── 08-kernel-herramientas.png
+│   │   └── 09-genesis-alerta-xnx.png
+│   ├── scripts_trinityox.md
+│   ├── seguridad_secretos.md
+│   ├── sensor_onion_red.md
+│   └── terminos.md
+├── LICENSE
+├── logic
+│   ├── ai_orchestrator.py
+│   ├── auth.py
+│   └── network.py
+├── logs
+│   ├── accesos.log
+│   ├── asistente_2026-12-24.log
+│   ├── auth.log
+│   ├── colectivo_eventos.jsonl
+│   ├── comando_redactado.jsonl
+│   ├── engano_redactado.jsonl
+│   ├── enlace_redactado.jsonl
+│   ├── metadatos_pendiente.json
+│   ├── metadatos_redactado.jsonl
+│   ├── payload_redactado.jsonl
+│   ├── resultados
+│   │   ├── pnx.analyze_system.json
+│   │   ├── pnx.boot_doctor.json
+│   │   ├── pnx.cyber_hygiene.json
+│   │   ├── pnx.disk_health.json
+│   │   ├── xnx.check_cpu.json
+│   │   ├── xnx.check_exposure.json
+│   │   ├── xnx.check_intrusions.json
+│   │   ├── xnx.check_ram.json
+│   │   ├── xnx.dns_leak.json
+│   │   └── xnx.hygiene_audit.json
+│   ├── roles.log
+│   ├── scripts.log
+│   ├── scs_audit.log
+│   ├── scs_system.log
+│   ├── seguridad.log
+│   ├── sistema.log
+│   └── xentinel_audit.log
+├── main.py
+├── README.md
+├── requirements.txt
+├── tests
+│   ├── cpu_test_asistente.py
+│   ├── ram_test_asistente.py
+│   ├── scs_analizar_tor_xentinelx.py~
+│   ├── scs_sensor_onion_xentinelx.py~
+│   ├── test_auth.py
+│   ├── test_auth.sh
+│   └── test_lib.sh
+├── TrinityOX
+│   ├── cpx
+│   │   ├── cpx_ghost.sh
+│   │   ├── scs_cpx_audit_privileges.sh
+│   │   ├── scs_cpx_beacon_watch.sh
+│   │   ├── scs_cpx_guard.sh
+│   │   ├── scs_cpx_hardening_audit.sh
+│   │   ├── scs_cpx_malware_scan.sh
+│   │   ├── scs_cpx_persistence_watch.sh
+│   │   └── scs_cpx_scope_guard.sh
+│   ├── lab
+│   │   └── README.md
+│   ├── pnx
+│   │   ├── bio_chassis
+│   │   │   ├── scs_pnx_analyze_system.sh
+│   │   │   ├── scs_pnx_boot_doctor.sh
+│   │   │   ├── scs_pnx_cyber_hygiene.sh
+│   │   │   └── scs_pnx_disk_health.sh
+│   │   ├── chassis_lib
+│   │   ├── core_override
+│   │   ├── execute_deck
+│   │   └── pack_watch
+│   │       └── scs_pnx_plan_builder.py
+│   ├── quarantine
+│   │   ├── colectivo
+│   │   ├── cpx
+│   │   │   ├── cpx_check.sh
+│   │   │   └── cpx_shield.sh
+│   │   ├── lib
+│   │   │   ├── common.sh
+│   │   │   ├── core_security.sh
+│   │   │   ├── net_monitor.sh
+│   │   │   └── security.sh
+│   │   ├── pnx
+│   │   ├── README.md
+│   │   ├── trinity
+│   │   └── util_deck
+│   │       └── scs_LegacyCheck.sh
+│   ├── util_deck
+│   │   ├── scs_audit_archives.sh
+│   │   ├── scs_find_duplicates.sh
+│   │   ├── scs_hex2ansi.sh
+│   │   ├── scs_legacy_check.sh
+│   │   ├── scs_siphon.sh
+│   │   ├── scs_text2bin.sh
+│   │   └── scs_usb_forge.sh
+│   ├── vault
+│   │   ├── forensic_logs
+│   │   └── quarantine
+│   └── xnx
+│       ├── neural_lib
+│       │   └── README.md
+│       ├── neural_net
+│       │   ├── README.md
+│       │   ├── scs_xnx_check_cpu.sh
+│       │   ├── scs_xnx_check_exposure.sh
+│       │   ├── scs_xnx_check_intrusions.sh
+│       │   ├── scs_xnx_check_ram.sh
+│       │   ├── scs_xnx_dns_leak.sh
+│       │   └── scs_xnx_hygiene_audit.sh
+│       ├── neural_override
+│       │   └── README.md
+│       ├── sentinel_watch
+│       │   ├── README.md
+│       │   └── scs_xnx_onion_sensor.py
+│       └── transmit_deck
+│           ├── README.md
+│           ├── scs_xnx_comando.py
+│           ├── scs_xnx_engano.py
+│           ├── scs_xnx_enlace.py
+│           ├── scs_xnx_metadatos.py
+│           └── scs_xnx_payload.py
+├── ui
+│   ├── cp_login_frame.py
+│   ├── dashboard_frame.py
+│   ├── __pycache__
+│   │   ├── cp_login_frame.cpython-313.pyc
+│   │   └── dashboard_frame.cpython-313.pyc
+│   ├── screens
+│   │   ├── cpx.py
+│   │   ├── extras.py
+│   │   ├── pnx.py
+│   │   ├── __pycache__
+│   │   │   ├── cpx.cpython-313.pyc
+│   │   │   ├── extras.cpython-313.pyc
+│   │   │   ├── pnx.cpython-313.pyc
+│   │   │   └── xnx.cpython-313.pyc
+│   │   └── xnx.py
+│   └── widgets
+│       ├── carga
+│       │   ├── cv_loading_frame.py
+│       │   ├── __init__.py
+│       │   └── __pycache__
+│       │       ├── cv_loading_frame.cpython-313.pyc
+│       │       ├── __init__.cpython-313.pyc
+│       │       └── loading_frame.cpython-313.pyc
+│       ├── chat
+│       │   ├── chat_adaptativo.py
+│       │   ├── chat_overlay.py
+│       │   ├── __init__.py
+│       │   ├── pnx_chat_amplio.py
+│       │   ├── __pycache__
+│       │   │   ├── chat_adaptativo.cpython-313.pyc
+│       │   │   ├── chat_overlay.cpython-313.pyc
+│       │   │   ├── __init__.cpython-313.pyc
+│       │   │   └── terminal_tnx.cpython-313.pyc
+│       │   └── terminal_tnx.py
+│       ├── efectos
+│       │   ├── __init__.py
+│       │   ├── marco_pantalla.py
+│       │   ├── __pycache__
+│       │   │   ├── __init__.cpython-313.pyc
+│       │   │   ├── marco_pantalla.cpython-313.pyc
+│       │   │   └── scs_fx_phantom.cpython-313.pyc
+│       │   └── scs_fx_phantom.py
+│       ├── entradas
+│       │   ├── cerberus_gate_scs.py
+│       │   ├── cerberus_keygen_scs.py
+│       │   ├── __init__.py
+│       │   ├── __pycache__
+│       │   │   ├── cerberus_gate_scs.cpython-313.pyc
+│       │   │   ├── __init__.cpython-313.pyc
+│       │   │   └── scs_glyphs.cpython-313.pyc
+│       │   └── scs_glyphs.py
+│       └── ia
+│           ├── ia_4_secciones.py
+│           ├── ia_personalidad.py
+│           ├── __init__.py
+│           ├── notificacion_ia.py
+│           ├── pnx_guided_audit.py
+│           └── __pycache__
+│               ├── __init__.cpython-313.pyc
+│               └── notificacion_ia.cpython-313.pyc
+└── xentinel_audit.log
+
+88 directories, 364 files

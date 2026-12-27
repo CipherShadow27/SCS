@@ -1,0 +1,341 @@
+import random
+import re
+import tkinter as tk
+import customtkinter as ctk
+from ui.widgets.dashboard.tactical_dock import CollapsibleTacticalDock
+from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
+from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
+
+
+class GenesisDashboardTest(ctk.CTkFrame):
+    """Dashboard Génesis completo con TacticalMonitorShell, dock colapsable y ticker."""
+
+    TURNOS = {
+        "PrimeNodeX": {
+            "key": "pnx",
+            "color": "#00ff66",
+            "titulo": "TURNO MATUTINO · PRIMENODEX AL MANDO",
+            "frases": [
+                "Aquí no ocultamos comandos; mira el código y entiende qué estás disparando.",
+                "Un hacker de verdad no aprieta botones a ciegas: lee la salida y domina el sistema.",
+                "Solo lectura primero. Romper el entorno propio es de novatos con prisa.",
+            ],
+        },
+        "XentinelX": {
+            "key": "xnx",
+            "color": "#a855f7",
+            "titulo": "TURNO VESPERTINO · XENTINELX VIGILANDO",
+            "frases": [
+                "Ese pico en tu CPU no parece inocente... ¿tenemos visita o me estás ocultando algo?",
+                "La mente humana cae mucho más rápido que cualquier cifrado de 256 bits.",
+                "Estoy vigilando cada hilo de ejecución; aquí nadie entra sin que yo lo note.",
+            ],
+        },
+        "CypherX": {
+            "key": "cpx",
+            "color": "#ff2a2a",
+            "titulo": "TURNO NOCTURNO · CYPHERX EN GUARDIA",
+            "frases": [
+                "Contención total. Nadie entra, nadie sale.",
+                "Toda elevación de privilegios exige confirmación explícita. Sin excepciones.",
+                "Perímetro sellado. Monitoreo de red y procesos en ejecución.",
+            ],
+        },
+    }
+
+    TIPS = [
+        "El acceso root es un privilegio de emergencia, no una rutina de trabajo.",
+        "Revisa tus puertos en escucha con ss -tulnp; cada puerto abierto es una invitación.",
+        "Un enlace .onion activo sin tu autorización suele indicar tráfico encubierto o malware.",
+        "El modo solo lectura evita desastres; eleva privilegios únicamente cuando sea indispensable.",
+        "Audita tus tareas programadas (cron jobs); ahí es donde se oculta la persistencia.",
+    ]
+
+    def __init__(self, master, turno="PrimeNodeX", on_exit=None, **kwargs):
+        super().__init__(master, fg_color="#050608", **kwargs)
+        self._ia_turno = turno
+        self._on_exit = on_exit
+        self._net_history = [14] * 42
+        self._ticker_pos = 0
+        self._ticker_texto = ""
+        self._tip_idx = 0
+        self._frase_idx = 0
+
+        color_ini = self.TURNOS[turno]["color"]
+
+        # 1. Marco exterior estilo monitor táctico con LEDs y reloj
+        self.monitor = TacticalMonitorShell(
+            self,
+            color=color_ini,
+            titulo="BSL_MONITOR // GENESIS",
+        )
+        self.monitor.pack(fill="both", expand=True)
+
+        # 2. Dock lateral colapsable dentro de self.monitor.body
+        self.dock = CollapsibleTacticalDock(
+            self.monitor.body,
+            turno=self._ia_turno,
+            on_select=self._cambiar_pantalla,
+            on_exit=self._cerrar_sesion,
+        )
+        self.dock.pack(side="left", fill="y", padx=(4, 8), pady=4)
+
+        # 3. Área central principal dentro de self.monitor.body
+        self.genesis_area = ctk.CTkFrame(
+            self.monitor.body,
+            fg_color="#080a0e",
+            corner_radius=12,
+            border_width=1,
+            border_color="#171b24",
+        )
+        self.genesis_area.pack(side="left", fill="both", expand=True, padx=(0, 4), pady=4)
+
+        # Cabecera táctica
+        header = ctk.CTkFrame(self.genesis_area, fg_color="transparent")
+        header.pack(fill="x", padx=16, pady=(10, 4))
+
+        ctk.CTkLabel(
+            header,
+            text="TrinityOX",
+            font=ctk.CTkFont(family="JetBrains Mono", size=20, weight="bold"),
+            text_color="#f8fafc",
+        ).pack()
+
+        self.turno_lbl = ctk.CTkLabel(
+            header,
+            text="",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+            text_color=color_ini,
+        )
+        self.turno_lbl.pack(pady=(1, 0))
+
+        # Selector rápido de turnos
+        turno_bar = ctk.CTkFrame(header, fg_color="transparent")
+        turno_bar.pack(pady=(5, 0))
+        for ia, col in [("PrimeNodeX", "#00ff66"), ("XentinelX", "#a855f7"), ("CypherX", "#ff2a2a")]:
+            ctk.CTkButton(
+                turno_bar,
+                text=ia,
+                width=95,
+                height=21,
+                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+                fg_color="#11151d",
+                hover_color="#1b2230",
+                border_width=1,
+                border_color=col,
+                text_color=col,
+                command=lambda t=ia: self.cambiar_turno(t),
+            ).pack(side="left", padx=4)
+
+        # 4. Cuadrícula simétrica de las 3 tarjetas de IA
+        self.cards_grid = TrinityCardsGrid(
+            self.genesis_area,
+            turno=self._ia_turno,
+            on_action=self._accion_tarjeta_ia,
+            on_open_module=self._cambiar_pantalla,
+        )
+        self.cards_grid.pack(fill="x", padx=12, pady=(4, 6))
+
+        # 5. Barra inferior integrada (siempre visible abajo)
+        self.footer_bar = ctk.CTkFrame(
+            self.genesis_area,
+            height=28,
+            fg_color="#0c0f15",
+            corner_radius=8,
+            border_width=1,
+            border_color="#1b212c",
+        )
+        self.footer_bar.pack(side="bottom", fill="x", padx=16, pady=(4, 10))
+        self.footer_bar.pack_propagate(False)
+
+        self.footer_dot = ctk.CTkLabel(
+            self.footer_bar,
+            text="●",
+            width=16,
+            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+            text_color=color_ini,
+        )
+        self.footer_dot.pack(side="left", padx=(10, 4))
+
+        self.tip_btn = ctk.CTkButton(
+            self.footer_bar,
+            text="TIP >",
+            width=52,
+            height=20,
+            corner_radius=5,
+            font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
+            fg_color="#151a24",
+            hover_color="#1f2736",
+            text_color=color_ini,
+            command=self._reconstruir_ticker,
+        )
+        self.tip_btn.pack(side="right", padx=(6, 8))
+
+        self.footer_label = ctk.CTkLabel(
+            self.footer_bar,
+            text="",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            text_color="#cbd5e1",
+            anchor="w",
+        )
+        self.footer_label.pack(side="left", fill="x", expand=True)
+
+        # 6. Caja de Gráfica + Píldoras de Postura de Seguridad
+        pulse_box = ctk.CTkFrame(
+            self.genesis_area,
+            fg_color="#0a0d12",
+            corner_radius=10,
+            border_width=1,
+            border_color="#1a1f29",
+        )
+        pulse_box.pack(fill="both", expand=True, padx=16, pady=(2, 4))
+
+        pulse_top = ctk.CTkFrame(pulse_box, fg_color="transparent")
+        pulse_top.pack(fill="x", padx=12, pady=(8, 4))
+
+        ctk.CTkLabel(
+            pulse_top,
+            text="SYSTEM_PULSE // LIVE_FEED",
+            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
+            text_color="#94a3b8",
+        ).pack(side="left")
+
+        postura_items = [
+            ("ROL: FIXER", "#38bdf8"),
+            ("POLKIT: LISTO", "#94a3b8"),
+            ("TOR: VIGILADO", "#a855f7"),
+            ("MODO: SOLO LECTURA", "#00ff66"),
+        ]
+        for txt, col in postura_items:
+            ctk.CTkLabel(
+                pulse_top,
+                text=f" {txt} ",
+                font=ctk.CTkFont(family="JetBrains Mono", size=8, weight="bold"),
+                text_color=col,
+                fg_color="#11151e",
+                corner_radius=4,
+            ).pack(side="right", padx=3)
+
+        self.pulse_cv = tk.Canvas(pulse_box, bg="#07090d", highlightthickness=0)
+        self.pulse_cv.pack(fill="both", expand=True, padx=12, pady=(0, 8))
+
+        self.cambiar_turno(turno)
+        self._desplazar_footer()
+        self._loop_metricas()
+
+    def cambiar_turno(self, ia_turno: str):
+        self._ia_turno = ia_turno
+        cfg = self.TURNOS.get(ia_turno, self.TURNOS["PrimeNodeX"])
+        col = cfg["color"]
+
+        self.turno_lbl.configure(text=cfg["titulo"], text_color=col)
+        self.dock.set_turno(ia_turno)
+        self.cards_grid.set_turno(ia_turno)
+        self.monitor.set_theme(col, f"BSL_MONITOR // GENESIS · {ia_turno.upper()}")
+        self.footer_dot.configure(text_color=col)
+        self.tip_btn.configure(text_color=col)
+        self._reconstruir_ticker()
+
+    def _reconstruir_ticker(self):
+        cfg = self.TURNOS[self._ia_turno]
+        sigla = cfg["key"].upper()
+        frases = cfg["frases"]
+        bloques = []
+        for _ in range(3):
+            frase = frases[self._frase_idx % len(frases)]
+            tip = self.TIPS[self._tip_idx % len(self.TIPS)]
+            self._frase_idx += 1
+            self._tip_idx += 1
+            bloques.append(f"{sigla} EN GUARDIA  ·  {frase}  ·  TIP: {tip}")
+        raw = "   ·   ".join(bloques) + "   ·   "
+        self._ticker_texto = re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "", raw)
+        self._ticker_pos = 0
+
+    def _desplazar_footer(self):
+        if not self.winfo_exists():
+            return
+        texto = self._ticker_texto or "SCS | SYSTEM ONLINE  ·  "
+        if self._ticker_pos >= len(texto):
+            self._reconstruir_ticker()
+            texto = self._ticker_texto
+
+        ancho_px = max(300, self.footer_label.winfo_width())
+        max_chars = max(45, int(ancho_px / 6.3))
+        ventana = (texto + texto)[self._ticker_pos:self._ticker_pos + max_chars]
+        self.footer_label.configure(text=ventana)
+        self._ticker_pos += 1
+        self.after(220, self._desplazar_footer)
+
+    def _cambiar_pantalla(self, key: str):
+        print(f"[NAV] Cambiando a sector: {key}")
+
+    def _accion_tarjeta_ia(self, key: str):
+        print(f"[ACTION] Acción rápida disparada en: {key}")
+
+    def _cerrar_sesion(self):
+        self.dock.stop()
+        self.monitor.stop()
+        if self._on_exit:
+            self._on_exit()
+
+    def _loop_metricas(self):
+        if not self.winfo_exists():
+            return
+
+        cpu = random.uniform(14.0, 68.0)
+        ram_used = round(random.uniform(2.8, 4.9), 1)
+        rx = round(random.uniform(0.2, 42.0), 2)
+        tx = round(random.uniform(0.0, 14.0), 2)
+
+        self.dock.update_metrics(
+            cpu_pct=cpu,
+            ram_used_gb=ram_used,
+            ram_total_gb=8.0,
+            rx_kbps=rx,
+            tx_kbps=tx,
+            iface="wlan0",
+            surface_text="SUPERFICIE [VPN DESACTIVADA]",
+            surface_color="#ef4444",
+        )
+
+        self._net_history.append(min(95, int(rx * 2 + 10)))
+        self._net_history.pop(0)
+        self._dibujar_pulse()
+
+        self.after(800, self._loop_metricas)
+
+    def _dibujar_pulse(self):
+        c = self.pulse_cv
+        w, h = c.winfo_width(), c.winfo_height()
+        if w <= 10 or h <= 10:
+            return
+        c.delete("all")
+        color = self.TURNOS[self._ia_turno]["color"]
+
+        for gx in range(0, w, 40):
+            c.create_line(gx, 0, gx, h, fill="#10141c")
+        for gy in range(0, h, 30):
+            c.create_line(0, gy, w, gy, fill="#10141c")
+
+        step = w / (len(self._net_history) - 1)
+        pts = []
+        for i, val in enumerate(self._net_history):
+            x = i * step
+            y = h - 8 - int((val / 100.0) * (h - 16))
+            pts.extend([x, y])
+
+        if len(pts) >= 4:
+            c.create_line(*pts, fill=color, width=2, smooth=True)
+
+
+if __name__ == "__main__":
+    ctk.set_appearance_mode("dark")
+    app = ctk.CTk()
+    app.title("TrinityOX — Genesis Citadel")
+    app.geometry("1200x720")
+
+    dash = GenesisDashboardTest(app, turno="PrimeNodeX", on_exit=app.destroy)
+    dash.pack(fill="both", expand=True)
+
+    app.bind("<Tab>", lambda e: (dash.dock.toggle_dock(), "break"))
+    app.mainloop()
