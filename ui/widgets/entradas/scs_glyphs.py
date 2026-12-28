@@ -98,7 +98,6 @@ class IconsLogin(tk.Canvas):
       self.create_rectangle(6, 5, 9, 21, fill=c, outline="")
       self.create_oval(11, 5, 21, 15, fill=c, outline="")
 
-
 class IconoCampo(tk.Canvas):
 
   def __init__(self, master, tipo, color_inicial, size=24, **kwargs):
@@ -136,7 +135,6 @@ class IconoCampo(tk.Canvas):
       )
       self.create_rectangle(6, 10, 18, 19, outline=c, width=1.5)
       self.create_oval(11, 13, 13, 16, fill=c, outline="")
-
 
 def forjar_glifo(tipo: str, color: str = "#e61938", size: int = 18) -> ctk.CTkImage:
     s = size * 2

@@ -62,6 +62,12 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                 turno = guardia_actual()["nombre"]
             except Exception:
                 turno = "PrimeNodeX"
+        if not turno:
+            try:
+                from core.sistema.scs_guardia import guardia_actual
+                turno = guardia_actual()["nombre"]
+            except Exception:
+                turno = "PrimeNodeX"
         self._ia_turno = turno
         self._on_exit = on_logout or on_exit
         self._net_history = [14] * 42
