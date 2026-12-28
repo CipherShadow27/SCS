@@ -1,35 +1,5 @@
-# BigShadow Labs — SCS_App (Beta 0.1.0-beta)
-# Dependencias reales verificadas contra el entorno que funciona
-# (respaldo 2026-12-26). Instalación: pip install -r requirements.txt
-#
-# Herramientas del sistema que usan los scripts actuales (Debian):
-#   sudo apt install smartmontools libimage-exiftool-perl chkrootkit \
-#       iproute2 procps util-linux coreutils grep gawk sed
-# Si una herramienta falta, SCS lo declara NO INSTALADO; nunca instala
-# nada por su cuenta.
-#
-# La clave Groq vive en .env local, nunca en el repositorio.
-
-# --- Interfaz gráfica ---
 customtkinter==6.0.0
-Pillow==12.3.0
-
-# --- Sistema y red ---
-psutil==5.9.8
-requests==2.31.0
-python-dotenv==1.0.1
-PyYAML==6.0.1
-
-# --- IA en la nube / local ---
-groq==1.7.0
-ollama==0.2.0
-
-# --- Cerberus 2FA ---
-pyotp
-qrcode
-
-# --- Calidad y pruebas (desarrollo, opcional) ---
-# pytest==8.0.0
-# black==24.2.0
-# pyotp 
-# qrcode
+pillow==12.3.0
+psutil==7.2.2
+PyOTP==2.12.5
+qrcode==8.3.1

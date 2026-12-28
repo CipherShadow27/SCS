@@ -1,10 +1,22 @@
+"""
+============================================================
+BIGSHADOW LABS | CerberOX
+------------------------------------------------------------
+Module:  CerberOX Engine
+Version: 0.1.0-beta
+------------------------------------------------------------
+@Author:  CypherWolf
+@Module:  tactical_dock,py
+@Description:   Dock lateral colapsable conectado a 
+                            métricas reales y turnos de TrinityOX.
+============================================================
+"""
 import tkinter as tk
 import customtkinter as ctk
 from ui.widgets.dashboard.telemetria_ui_scs import MiniSparkline, NetPacketBus
 
 
 class CollapsibleTacticalDock(ctk.CTkFrame):
-    """Dock lateral colapsable conectado a métricas reales y turnos de TrinityOX."""
 
     MODULOS = [
         ("genesis", "GÉNESIS", "GEN", "#e2e8f0"),
@@ -93,7 +105,7 @@ class CollapsibleTacticalDock(ctk.CTkFrame):
         # 2. Botón SALIR fijo al fondo del dock
         self.exit_btn = ctk.CTkButton(
             self,
-            text=" ⏻  SALIR",
+            text="⏼ )SALIR",
             height=32,
             corner_radius=8,
             font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"),
