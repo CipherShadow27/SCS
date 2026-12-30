@@ -181,3 +181,39 @@ def forjar_glifo(tipo: str, color: str = "#e61938", size: int = 18) -> ctk.CTkIm
 
     img = img.resize((size, size), Image.Resampling.LANCZOS)
     return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+
+import customtkinter as ctk
+
+class PowerButtonVector(ctk.CTkCanvas):
+    def __init__(self, master, size=40, color="#FF003C", hover_color="#00F0FF", command=None):
+        super().__init__(master, width=size, height=size, bg="#1a1a1a", highlightthickness=0)
+        self.color = color
+        self.hover_color = hover_color
+        self.command = command
+        
+        pad = size * 0.22
+        mid = size / 2
+        
+        # Arco abierto en la parte superior
+        self.arc = self.create_arc(
+            pad, pad, size - pad, size - pad,
+            start=125, extent=290, style="arc", outline=color, width=3
+        )
+        # Línea vertical superior
+        self.line = self.create_line(
+            mid, pad - 2, mid, mid, fill=color, width=3, capstyle="round"
+        )
+        
+        self.bind("<Enter>", lambda e: self._set_color(self.hover_color))
+        self.bind("<Leave>", lambda e: self._set_color(self.color))
+        self.bind("<Button-1>", lambda e: self.command() if self.command else None)
+
+    def _set_color(self, c):
+        self.itemconfig(self.arc, outline=c)
+        self.itemconfig(self.line, fill=c)
+
+app = ctk.CTk()
+btn = PowerButtonVector(app, size=50, command=app.destroy)
+btn.pack(pady=20)
+app.mainloop()
+
