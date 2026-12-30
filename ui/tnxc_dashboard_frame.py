@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 import random
 import re
@@ -485,7 +486,6 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self._net_history.pop(0)
         self._dibujar_pulse()
         self.after(1000, self._loop_metricas)
-
 
     def _dibujar_pulse(self):
         c = self.pulse_cv
