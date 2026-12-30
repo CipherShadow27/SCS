@@ -18,8 +18,8 @@ from pathlib import Path
 NIVELES = ("debug", "info", "warn", "error")
 _PESO = {nivel: i for i, nivel in enumerate(NIVELES)}
 _MODULOS = [
-    ("Login", "ui/cp_login_frame.py"),
-    ("Cerberus", "ui/widgets/carga/cv_loading_frame.py"),
+    ("Login", "TrinityOX/cerberox/core/ui/enters/cp_login_frame.py"),
+    ("Cerberus", "TrinityOX/cerberox/core/ui/enters/cv_loading_frame.py"),
     ("Génesis", "ui/tnxc_dashboard_frame.py"),
     ("PrimeNodeX", "ui/screens/pnx.py"),
     ("XentinelX", "ui/screens/xnx.py"),

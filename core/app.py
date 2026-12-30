@@ -16,8 +16,8 @@ import time
 from pathlib import Path
 import customtkinter as ctk
 ctk.set_appearance_mode('dark')
-from ui.cp_login_frame import CerberusPerimeterFrame
-from ui.widgets.carga.cv_loading_frame import CerberusVeilFrame
+from TrinityOX.cerberox.core.ui.enters.cp_login_frame import CerberusPerimeterFrame
+from TrinityOX.cerberox.core.ui.enters.cv_loading_frame import CerberusVeilFrame
 from ui.tnxc_dashboard_frame import GenesisCitadelFrame as DashboardFrame
 from core.ia.cpx_kernel_scs import CypherKernel
 

@@ -1,36 +1,12 @@
-"""
-============================================================
-BIGSHADOW LABS | Shadow Core Security
-------------------------------------------------------------
-Module:  CypherX Engine
-Version: 0.1.0-beta "Genesis"
-------------------------------------------------------------
-@Author:     CypherWolf
-@Module:     tnxc_dashboard_frame.py
-@Description:Vista Modular para funciones de PNX.
-============================================================
-"""
-
+from pathlib import Path
 import re
 import tkinter as tk
-import sys
-from pathlib import Path
 import customtkinter as ctk
-
-TRINITY_ROOT = Path(__file__).resolve().parents[3]
-if str(TRINITY_ROOT) not in sys.path:
-    sys.path.insert(0, str(TRINITY_ROOT))
-
-from agents.primenodex.ui_primenodex.dashboard_primenodex.pnx_view import PrimeNodeXView
-from agents.xentinelx.ui_xentinelx.dashboard_xentinelx.xnx_view import XentinelXView
-from agents.cypherx.ui_cypherx.dashboard_cypherx.cpx_view import CypherXView
-
 from ui.widgets.dashboard.tactical_dock import CollapsibleTacticalDock
 from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
 from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 from ui.widgets.dashboard.nodal_salida import TacticalExitModal
 from ui.widgets.ia.tactical_toast import TacticalToastManager
-
 
 
 class GenesisCitadelFrame(ctk.CTkFrame):
@@ -93,7 +69,6 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                 turno = "PrimeNodeX"
         self._ia_turno = turno
         self._on_exit = on_logout or on_exit
-        self._net_history = [14] * 42
         self._ticker_pos = 0
         self._ticker_texto = ""
         self._tip_idx = 0
@@ -201,60 +176,10 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         )
         self.footer_label.pack(side="left", fill="x", expand=True)
 
-        fila_pulso = ctk.CTkFrame(self.genesis_area, fg_color="transparent")
-        fila_pulso.pack(fill="both", expand=True, padx=16, pady=(2, 4))
-        fila_pulso.grid_columnconfigure(0, weight=55, uniform="pulso")
-        fila_pulso.grid_columnconfigure(1, weight=45, uniform="pulso")
-        fila_pulso.grid_rowconfigure(0, weight=1)
-        # 6. Caja de Gráfica + Píldoras de Postura de Seguridad
-        pulse_box = ctk.CTkFrame(
-            fila_pulso,
-            fg_color="#0a0d12",
-            corner_radius=10,
-            border_width=1,
-            border_color="#1a1f29",
-        )
-        pulse_box.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-        self.tips_card = ctk.CTkFrame(fila_pulso, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a1f29")
-        self.tips_card.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
-        self.tips_img = ctk.CTkLabel(self.tips_card, text="")
-        self.tips_img.pack(pady=(12, 4))
-        self.tips_nombre = ctk.CTkLabel(self.tips_card, text="", font=ctk.CTkFont(family="JetBrains Mono", size=12, weight="bold"))
-        self.tips_nombre.pack()
-        self.tips_texto = ctk.CTkLabel(self.tips_card, text="", wraplength=320, justify="center", font=ctk.CTkFont(size=11), text_color="#cbd5e1")
-        self.tips_texto.pack(padx=16, pady=8, fill="both", expand=True)
-        self.tips_btn = ctk.CTkButton(self.tips_card, text="", height=36, corner_radius=8,
-            font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"), text_color="#070709")
-        # sin boton tips
-
-        pulse_top = ctk.CTkFrame(pulse_box, fg_color="transparent")
-        pulse_top.pack(fill="x", padx=12, pady=(8, 4))
-
-        ctk.CTkLabel(
-            pulse_top,
-            text="SYSTEM_PULSE // LIVE_FEED",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
-            text_color="#94a3b8",
-        ).pack(side="left")
-
-        postura_items = [
-            ("ROL: FIXER", "#38bdf8"),
-            ("POLKIT: LISTO", "#94a3b8"),
-            ("TOR: VIGILADO", "#a855f7"),
-            ("MODO: SOLO LECTURA", "#00ff66"),
-        ]
-        for txt, col in postura_items:
-            ctk.CTkLabel(
-                pulse_top,
-                text=f" {txt} ",
-                font=ctk.CTkFont(family="JetBrains Mono", size=8, weight="bold"),
-                text_color=col,
-                fg_color="#11151e",
-                corner_radius=4,
-            ).pack(side="right", padx=3)
-
-        self.pulse_cv = tk.Canvas(pulse_box, bg="#07090d", highlightthickness=0)
-        self.pulse_cv.pack(fill="both", expand=True, padx=12, pady=(0, 8))
+        # Cerberus: terminal de avisos (izquierda) y ojo (derecha)
+        from TrinityOX.cerberox.core.ui.widgets.hud_cerberox import CerberusPanel
+        self.cerberus = CerberusPanel(self.genesis_area)
+        self.cerberus.pack(fill="both", expand=True, padx=16, pady=(2, 4))
 
         self.toasts = TacticalToastManager(self.genesis_area, monitor_shell=self.monitor)
         self.winfo_toplevel().bind("<F3>", lambda e: [self.toasts.mostrar(agente="CypherX", titulo=t, mensaje=m) for t, m in [("TRÁFICO .ONION DETECTADO","Actividad Tor sin VPN."),("VPN CAÍDA","Túnel perdido."),("ESCANEO DE PUERTOS","Sondeo externo detectado.")]] or self.toasts.mostrar(agente="XentinelX", titulo="CONDUCTA EN RED", mensaje="Intención bajo observación."))
@@ -305,20 +230,6 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.footer_dot.configure(text_color=col)
         self.tip_btn.configure(text_color=col)
         self._reconstruir_ticker()
-        try:
-            from PIL import Image
-            clave = cfg["key"]
-            ruta = Path(__file__).resolve().parent.parent / f"assets/images/trinityox/{clave}/bnr_{clave}.png"
-            self._tips_foto = ctk.CTkImage(Image.open(ruta), size=(72, 72))
-            self.tips_img.configure(image=self._tips_foto)
-            self.tips_nombre.configure(text=ia_turno, text_color=col)
-            self.tips_texto.configure(text=cfg["frases"][0])
-            self.tips_card.configure(border_color=col)
-            _acciones = {"pnx": "Analizar la tostadora", "xnx": "Veamos qué secretos ocultas", "cpx": "Activar Protocolo BSL"}
-            self.tips_btn.configure(text=_acciones.get(clave, ""), fg_color=col, hover_color=col,
-                command=lambda k=clave: self._accion_tarjeta_ia(k))
-        except Exception:
-            pass
 
     def _reconstruir_ticker(self):
         cfg = self.TURNOS[self._ia_turno]
@@ -395,7 +306,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                 self._pantallas[key].pack(fill="both", expand=True, padx=4, pady=4)
         try:
             if not hasattr(self, "_transicion"):
-                from ui.widgets.carga.cvt_overlay import CerberusTransitionOverlay
+                from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay
                 self._transicion = CerberusTransitionOverlay(self.genesis_area)
             nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
             self._transicion.mostrar(nombres.get(key, key))
@@ -404,7 +315,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
             print("[TRANSICION]", e)
         try:
             if not hasattr(self, "_transicion"):
-                from ui.widgets.carga.cvt_overlay import CerberusTransitionOverlay
+                from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay
                 self._transicion = CerberusTransitionOverlay(self.genesis_area)
             nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
             self._transicion.mostrar(nombres.get(key, key))
@@ -413,7 +324,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
             print("[TRANSICION]", e)
         try:
             if not hasattr(self, "_transicion"):
-                from ui.widgets.carga.cvt_overlay import CerberusTransitionOverlay
+                from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay
                 self._transicion = CerberusTransitionOverlay(self.genesis_area)
             nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
             self._transicion.mostrar(nombres.get(key, key))
@@ -504,33 +415,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self.dock.update_metrics(cpu_pct=cpu, ram_used_gb=round(ram_used,1), ram_total_gb=round(ram_total,1),
             rx_kbps=round(rx,2), tx_kbps=round(tx,2), iface=iface,
             surface_text=self._superficie[0], surface_color=self._superficie[1])
-        self._net_history.append(min(95, int(rx*2+10)))
-        self._net_history.pop(0)
-        self._dibujar_pulse()
         self.after(1000, self._loop_metricas)
-
-    def _dibujar_pulse(self):
-        c = self.pulse_cv
-        w, h = c.winfo_width(), c.winfo_height()
-        if w <= 10 or h <= 10:
-            return
-        c.delete("all")
-        color = self.TURNOS[self._ia_turno]["color"]
-
-        for gx in range(0, w, 40):
-            c.create_line(gx, 0, gx, h, fill="#10141c")
-        for gy in range(0, h, 30):
-            c.create_line(0, gy, w, gy, fill="#10141c")
-
-        step = w / (len(self._net_history) - 1)
-        pts = []
-        for i, val in enumerate(self._net_history):
-            x = i * step
-            y = h - 8 - int((val / 100.0) * (h - 16))
-            pts.extend([x, y])
-
-        if len(pts) >= 4:
-            c.create_line(*pts, fill=color, width=2, smooth=True)
 
 
 if __name__ == "__main__":
