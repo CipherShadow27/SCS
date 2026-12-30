@@ -105,6 +105,20 @@ data/expedientes/
 # ESCALERA-XNX-V1: estado/log local, nunca al repo.
 data/xnx_escalera/
 data/xnx_escalera_prueba/
+cerberox/runtime/*
+**/runtime/
+shared/shared_logs/*
+shared/vault/*
+!shared/telemetry_sanitized/.gitkeep
+# Regla universal en TrinityOX/.gitignore para las 4 IAs
+**/__pycache__/
+*.py[cod]
+**/runtime_*/data_*/*
+!**/runtime_*/data_*/.gitkeep
+**/runtime_*/logs_*/*
+!**/runtime_*/logs_*/.gitkeep
+**/config_*/.env
+**/config_*/secrets.*
 .scs_respaldo_local/
 # --- Local del operador: nunca subir ---
 test/

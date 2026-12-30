@@ -11,10 +11,19 @@
  ============================================================
 """
 
+import sys
+from pathlib import Path
+
+# Añade la carpeta raíz 'cerberox' al sys.path automáticamente
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ui_cerberox.enters_cerberox.scs_turns import COLORES_AGENTES
+
+import customtkinter as ctk
 import time
 import tkinter as tk
-from core.system.scs_guardia import COLORES_AGENTES
-import customtkinter as ctk
 
 class TerminalEnVivo(ctk.CTkFrame):
 

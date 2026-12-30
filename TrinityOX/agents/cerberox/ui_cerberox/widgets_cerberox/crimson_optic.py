@@ -14,7 +14,15 @@ Version: 0.1.0-beta
 import math
 import random
 import tkinter as tk
-from core.ui.enters.scs_turns import get_shift_info
+
+import sys
+from pathlib import Path
+# Añade la carpeta raíz 'cerberox' al sys.path automáticamente
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ui_cerberox.enters_cerberox.scs_turns import get_shift_info
 
 class CerberusDaemon(tk.Canvas):
     """Núcleo holográfico táctico CerberOX con retícula óptica, seguimiento de cursor e iris."""

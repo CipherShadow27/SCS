@@ -13,15 +13,25 @@ eventos/arbitraje (izquierda) y el núcleo holográfico
 CerberusDaemon escalado (derecha).
 ============================================================
 """
+import datetime
+import sys
+from pathlib import Path
+
+
+# Añade la carpeta raíz 'cerberox' al sys.path automáticamente
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ui_cerberox.dashboard_cerberox.terminal_tnx import TerminalEnVivo
+from ui_cerberox.enters_cerberox.scs_turns import NEUTROS, get_shift_info
+from ui_cerberox.widgets_cerberox.crimson_optic import CerberusDaemon
+from engine_cerberox.logic_cerberox.net_watcher import NetworkWatcher
 
 import customtkinter as ctk
-from core.ui.dashboard.terminal_tnx import TerminalEnVivo
-from core.ui.enters.scs_turns import NEUTROS, get_shift_info
-from core.ui.widgets.crimson_optic import CerberusDaemon
-from logic.net_watcher import NetworkWatcher
 
 try:
-    from core.effects.veil_decrypt import GlitchVeiLoop
+    from ui_cerberox.effects_cerberox.veil_decrypt import GlitchVeiLoop
 except Exception:
     GlitchVeiLoop = None
 

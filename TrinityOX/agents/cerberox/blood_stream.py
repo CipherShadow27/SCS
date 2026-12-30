@@ -14,9 +14,9 @@ streaming lo mantiene en constante de telemetria
 """
 
 import customtkinter as ctk
-from core.ui.enters.scs_turns import PALETA, get_shift_info
-from core.ui.widgets.crimson_optic import CerberusDaemon
-from logic.net_watcher import NetworkWatcher
+from ui_cerberox.enters_cerberox.scs_turns import PALETA, get_shift_info
+from ui_cerberox.widgets_cerberox.crimson_optic import CerberusDaemon
+from engine_cerberox.logic_cerberox.net_watcher import NetworkWatcher
 
 
 class k3rbeye(ctk.CTk):
