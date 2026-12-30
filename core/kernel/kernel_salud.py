@@ -21,7 +21,7 @@ _MODULOS = [
     ("Login", "TrinityOX/cerberox/core/ui/enters/cp_login_frame.py"),
     ("Cerberus", "TrinityOX/cerberox/core/ui/enters/cv_loading_frame.py"),
     ("Génesis", "ui/tnxc_dashboard_frame.py"),
-    ("PrimeNodeX", "ui/screens/pnx.py"),
+    ("PrimeNodeX", "ui/widgets/ia/pnx/pantalla.py"),
     ("XentinelX", "ui/screens/xnx.py"),
     ("CypherX", "ui/screens/cpx.py"),
     ("Sensor .onion", "core/red/sensor_onion_tarjeta.py"),

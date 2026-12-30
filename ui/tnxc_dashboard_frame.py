@@ -286,7 +286,7 @@ class GenesisCitadelFrame(ctk.CTkFrame):
             if key not in self._pantallas:
                 clases = {}
                 try:
-                    from ui.screens.pnx import PrimeNodeXFrame; clases["pnx"] = PrimeNodeXFrame
+                    from ui.widgets.ia.pnx import PrimeNodeXFrame; clases["pnx"] = PrimeNodeXFrame
                 except Exception as e: print("[PNX]", e)
                 try:
                     from ui.screens.xnx import XentinelXFrame; clases["xnx"] = XentinelXFrame
