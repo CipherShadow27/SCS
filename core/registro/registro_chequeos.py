@@ -40,7 +40,7 @@ CHEQUEOS = [
      "cerrar huecos conocidos con parches al dia",
      "ninguna", 60, 240, ("bash", "grep", "find")),
     ("pnx_smart", "pnx", "SMART completo", "Atributos SMART, una clave",
-     "core/smart_todos.py", "PACKHEALTH", "scripts.root",
+     "core/ia/smart_todos.py", "PACKHEALTH", "scripts.root",
      "certeza SMART de todos los discos con una sola elevacion",
      "confirmacion FIXER", 180, 1440, ("pkexec", "smartctl")),
     ("xnx_cpu", "xnx", "CPU", "Uso de procesador",

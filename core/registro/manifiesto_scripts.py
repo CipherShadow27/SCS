@@ -29,7 +29,7 @@ def _desde_chequeos():
 def _desde_fase1():
     salida = []
     try:
-        from core.scripts_fase1 import scripts_para, TIMEOUT_SEG
+        from core.registro.scripts_fase1 import scripts_para, TIMEOUT_SEG
     except Exception:
         return salida
     for ia in ("pnx", "xnx", "cpx"):

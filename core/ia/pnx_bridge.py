@@ -21,12 +21,12 @@ from datetime import date, datetime
 from pathlib import Path
 
 try:
-    from core.registro.registro_chequeos import CATALOGO, POR_CLAVE as _REG
-    from core.registro.registro_chequeos import catalogo, comando_para, root_of
+    from core.registro.registro_chequeos import POR_CLAVE as _REG
+    from core.registro.registro_chequeos import comando_para, root_of
 except Exception:  # import directo sin paquete core en path
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from core.registro.registro_chequeos import CATALOGO, POR_CLAVE as _REG
-    from core.registro.registro_chequeos import catalogo, comando_para, root_of
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from core.registro.registro_chequeos import POR_CLAVE as _REG
+    from core.registro.registro_chequeos import comando_para, root_of
 
 _LOCK = threading.Lock()
 _ULTIMOS = []
@@ -373,7 +373,7 @@ def _leer_resultado_disk(base):
 
 def _base_scs():
     # ANALYZE-PNX-V1 core/pnx_bridge.py -> raiz de SCS.
-    return Path(__file__).resolve().parent.parent
+    return Path(__file__).resolve().parents[2]
 
 
 def preparar_resultado_analyze(base=None):

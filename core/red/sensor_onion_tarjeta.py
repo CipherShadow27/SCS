@@ -96,7 +96,7 @@ class VigilanteOnion:
     """Estado entre ciclos: huella, nivel y cooldown por nivel."""
 
     def __init__(self, raiz=None, reloj=time.time):
-        self.raiz = Path(raiz) if raiz else Path(__file__).resolve().parents[1]
+        self.raiz = Path(raiz) if raiz else Path(__file__).resolve().parents[2]
         self._reloj = reloj
         self._huella = None
         self._nivel = "INFO"

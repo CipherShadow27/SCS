@@ -1615,7 +1615,7 @@ class ExtrasFrame(ctk.CTkFrame):
             if _reg:
                 _reg.script(nombre_script, "error", str(error))
                 _reg.excepcion("util_deck", error)
-            self.after(0, lambda: self._escribir_salida(f"[!!] Error: {error}\n"))
+            self.after(0, lambda e=error: self._escribir_salida(f"[!!] Error: {e}\n"))
 
     def _estado_cancelar(self, activo):
         boton = getattr(self, "_boton_cancelar", None)

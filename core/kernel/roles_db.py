@@ -524,11 +524,11 @@ def registrar_auditoria_db(conn, categoria, evento, resultado="ok",
 
 def _modulo_registro():
     """core.registro_eventos si existe en la instalación (o inyectado)."""
-    modulo = sys.modules.get("core.registro_eventos")
+    modulo = sys.modules.get("core.registro.registro_eventos")
     if modulo is not None:
         return modulo
     try:
-        return importlib.import_module("core.registro_eventos")
+        return importlib.import_module("core.registro.registro_eventos")
     except Exception:
         return None
 

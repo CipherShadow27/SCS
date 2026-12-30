@@ -18,13 +18,13 @@ from pathlib import Path
 NIVELES = ("debug", "info", "warn", "error")
 _PESO = {nivel: i for i, nivel in enumerate(NIVELES)}
 _MODULOS = [
-    ("Login", "ui/login_frame.py"),
-    ("Cerberus", "ui/dashboard_frame.py"),
-    ("Génesis", "ui/dashboard_frame.py"),
+    ("Login", "ui/cp_login_frame.py"),
+    ("Cerberus", "ui/widgets/carga/cv_loading_frame.py"),
+    ("Génesis", "ui/tnxc_dashboard_frame.py"),
     ("PrimeNodeX", "ui/screens/pnx.py"),
     ("XentinelX", "ui/screens/xnx.py"),
     ("CypherX", "ui/screens/cpx.py"),
-    ("Sensor .onion", "core/sensor_onion_tarjeta.py"),
+    ("Sensor .onion", "core/red/sensor_onion_tarjeta.py"),
     ("Chat Trinity", "brain/chat_brain.py"),
     ("KERNEL", "ui/screens/extras.py"),
 ]
@@ -49,7 +49,7 @@ _RE_CTIME = re.compile(
 def _raiz(raiz=None):
     if raiz:
         return Path(raiz)
-    for base in [Path(__file__).resolve().parents[1], Path.cwd()]:
+    for base in [Path(__file__).resolve().parents[2], Path.cwd()]:
         if (base / "main.py").is_file():
             return base
     return Path.cwd()

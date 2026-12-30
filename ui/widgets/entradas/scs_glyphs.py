@@ -212,8 +212,9 @@ class PowerButtonVector(ctk.CTkCanvas):
         self.itemconfig(self.arc, outline=c)
         self.itemconfig(self.line, fill=c)
 
-app = ctk.CTk()
-btn = PowerButtonVector(app, size=50, command=app.destroy)
-btn.pack(pady=20)
-app.mainloop()
 
+if __name__ == "__main__":
+    app = ctk.CTk()
+    btn = PowerButtonVector(app, size=50, command=app.destroy)
+    btn.pack(pady=20)
+    app.mainloop()

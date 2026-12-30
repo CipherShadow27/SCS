@@ -318,12 +318,12 @@ class CerberusPerimeterFrame(ctk.CTkFrame):
                 pass
         self.after(4500, self._siguiente_frase)
 
-    def _sacudir(self, paso=0):
+    def _sacudir(self, idx=0):
         desplazamientos = [-12, 12, -9, 9, -6, 6, -3, 3, 0]
         if idx < len(desplazamientos):
             offset = desplazamientos[idx]
             self.pack_configure(padx=(20 + offset, 20 - offset))
-            self.after(30, lambda: self._animar_temblor(idx + 1))
+            self.after(30, lambda: self._sacudir(idx + 1))
         else:
             self.pack_configure(padx=0)
 

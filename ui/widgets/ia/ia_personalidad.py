@@ -6,7 +6,6 @@ La seguridad no debe ser siempre cuadrada: misma estructura en las
 tres pantallas, acabado distinto por IA. Sin scripts ni ejecucion:
 solo presentacion, estado del plan y chat existente.
 """
-import threading
 try:
     import customtkinter as ctk
 except Exception:

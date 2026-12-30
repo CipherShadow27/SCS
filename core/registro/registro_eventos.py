@@ -28,7 +28,7 @@ _RE_RUTA = re.compile(r"(?:/home/[^\s|]+|/root/[^\s|]+)")
 def _raiz(raiz=None):
     if raiz:
         return Path(raiz)
-    for base in [Path(__file__).resolve().parents[1], Path.cwd()]:
+    for base in [Path(__file__).resolve().parents[2], Path.cwd()]:
         if (base / "main.py").is_file():
             return base
     return Path.cwd()

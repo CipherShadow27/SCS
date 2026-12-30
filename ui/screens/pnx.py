@@ -16,10 +16,8 @@ Author: CypherWolf
     que la interfaz no se congele.
 """
 
-import math
 import os
 import queue
-import random
 import subprocess
 import threading
 import time
@@ -28,8 +26,8 @@ from datetime import datetime
 from pathlib import Path
 
 try:
-    from core.scripts_fase1 import scripts_para as _scripts_fase1
-    from core.scripts_fase1 import TIMEOUT_SEG as _TIMEOUT_SEG
+    from core.registro.scripts_fase1 import scripts_para as _scripts_fase1
+    from core.registro.scripts_fase1 import TIMEOUT_SEG as _TIMEOUT_SEG
     _FALLA_REGISTRO = None
 except Exception as _err_registro:  # sin core/ en el path, o archivo ausente
     _scripts_fase1 = None

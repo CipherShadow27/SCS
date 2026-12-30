@@ -6,7 +6,7 @@ Mismo esqueleto validado en PrimeNodeX, parametrizado por IA.
 Sin scripts: solo presentacion, expediente redactado y chat
 existente (comandos delegantes + ChatTrinity por IA).
 """
-import os, threading, time
+import os, time
 from pathlib import Path
 try:
     import customtkinter as ctk

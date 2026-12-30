@@ -80,7 +80,6 @@ class BigShadowApp(ctk.CTk):
             from PIL import Image
             for ruta in Path("assets/images/trinityox").rglob("*.png"):
                 Image.open(ruta).convert("RGBA").load()
-            import ui.screens.pnx, ui.screens.xnx, ui.screens.cpx, ui.screens.extras
         except Exception:
             pass
 

@@ -52,7 +52,7 @@ def _carpeta_expedientes(base=None):
     if base is not None:
         return Path(base)
     # core/plan_pnx_pendiente.py -> raiz de SCS.
-    return Path(__file__).resolve().parents[1] / "data" / "expedientes"
+    return Path(__file__).resolve().parents[2] / "data" / "expedientes"
 
 
 def _normalizar(guardado):

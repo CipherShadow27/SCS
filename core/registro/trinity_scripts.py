@@ -5,7 +5,7 @@ La salida tecnica se muestra en terminal; PrimeNodeX resume en
 lenguaje humano con reglas locales. Nunca se inyecta salida cruda
 en un prompt ni se manda a la nube.
 """
-import ipaddress, os, re, subprocess, sys
+import ipaddress, os, re, subprocess
 from pathlib import Path
 
 BUNDLES={

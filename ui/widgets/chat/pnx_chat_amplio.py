@@ -10,7 +10,6 @@ contexto del paso cargado, Plan siempre visible al mismo paso. Cada
 mensaje se guarda redactado en el expediente IA+plan+paso+usuario
 y se reanuda al volver, incluso tras reiniciar SCS.
 """
-import threading
 try:
     import customtkinter as ctk
 except Exception:

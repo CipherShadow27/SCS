@@ -33,7 +33,7 @@ def _ruta(ia):
     if not nombre:
         return None
     # core/sonido_ia.py -> raíz SCS -> assets/sonidos/<ia>.wav
-    raiz = Path(__file__).resolve().parents[1]
+    raiz = Path(__file__).resolve().parents[2]
     for base in (raiz, Path.cwd()):
         ruta = base / "assets" / "sonidos" / nombre
         if ruta.is_file():
@@ -49,7 +49,7 @@ def _activado_en_env():
     .env no activaba nada. No se lee ninguna otra línea: la llave de
     la nube no pasa por este módulo.
     """
-    raiz = Path(__file__).resolve().parents[1]
+    raiz = Path(__file__).resolve().parents[2]
     for base in (raiz, Path.cwd()):
         ruta = base / ".env"
         if not ruta.is_file():

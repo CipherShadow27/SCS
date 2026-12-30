@@ -181,7 +181,6 @@ def parpadeo(widget, color_a, color_b, intervalo_ms=1200):
     return detener
 
 
-import random
 import string
 
 CARACTERES_CIPHER = string.hexdigits.upper() + "#$%&@*!?"

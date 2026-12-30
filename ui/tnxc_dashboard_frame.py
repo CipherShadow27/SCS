@@ -1,6 +1,4 @@
-import sys
 from pathlib import Path
-import random
 import re
 import tkinter as tk
 import customtkinter as ctk

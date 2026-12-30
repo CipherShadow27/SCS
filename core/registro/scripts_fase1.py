@@ -49,7 +49,7 @@ from pathlib import Path
 
 # Bases donde buscar las rutas relativas de la tabla.
 BASES = [
-    Path(__file__).resolve().parents[1],  # raíz del repo (core/ -> SCS/)
+    Path(__file__).resolve().parents[2],  # raíz del repo (core/ -> SCS/)
     Path.cwd(),
 ]
 
