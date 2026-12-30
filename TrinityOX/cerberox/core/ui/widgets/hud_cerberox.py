@@ -20,13 +20,28 @@ from core.ui.enters.scs_turns import NEUTROS, get_shift_info
 from core.ui.widgets.crimson_optic import CerberusDaemon
 from logic.net_watcher import NetworkWatcher
 
+try:
+    from core.effects.veil_decrypt import GlitchVeiLoop
+except Exception:
+    GlitchVeiLoop = None
+
 class CerberusPanel(ctk.CTkFrame):
-    """Contenedor compacto unificado con TerminalEnVivo + Holograma CerberOX."""
+    """Contenedor compacto unificado con TerminalEnVivo, Audio Táctico y Holograma CerberOX."""
 
     TEMP_DURATION_MS = 5000
     EVENTOS_TERMINAL = {
         "VPN", "TOR", "TOR/VPN", "DESCONEXION",
         "ALERTA", "CUARENTENA", "GLITCH", "ESCANEO"
+    }
+    SOUND_MAP = {
+        "VPN": "lock",
+        "TOR": "lock",
+        "TOR/VPN": "lock",
+        "ESCANEO": "lock",
+        "DESCONEXION": "glitch",
+        "GLITCH": "glitch",
+        "ALERTA": "alert",
+        "CUARENTENA": "alert",
     }
 
     def __init__(
@@ -34,6 +49,7 @@ class CerberusPanel(ctk.CTkFrame):
         master,
         core_size: int = 235,
         enable_watcher: bool = True,
+        enable_sfx: bool = True,
         on_forward_event=None,
         **kwargs,
     ):
@@ -49,6 +65,7 @@ class CerberusPanel(ctk.CTkFrame):
         self._reset_job = None
         self.watcher = None
         self.on_forward_event = on_forward_event
+        self.sfx = GlitchVeiLoop(habilitado=enable_sfx, volumen=0.22) if GlitchVeiLoop else None
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=0)
@@ -79,7 +96,7 @@ class CerberusPanel(ctk.CTkFrame):
         ctk.CTkButton(
             bottom_bar,
             text="REARMAR",
-            width=60,
+            width=56,
             height=18,
             fg_color="#12121A",
             border_width=1,
@@ -88,9 +105,23 @@ class CerberusPanel(ctk.CTkFrame):
             text_color="#94A3B8",
             font=("Consolas", 8, "bold"),
             command=self.return_to_reposo,
-        ).pack(side="right", padx=4)
+        ).pack(side="right", padx=(2, 4))
 
-        # Enlace interno único (sin duplicar callbacks)
+        self.btn_sfx = ctk.CTkButton(
+            bottom_bar,
+            text="SFX" if (self.sfx and self.sfx.habilitado) else "MUTE",
+            width=38,
+            height=18,
+            fg_color="#12121A",
+            border_width=1,
+            border_color="#2E3244",
+            hover_color="#1F2230",
+            text_color="#00F0FF" if (self.sfx and self.sfx.habilitado) else "#64748B",
+            font=("Consolas", 8, "bold"),
+            command=self.toggle_sfx,
+        )
+        self.btn_sfx.pack(side="right", padx=2)
+
         self.terminal.enlazar_cerberus(self)
         self.terminal.insertar_inmediato("CerberOX", "Núcleo táctico en línea.")
         self.return_to_reposo(silent=True)
@@ -99,17 +130,29 @@ class CerberusPanel(ctk.CTkFrame):
             self.watcher = NetworkWatcher(on_transition=self._on_network_event)
             self.watcher.start()
 
+    def toggle_sfx(self):
+        if not self.sfx:
+            return
+        self.sfx.habilitado = not self.sfx.habilitado
+        activo = self.sfx.habilitado
+        self.btn_sfx.configure(
+            text="SFX" if activo else "MUTE",
+            text_color="#00F0FF" if activo else "#64748B",
+        )
+
     def _on_network_event(self, mode: str, color: str):
         self.after(0, lambda: self.set_system_state(mode, color, source="NET_WATCHER"))
 
     def set_system_state(self, mode: str, color: str, source: str = "CORE"):
-        """Cambia el estado del holograma y envía una sola notificación limpia."""
         if self._reset_job is not None:
             self.after_cancel(self._reset_job)
             self._reset_job = None
 
         self.core.set_mode(mode)
         msg = f"[{source}] Estado -> {mode}"
+
+        if self.sfx and mode in self.SOUND_MAP:
+            self.sfx.play(self.SOUND_MAP[mode])
 
         if callable(self.on_forward_event):
             try:
@@ -136,6 +179,8 @@ class CerberusPanel(ctk.CTkFrame):
         self.core.set_mode("REPOSO")
         turno, agente, col = get_shift_info(self.core.forced_shift)
         self.status_label.configure(text=f"REPOSO // {agente}", text_color=col)
+        if self.sfx and not silent:
+            self.sfx.play("servo")
 
     def shutdown(self):
         if self.watcher is not None:
