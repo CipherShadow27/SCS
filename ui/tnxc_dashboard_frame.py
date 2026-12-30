@@ -1,12 +1,36 @@
-from pathlib import Path
+"""
+============================================================
+BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+Module:  CypherX Engine
+Version: 0.1.0-beta "Genesis"
+------------------------------------------------------------
+@Author:     CypherWolf
+@Module:     tnxc_dashboard_frame.py
+@Description:Vista Modular para funciones de PNX.
+============================================================
+"""
+
 import re
 import tkinter as tk
+import sys
+from pathlib import Path
 import customtkinter as ctk
+
+TRINITY_ROOT = Path(__file__).resolve().parents[3]
+if str(TRINITY_ROOT) not in sys.path:
+    sys.path.insert(0, str(TRINITY_ROOT))
+
+from agents.primenodex.ui_primenodex.dashboard_primenodex.pnx_view import PrimeNodeXView
+from agents.xentinelx.ui_xentinelx.dashboard_xentinelx.xnx_view import XentinelXView
+from agents.cypherx.ui_cypherx.dashboard_cypherx.cpx_view import CypherXView
+
 from ui.widgets.dashboard.tactical_dock import CollapsibleTacticalDock
 from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
 from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 from ui.widgets.dashboard.nodal_salida import TacticalExitModal
 from ui.widgets.ia.tactical_toast import TacticalToastManager
+
 
 
 class GenesisCitadelFrame(ctk.CTkFrame):
