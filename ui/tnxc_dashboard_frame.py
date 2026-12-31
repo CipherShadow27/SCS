@@ -292,10 +292,10 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                     from TrinityOX.xnx.ui.pantalla import XentinelXFrame; clases["xnx"] = XentinelXFrame
                 except Exception as e: print("[XNX]", e)
                 try:
-                    from ui.screens.cpx import CypherXFrame; clases["cpx"] = CypherXFrame
+                    from TrinityOX.cpx.ui.pantalla import CypherXFrame; clases["cpx"] = CypherXFrame
                 except Exception as e: print("[CPX]", e)
                 try:
-                    from ui.screens.extras import ExtrasFrame; clases["extras"] = ExtrasFrame
+                    from TrinityOX.shared.kernel.ui.pantalla import ExtrasFrame; clases["extras"] = ExtrasFrame
                 except Exception as e: print("[KERNEL]", e)
                 if key in clases:
                     if key == "extras":

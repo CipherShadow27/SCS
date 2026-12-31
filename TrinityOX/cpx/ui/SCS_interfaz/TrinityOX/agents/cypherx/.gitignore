@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+runtime_cypherx/data_cypherx/*
+!runtime_cypherx/data_cypherx/.gitkeep
+runtime_cypherx/logs_cypherx/*
+!runtime_cypherx/logs_cypherx/.gitkeep
+*.log
+*.sqlite
+*.db
+config_cypherx/.env
+config_cypherx/*.secret.*
+config_cypherx/secrets.json
+config_cypherx/credentials.*

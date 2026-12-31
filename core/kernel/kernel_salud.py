@@ -23,10 +23,10 @@ _MODULOS = [
     ("Génesis", "ui/tnxc_dashboard_frame.py"),
     ("PrimeNodeX", "TrinityOX/pnx/ui/pantalla.py"),
     ("XentinelX", "TrinityOX/xnx/ui/pantalla.py"),
-    ("CypherX", "ui/screens/cpx.py"),
+    ("CypherX", "TrinityOX/cpx/ui/pantalla.py"),
     ("Sensor .onion", "core/red/sensor_onion_tarjeta.py"),
     ("Chat Trinity", "brain/chat_brain.py"),
-    ("KERNEL", "ui/screens/extras.py"),
+    ("KERNEL", "TrinityOX/shared/kernel/ui/pantalla.py"),
 ]
 # Un registro se considera vigente si su archivo cambió en esta ventana.
 VENTANA_VIGENTE = timedelta(hours=48)

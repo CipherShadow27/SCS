@@ -1,0 +1,42 @@
+{
+    "colors": {
+        "bg_primary": "#0e0e0e",
+        "bg_secondary": "#1a1a1a",
+        "text_main": "#ffffff",
+        "text_dim": "#aaaaaa"
+    },
+    "ai_profiles": {
+        "primenodex": {
+            "name": "PrimeNodeX",
+            "primary": "#00ff00",
+            "accent": "#008800"
+        },
+        "xentinelx": {
+            "name": "XentinelX",
+            "primary": "#800080",
+            "accent": "#550055"
+        },
+        "cypherx": {
+            "name": "CypherX",
+            "primary": "#ff0000",
+            "accent": "#880000"
+        }
+    },
+    "status_states": {
+        "idle": "#444444",
+        "processing": "#ffff00",
+        "alert": "#ff0000",
+        "offline": "#333333"
+    },
+    "dimensions": {
+        "border_radius": 5,
+        "padding_standard": 10
+    },
+
+    "layout": {
+        "sidebar_width": 80,
+        "footer_height": 30,
+        "font_terminal": ["JetBrainsMono", 12],
+        "bg_darker": "#050505"
+    }
+}

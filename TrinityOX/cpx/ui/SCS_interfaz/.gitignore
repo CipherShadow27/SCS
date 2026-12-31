@@ -1,0 +1,134 @@
+# .gitignore para SCS_App / ShadowCore-Security
+
+# --- Python ---
+__init__.py
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+# --- Entorno virtual ---
+.venv/
+venv/
+env/
+ENV/
+.virtualenv/
+# --- Base de datos y credenciales (LO MÁS IMPORTANTE) ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+authorized_nodes.txt
+.env
+.env.*
+*.pem
+*.key
+data/users.json
+# Herramientas de testing y cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+# Linters y analizadores de tipos
+.mypy_cache/
+.ruff_cache/
+.pylint.d/
+# --- Logs ---
+logs/
+*.log
+# --- Cachés y temporales del proyecto ---
+.libs_cache/
+.idea/
+*.tmp
+*.bak
+*.swp
+*~
+.swo
+# --- Sistema / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+# --- Distribución y empaquetado ---
+build/
+dist/
+*.egg-info/
+groq.txt
+*.egg
+.installed.cfg
+wheels/
+# --- Temporales de editor (extra) ---
+*.orig
+*.rej
+.#*
+#*#
+.*.swp
+.*.swo
+# --- Local SCS: nunca subir (correcciones de diseño) ---
+# Base de datos local de roles/usuarios (el código db/*.py sí se sube)
+db/*.db
+db/*.sqlite
+db/*.sqlite3
+db/*.db-journal
+db/*.py
+data/*.lock
+# Registro de eventos vivo y cachés propias
+logs/
+*.log
+*.log.1
+.cache/
+data/cache/
+# Secretos y sesión local
+.env
+.env.*
+data/users.json
+config/kernel_prefs.json
+# Laboratorio: herramientas solo locales; el README sí se publica
+TrinityOX/lab/*
+!TrinityOX/lab/README.md
+# Cuarentena: scripts retirados, solo locales
+TrinityOX/quarantine/
+# ROLES-BD-V1: BD de roles, respaldos legacy y registro de roles
+db/scs.db
+db/scs.db-journal
+db/bigshadow.db
+*.migrado
+data/users.json.migrado
+logs/roles.log
+# Respaldos de prompts editados en RED_NEURAL
+brain/prompts_modulares/*.bak
+# SCS roles: base de datos y credenciales locales
+data/users.json.migrado*
+# PNX-LAYOUT-PERSISTENCIA-V1 expediente local, nunca repo
+data/expedientes/
+# ESCALERA-XNX-V1: estado/log local, nunca al repo.
+data/xnx_escalera/
+data/xnx_escalera_prueba/
+cerberox/runtime/*
+**/runtime/
+shared/shared_logs/*
+shared/vault/*
+!shared/telemetry_sanitized/.gitkeep
+# Regla universal en TrinityOX/.gitignore para las 4 IAs
+**/__pycache__/
+*.py[cod]
+**/runtime_*/data_*/*
+!**/runtime_*/data_*/.gitkeep
+**/runtime_*/logs_*/*
+!**/runtime_*/logs_*/.gitkeep
+**/config_*/.env
+**/config_*/secrets.*
+.scs_respaldo_local/
+# --- Local del operador: nunca subir ---
+test/
+quarantine/
+Notes_CypherX.bin
+*.tar
+*.tar.gz
+*.tar.xz
+# --- Parcheadores de sesión: si se olvida borrarlos, no suben ---
+aplicar_*.py
+*_scs.zip
+tests/cerberus/
+CebeOX-V2/*
