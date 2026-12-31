@@ -284,24 +284,17 @@ class GenesisCitadelFrame(ctk.CTkFrame):
                        expand=(w is self._genesis_hijos[-1]), padx=12, pady=4)
         else:
             if key not in self._pantallas:
-                clases = {}
+                # Interfaz nueva. Las pantallas anteriores siguen en TrinityOX/<ia>/ui
+                # hasta conectar aquí sus scripts y su chat.
                 try:
-                    from TrinityOX.pnx.ui.pantalla import PrimeNodeXFrame; clases["pnx"] = PrimeNodeXFrame
-                except Exception as e: print("[PNX]", e)
-                try:
-                    from TrinityOX.xnx.ui.pantalla import XentinelXFrame; clases["xnx"] = XentinelXFrame
-                except Exception as e: print("[XNX]", e)
-                try:
-                    from TrinityOX.cpx.ui.pantalla import CypherXFrame; clases["cpx"] = CypherXFrame
-                except Exception as e: print("[CPX]", e)
-                try:
-                    from TrinityOX.shared.kernel.ui.pantalla import ExtrasFrame; clases["extras"] = ExtrasFrame
-                except Exception as e: print("[KERNEL]", e)
-                if key in clases:
                     if key == "extras":
-                        self._pantallas[key] = clases[key](self.genesis_area)
+                        from TrinityOX.shared.kernel.ui.centro_control import KernelWorkspaceView
+                        self._pantallas[key] = KernelWorkspaceView(
+                            self.genesis_area, on_back=lambda: self._cambiar_pantalla("genesis"))
                     else:
-                        self._pantallas[key] = clases[key](self.genesis_area, show_frame_callback=self._cambiar_pantalla)
+                        from TrinityOX.shared.ui.agent_workspace import AgentWorkspaceView
+                        self._pantallas[key] = AgentWorkspaceView(self.genesis_area, agente_key=key)
+                except Exception as e: print("[INTERFAZ]", key, e)
             if key in self._pantallas:
                 self._pantallas[key].pack(fill="both", expand=True, padx=4, pady=4)
         try:
