@@ -1436,7 +1436,7 @@ if ctk is not None:
                             "cerebro; tu mensaje quedó guardado."), None
             if mensaje.startswith("/"):
                 try:
-                    from core.ia import pnx_bridge as _bus
+                    from TrinityOX.pnx.core import pnx_bridge as _bus
                     from core import sesion as _ses
                     r = _bus.responder_comando(
                         ia, mensaje,

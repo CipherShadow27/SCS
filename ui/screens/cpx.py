@@ -349,7 +349,7 @@ class CypherXFrame(ctk.CTkFrame):
             font=ctk.CTkFont(size=11),text_color="gray",wraplength=260,
             justify="left").pack(anchor="w",pady=(0,6))
         try:
-            from core.ia.pnx_bridge import catalogo as _catalogo_colectivo
+            from TrinityOX.pnx.core.pnx_bridge import catalogo as _catalogo_colectivo
             _entradas=_catalogo_colectivo("cpx")
         except Exception:
             _entradas=[]
@@ -731,7 +731,7 @@ class CypherXFrame(ctk.CTkFrame):
         if self.ejecutando or _coord_ocupado(self):
             return
         try:
-            from core.ia.pnx_bridge import POR_CLAVE
+            from TrinityOX.pnx.core.pnx_bridge import POR_CLAVE
             _perm=POR_CLAVE[clave][6]
         except Exception:
             return
@@ -750,7 +750,7 @@ class CypherXFrame(ctk.CTkFrame):
 
     def _hilo_catalogo(self, clave):
         try:
-            from core.ia import pnx_bridge as _bus
+            from TrinityOX.pnx.core import pnx_bridge as _bus
             ev=_bus.run_one(clave,emit=lambda linea: self.cola.put(("log",linea)))
             self._ultimo_evento_colectivo=ev
             if ev["estado"] in ("atencion","error","no_validado"):
@@ -769,7 +769,7 @@ class CypherXFrame(ctk.CTkFrame):
         # El Deck fijo sigue siendo solo de CypherX.
         datos = None
         try:
-            from core.ia import pnx_bridge as _bus
+            from TrinityOX.pnx.core import pnx_bridge as _bus
             datos = _bus.plan_datos(ia="cpx")
         except Exception:
             datos = None

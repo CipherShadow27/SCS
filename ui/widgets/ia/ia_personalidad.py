@@ -312,7 +312,7 @@ if ctk is not None:
                     wraplength=max(240, self._ancho - 20), justify="left"
                     ).pack(anchor="w", padx=10, pady=(6, 0))
             try:
-                from core.ia.acciones_pnx import accion_para_paso
+                from TrinityOX.pnx.core.acciones_pnx import accion_para_paso
             except Exception:
                 accion_para_paso = lambda p: None
             for i, paso in enumerate(self.estado_plan.pasos):
@@ -383,7 +383,7 @@ if ctk is not None:
             if not paso or self._solo_texto:
                 return None, None
             try:
-                from core.ia.acciones_pnx import accion_para_paso
+                from TrinityOX.pnx.core.acciones_pnx import accion_para_paso
                 return accion_para_paso(paso), paso
             except Exception:
                 return None, paso

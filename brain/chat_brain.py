@@ -410,7 +410,7 @@ import unicodedata as _unicodedata
 
 # CLASIFICADOR-XNX-V3: decisión local antes de Groq, solo XNX.
 try:
-    from brain.clasificador_xnx import (
+    from TrinityOX.xnx.core.clasificador_xnx import (
         ESTADO_SESION_XNX, clasificar_intencion_xnx)
 except Exception:  # ejecución directa desde brain/
     from clasificador_xnx import (
@@ -418,7 +418,7 @@ except Exception:  # ejecución directa desde brain/
 
 # ESCALERA-XNX-V1: pausa solo la capacidad riesgosa; log local.
 try:
-    from brain.escalera_xnx import (
+    from TrinityOX.xnx.core.escalera_xnx import (
         comando_escalera_xnx, procesar_decision_xnx)
 except Exception:  # ejecución directa desde brain/
     from escalera_xnx import (
