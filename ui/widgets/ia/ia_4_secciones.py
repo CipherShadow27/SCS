@@ -1,11 +1,20 @@
-# CORRECCIONES-PERSONALIDAD-IA-V4
-# XNX-CPX-4-SECCIONES-V1
-"""Widgets 4 secciones IA: plan, chat Deck y pulso de recursos.
-
+"""
+============================================================
+BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+Module:  CypherX Engine
+Version: 0.2.5-beta "Genesis"
+------------------------------------------------------------
+@Author:     CypherWolf
+@Module:     ia_4_secciones.py
+@Description: Widgets 4 secciones IA: plan, 
+chat Deck y pulso de recursos.
 Mismo esqueleto validado en PrimeNodeX, parametrizado por IA.
 Sin scripts: solo presentacion, expediente redactado y chat
 existente (comandos delegantes + ChatTrinity por IA).
+============================================================
 """
+
 import os, time
 from pathlib import Path
 try:

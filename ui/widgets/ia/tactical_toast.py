@@ -1,8 +1,21 @@
+"""
+============================================================
+BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+Module:  CypherX Engine
+Version: 0.2.5-beta "Genesis"
+------------------------------------------------------------
+@Author:     CypherWolf
+@Module:     tactical_toast.py
+@Description: Gestor de alertas con prioridad crítica 
+(CPX > XNX > PNX), límite de pila y contador.
+============================================================
+"""
+
 import tkinter as tk
 import customtkinter as ctk
 
 class TacticalToastManager(ctk.CTkFrame):
-    """Gestor de alertas con prioridad crítica (CPX > XNX > PNX), límite de pila y contador."""
 
     NIVELES = {
         "CypherX": {"prioridad": 3, "color": "#ff2a2a", "bg": "#170709", "tag": "CPX // CONTENCIÓN CRÍTICA"},
