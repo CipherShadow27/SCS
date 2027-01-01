@@ -1,5 +1,24 @@
 # Changelog
 
+<!-- Transicion e implementacion cerberox-2026-12-31:inicio -->
+## Beta 2.5 — Transición a interfaz de 4 secciones y CerberOX (2026-12-31)
+SCS entra en Beta 2.5 como punto de regreso registrado. La interfaz
+nueva de 4 secciones queda en uso, CerberOX está montado en el
+dashboard con terminal y ojo en Génesis, y cada IA vive en su carpeta
+dentro de `TrinityOX/`. La interfaz nueva todavía no conserva todas
+las funciones de la anterior; quedan pendientes declarados.
+
+Login, carga, transición, acceso y generador de claves pasaron a
+`TrinityOX/cerberox/`. El chat de cada IA es el Deck real y las
+tarjetas de Génesis ejecutan el script completo de su IA con permiso
+`modules.run`. Se retiró la interfaz antigua sin uso.
+
+Se pasa a la siguiente beta cuando PrimeNodeX funcione con todos sus
+scripts junto con CerberOX, la estética esté visualmente correcta y
+el código se mantenga modular o con secciones comentadas donde no se
+pueda dividir.
+<!-- Transicion e implementacion cerberox-2026-12-31:inicio -->
+
 <!-- cierre-fase2-xnx-2026-12-23:inicio -->
 ### 2026-12-23 — Fase 2 XNX cerrada: XentinelX vigila intención y superficie
 

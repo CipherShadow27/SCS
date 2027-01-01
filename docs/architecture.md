@@ -128,3 +128,20 @@ compartidos en vez de mezclar responsabilidades.
 ## cierre 2026-12-26/27 — cadena de pantallas
 `main.py` -> `core/app.py` -> `ui/cp_login_frame.py` (Cerberus Perimeter + gate) -> `ui/widgets/carga/cv_loading_frame.py` (Cerberus Veil) -> `ui/dashboard_frame.py` (Génesis/PNX/XNX/CPX/KERNEL).
 Guardia y tema: `core/sistema/scs_guardia.py`. Efectos: `ui/widgets/efectos/scs_fx_phantom.py` + marco táctico/HUD. Auth: `core/auth_manager.py` + `roles_db`; núcleo criptográfico CPX en `core/ia/cpx_kernel_scs.py`. Detalle de Cerberus en `docs/cerberus_docs.md`.
+
+
+## Beta 2.5 — CerberOX como subsistema
+CerberOX vive aislado dentro de TrinityOX (`TrinityOX/cerberox/`) con
+sus widgets, configuración visual y funcionamiento; las rutas apuntan
+solo a su carpeta. Valida el ecosistema en segundo plano y comunica
+por tarjetas y estado visual, sin canal directo con el usuario.
+
+Flujo: login CerberOX → carga/transición → Génesis (panel CerberOX +
+tarjetas IA + dock) → vistas PNX/XNX/CPX/KERNEL de 4 secciones.
+
+Si CerberOX se desconecta, SCS entra en modo autónomo: sigue
+protegiendo con sensores, tarjetas y registro, pero no toma
+veredictos de cerrar o no puertos ni decisiones finales de las IA
+hasta que CerberOX sea desplegado y reintegrado. Una contaminación
+queda contenida en su carpeta, sin salir a la raíz.
+

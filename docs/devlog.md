@@ -1,5 +1,18 @@
 # Devlog
 
+<!-- Transicion e implementacion cerberox-2026-12-31:inicio -->
+## 2026-12-31 — Beta 2.5 y CerberOX integrado
+
+Tras descubrir dos generaciones mezcladas (dos dashboard, dos login,
+dos cargas) se migró la interfaz completa y se retiró la antigua sin
+uso. CerberOX quedó montado en Génesis con terminal y ojo, notificando
+por canal visual sin comunicación directa con el usuario.
+
+Beta 2.5 se registra como punto estable de regreso aunque conserve
+fallos conocidos y pendientes: conectar scripts de las IA (PNX
+primero), KERNEL, modos en línea/local, arbitraje y ordenar la raíz.
+<!-- Transicion e implementacion cerberox-2026-12-31:inicio -->
+
 <!-- cierre-fase2-xnx-2026-12-23:inicio -->
 ### 2026-12-23 — Fase 2: XentinelX aprende a leer intención sin dejar de proteger
 

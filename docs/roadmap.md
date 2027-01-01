@@ -1,5 +1,20 @@
 # Roadmap — Beta SCS_App
 
+<!-- Transicion e implementacion cerberox-2026-12-31:inicio -->
+## Beta 2.5 (en curso)
+
+- [ ] PNX con todos sus scripts funcionando junto con CerberOX.
+- [ ] Terminal, Plan Guiado y botones de XNX/CPX conectados.
+- [ ] KERNEL: funciones, usuarios y permisos en Centro de Control.
+- [ ] Modo en línea (alertas CerberOX) y modo local (tarjetas/registro).
+- [ ] Arbitraje CerberOX con apelación y decisión humana.
+- [ ] Modo autónomo sin CerberOX: sigue protegiendo, sin veredictos
+      de cerrar o no puertos hasta reintegrarlo.
+- [ ] Estética visualmente correcta pantalla por pantalla.
+- [ ] Modularidad: dividir donde se permita; comentarios de sección
+      donde no, para optimización futura.
+<!-- Transicion e implementacion cerberox-2026-12-31:inicio -->
+
 <!-- cierre-fase2-xnx-2026-12-23:inicio -->
 ### Actualización 2026-12-23 — Fase 2 XNX cerrada
 
