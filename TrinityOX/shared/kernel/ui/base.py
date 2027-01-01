@@ -40,7 +40,7 @@ try:
 except Exception:
     _sesion = None
 try:
-    from core.kernel import extras_sistema as _sis
+    from ui.screens.kernel_frame import sistema as _sis
 except Exception:
     _sis = None
 try:

@@ -1,7 +1,14 @@
 import webbrowser
 import customtkinter as ctk
+from pathlib import Path
 
-class KernelWorkspaceView(ctk.CTkFrame):
+from .hardware import Hardware
+from .util_deck import UtilDeck
+
+# Documentos de solo lectura que se muestran en el visor del Dossier
+DOCUMENTOS = {"privacidad": "docs/privacidad.md", "licencia": "LICENSE", "terminos": "docs/terminos.md"}
+
+class KernelWorkspaceView(UtilDeck, Hardware, ctk.CTkFrame):
     """Vista modular de configuración, utilidades, telemetría y dossier de BigShadow Labs."""
 
     SECCIONES = [
@@ -177,84 +184,6 @@ class KernelWorkspaceView(ctk.CTkFrame):
     # ------------------------------------------------------------
     # 3. UTIL_DECK (Terminal + Scripts de Auditoría y Laboratorio)
     # ------------------------------------------------------------
-    def _build_util_deck(self):
-        f = ctk.CTkFrame(self.content_area, fg_color="transparent")
-        f.grid_columnconfigure(0, weight=55)
-        f.grid_columnconfigure(1, weight=45)
-        f.grid_rowconfigure(0, weight=1)
-
-        # Izquierda: Terminal dedicada de utilidades
-        term_box = ctk.CTkFrame(f, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a202c")
-        term_box.grid(row=0, column=0, padx=(0, 6), sticky="nsew")
-
-        ctk.CTkLabel(term_box, text="TERMINAL DE UTIL_DECK // LABORATORIO",
-                     font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
-                     text_color="#00ff66").pack(anchor="w", padx=12, pady=(10, 4))
-
-        self.util_term = ctk.CTkTextbox(term_box, fg_color="#06080c", text_color="#00ff66",
-                                        font=ctk.CTkFont(family="JetBrains Mono", size=10))
-        self.util_term.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-        self.util_term.insert("end", "Terminal de utilidades lista. Selecciona un script de auditoría.\n")
-
-        # Derecha: Scripts útiles de auditoría y laboratorio
-        scripts_box = ctk.CTkScrollableFrame(f, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a202c")
-        scripts_box.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
-
-        scripts = [
-            ("AUDIT ARCHIVES", "Revisa comprimidos viejos y marca los corruptos sin descomprimir.", "#00ff66"),
-            ]
-        scripts = [
-            ("AUDIT ARCHIVES", "Revisa comprimidos viejos y marca los corruptos sin descomprimir.", "#00ff66"),
-            ("FIND DUPLICATES", "Busca archivos repetidos y calcula cuánto espacio se liberaría.", "#38bdf8"),
-            ("PORT & SOCKET MAP", "Lista puertos abiertos y procesos asociados en modo solo lectura.", "#a855f7"),
-            ("HASH INTEGRITY LAB", "Genera firmas SHA-256 de directorios críticos para detectar cambios.", "#f59e0b"),
-        ]
-        for titulo, desc, col in scripts:
-            card = ctk.CTkFrame(scripts_box, fg_color="#0e1219", corner_radius=8, border_width=1, border_color="#1c2330")
-            card.pack(fill="x", padx=8, pady=5)
-            ctk.CTkLabel(
-                card, text=titulo,
-                font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
-                text_color=col, anchor="w"
-            ).pack(fill="x", padx=10, pady=(8, 2))
-            ctk.CTkLabel(
-                card, text=desc,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9),
-                text_color="#94a3b8", wraplength=280, justify="left", anchor="w"
-            ).pack(fill="x", padx=10, pady=(0, 6))
-            ctk.CTkButton(
-                card, text="Ejecutar auditoría", height=26, corner_radius=5,
-                font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"),
-                fg_color="#141a24", hover_color="#1f2938", border_width=1, border_color=col, text_color=col,
-                command=lambda t=titulo: self.util_term.insert("end", f"\n> [RUNNING] {t}...\n"),
-            ).pack(fill="x", padx=10, pady=(0, 8))
-        return f
-
-    # ------------------------------------------------------------
-    # 4. HARDWARE (Telemetría del equipo + Visor de Logs)
-    # ------------------------------------------------------------
-    def _build_hardware(self):
-        f = ctk.CTkFrame(self.content_area, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a202c")
-        ctk.CTkLabel(
-            f, text="HARDWARE // TELEMETRÍA Y REGISTROS DEL SISTEMA",
-            font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"),
-            text_color="#f59e0b"
-        ).pack(anchor="w", padx=16, pady=(12, 6))
-
-        logs_box = ctk.CTkTextbox(
-            f, fg_color="#06080c", text_color="#cbd5e1",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10)
-        )
-        logs_box.pack(fill="both", expand=True, padx=16, pady=(4, 14))
-        logs_box.insert("end", "[SYS_LOG] Host: Debian GNU/Linux · Entorno: XFCE · Polkit: Activo\n")
-        logs_box.insert("end", "[NET_LOG] Interfaz primaria: wlan0 · Sensor .onion: Vigilando\n")
-        logs_box.insert("end", "[SEC_LOG] Sin escaladas de privilegios no autorizadas en esta sesión.\n")
-        logs_box.configure(state="disabled")
-        return f
-
-    # ------------------------------------------------------------
-    # 5. DOSSIER (Info Desarrollador, Contacto y Visor Legal Solo Lectura)
-    # ------------------------------------------------------------
     def _build_dossier(self):
         f = ctk.CTkFrame(self.content_area, fg_color="transparent")
         f.grid_columnconfigure(0, weight=42)
@@ -306,6 +235,13 @@ class KernelWorkspaceView(ctk.CTkFrame):
             command=lambda: self._cargar_documento("licencia"),
         ).pack(fill="x", padx=14, pady=4)
 
+        ctk.CTkButton(
+            dev_card, text="📄 Leer Términos de Uso", height=28, corner_radius=6,
+            font=ctk.CTkFont(family="JetBrains Mono", size=10),
+            fg_color="#10141d", hover_color="#1a2130", text_color="#e2e8f0",
+            command=lambda: self._cargar_documento("terminos"),
+        ).pack(fill="x", padx=14, pady=4)
+
         # Derecha: Visor Interno de Solo Lectura
         doc_card = ctk.CTkFrame(f, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a202c")
         doc_card.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
@@ -327,7 +263,12 @@ class KernelWorkspaceView(ctk.CTkFrame):
     def _cargar_documento(self, clave: str):
         self.doc_viewer.configure(state="normal")
         self.doc_viewer.delete("1.0", "end")
-        self.doc_viewer.insert("1.0", self.TEXTOS_LEGALES.get(clave, ""))
+        try:
+            ruta = Path(__file__).resolve().parents[3] / DOCUMENTOS[clave]
+            texto = ruta.read_text(encoding="utf-8", errors="replace")
+        except (KeyError, OSError):
+            texto = self.TEXTOS_LEGALES.get(clave, "Documento no disponible.")
+        self.doc_viewer.insert("1.0", texto)
         self.doc_viewer.configure(state="disabled")
 
 

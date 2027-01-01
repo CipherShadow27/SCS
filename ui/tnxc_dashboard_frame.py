@@ -307,7 +307,7 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
                 # hasta conectar aquí sus scripts y su chat.
                 try:
                     if key == "extras":
-                        from TrinityOX.shared.kernel.ui.centro_control import KernelWorkspaceView
+                        from ui.screens.kernel_frame.pantalla import KernelWorkspaceView
                         self._pantallas[key] = KernelWorkspaceView(
                             self.genesis_area, on_back=lambda: self._cambiar_pantalla("genesis"))
                     else:
