@@ -11,7 +11,7 @@ source "$LIB"
 
 scs_header "Herramientas" "scs_hex2ansi.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                   HEX a ANSI 256, para tus scripts y temas.           ║"
+echo -e "        ║                   HEX a ANSI 256, para tus scripts y temas.              ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 hex="${1:-}"

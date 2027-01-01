@@ -11,7 +11,7 @@ source "$LIB"
 
 scs_header "Herramientas" "scs_text2bin.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                 Texto a binario, así se guarda por dentro.            ║"
+echo -e "        ║                 Texto a binario, así se guarda por dentro.              ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 texto="$*"

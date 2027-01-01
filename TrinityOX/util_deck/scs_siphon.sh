@@ -12,8 +12,8 @@ source "$LIB"
 
 scs_header "Herramientas" "scs_siphon.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                        Transfer – carpeta por red local, :8000.          ║"
-echo -e "        ║                  OJO: en red compartida, otros la pueden ver.     ║"
+echo -e "        ║                        Transfer – carpeta por red local, :8000.             ║"
+echo -e "        ║                  OJO: en red compartida, otros la pueden ver.        ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 modo="${1:-status}"

@@ -44,7 +44,7 @@ LIB="$SCS_ROOT/core/lib/scs_lib.sh"
 if [[ -f "$LIB" ]]; then source "$LIB"; else echo "[!!] Sin librería SCS: $LIB" >&2; fi
 command -v scs_header >/dev/null && scs_header "Herramientas" "scs_find_duplicates.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                 Duplicados entre particiones, solo lectura.           ║"
+echo -e "        ║                 Duplicados entre particiones, solo lectura.              ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 

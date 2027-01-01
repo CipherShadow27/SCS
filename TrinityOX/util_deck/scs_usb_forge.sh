@@ -12,8 +12,8 @@ source "$LIB"
 
 scs_header "Herramientas" "scs_usb_forge.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                        ShadowUSBForge – USB booteable desde ISO.          ║"
-echo -e "        ║                        OJO: grabar BORRA todo el USB elegido.             ║"
+echo -e "        ║                        ShadowUSBForge – USB booteable desde ISO.             ║"
+echo -e "        ║                        OJO: grabar BORRA todo el USB elegido.                ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 modo="${1:-list}"

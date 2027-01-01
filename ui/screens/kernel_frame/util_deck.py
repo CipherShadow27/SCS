@@ -3,10 +3,10 @@ import re
 import subprocess
 import threading
 from pathlib import Path
-
 import customtkinter as ctk
 
 from core import sesion
+from TrinityOX import util_deck
 
 CARPETA = Path(__file__).resolve().parents[3] / "TrinityOX" / "util_deck"
 # (archivo, título, descripción, se puede lanzar desde la app)
@@ -46,12 +46,12 @@ class UtilDeck:
             card.pack(fill="x", padx=8, pady=5)
             ctk.CTkLabel(card, text=titulo, font=fuente, text_color="#38bdf8", anchor="w").pack(fill="x", padx=10, pady=(8, 2))
             ctk.CTkLabel(card, text=desc, font=fuente, text_color="#94a3b8", wraplength=280,
-                         justify="left", anchor="w").pack(fill="x", padx=10, pady=(0, 6))
+                        justify="left", anchor="w").pack(fill="x", padx=10, pady=(0, 6))
             ctk.CTkButton(card, text="Ejecutar" if directo else "Ver comando", height=26, font=fuente,
-                          fg_color="#141a24", hover_color="#1f2938",
-                          state="normal" if puede else "disabled",
-                          command=lambda a=archivo, d=directo: self._util_lanzar(a, d)
-                          ).pack(fill="x", padx=10, pady=(0, 8))
+                        fg_color="#141a24", hover_color="#1f2938",
+                        state="normal" if puede else "disabled",
+                        command=lambda a=archivo, d=directo: self._util_lanzar(a, d)
+                        ).pack(fill="x", padx=10, pady=(0, 8))
         return f
 
     def _util_escribir(self, texto):
@@ -73,8 +73,8 @@ class UtilDeck:
         def correr():
             try:
                 r = subprocess.run(["bash", str(ruta)] + ([dato] if dato else []), input=dato + "\n",
-                                   capture_output=True, text=True, errors="replace",
-                                   timeout=120, start_new_session=True)
+                                capture_output=True, text=True, errors="replace",
+                                timeout=120, start_new_session=True)
                 texto = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
                 salida.append(f"{texto.rstrip()}\n[código {r.returncode}]")
             except Exception as error:

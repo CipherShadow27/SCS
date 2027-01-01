@@ -15,6 +15,14 @@ CerberusDaemon escalado (derecha).
 """
 
 import customtkinter as ctk
+
+import sys
+from pathlib import Path
+
+SUBSYSTEM_ROOT = Path(__file__).resolve().parent
+if str(SUBSYSTEM_ROOT) not in sys.path:
+    sys.path.insert(0, str(SUBSYSTEM_ROOT))
+    
 from TrinityOX.cerberox.core.ui.dashboard.terminal_tnx import TerminalEnVivo
 from TrinityOX.cerberox.core.ui.enters.scs_turns import NEUTROS, get_shift_info
 from TrinityOX.cerberox.core.ui.widgets.crimson_optic import CerberusDaemon

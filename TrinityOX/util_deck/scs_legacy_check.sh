@@ -11,7 +11,7 @@ source "$LIB"
 
 scs_header "Herramientas" "scs_legacy_check.sh"
 echo -e "        ╔══════════════════════════════════════════════════╗"
-echo -e "        ║                  LegacyCheck – ¿arranca en BIOS Legacy?            ║"
+echo -e "        ║                  LegacyCheck – ¿arranca en BIOS Legacy?               ║"
 echo -e "        ╚══════════════════════════════════════════════════╝"
 echo
 modo="${1:-}"; ruta="${2:-}"

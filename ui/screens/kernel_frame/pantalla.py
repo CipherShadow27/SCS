@@ -184,6 +184,10 @@ class KernelWorkspaceView(UtilDeck, Hardware, ctk.CTkFrame):
     # ------------------------------------------------------------
     # 3. UTIL_DECK (Terminal + Scripts de Auditoría y Laboratorio)
     # ------------------------------------------------------------
+
+    # ------------------------------------------------------------
+    # 4. DOSSIER (Información legal e informativa)
+    # ------------------------------------------------------------
     def _build_dossier(self):
         f = ctk.CTkFrame(self.content_area, fg_color="transparent")
         f.grid_columnconfigure(0, weight=42)
@@ -208,8 +212,8 @@ class KernelWorkspaceView(UtilDeck, Hardware, ctk.CTkFrame):
         ).pack(fill="x", padx=14, pady=(4, 12))
 
         enlaces = [
-            ("Portal Web Oficial", "https://pages.dev"),
-            ("Canal de Contacto / GitHub", "https://github.com"),
+            ("Portal Web Oficial", "https://bigshadowlabs.pages.dev"),
+            ("Canal de Contacto / GitHub", "https://github.com/CipherShadow27/SCS"),
         ]
         for lbl, url in enlaces:
             ctk.CTkButton(

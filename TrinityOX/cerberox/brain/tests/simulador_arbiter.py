@@ -1,10 +1,20 @@
-import os
 import time
 import threading
 import customtkinter as ctk
+import sys
+from pathlib import Path
+
+# Raíz SCS: tests -> brain -> cerberox -> TrinityOX -> SCS
+SCS_ROOT = Path(__file__).resolve().parents[4]
+if str(SCS_ROOT) not in sys.path:
+    sys.path.insert(0, str(SCS_ROOT))
+
 from TrinityOX.cerberox.core.trinity_bus import TrinityBus
 from TrinityOX.cerberox.core.social_shield import CerberusSocialShield
 from TrinityOX.cerberox.brain.cerberus_arbiter import CerberusArbiter
+from TrinityOX.cerberox.brain.tests.adaptador_simulador_arbiter import (
+    deliberar_desde_simulador,
+)
 from TrinityOX.cerberox.core.ui.widgets.hud_cerberox import CerberusPanel
 
 # Mapa entre los estados de tus módulos lógicos y los modos de CerberusDaemon
@@ -114,20 +124,22 @@ class SimuladorCerberOX(ctk.CTk):
             modo_hud, col = MAPA_ESTADOS_HUD[estado_raw]
             self.hud.set_system_state(modo_hud, col, source="ARBITER")
 
+        dictamen = payload.get("dictamen")
         if evento == "CERBERUS_FRENO":
-            self.hud.terminal.insertar_inmediato("ALERTA", payload.get("motivo", "Bloqueado"))
-        elif evento == "DELIBERACION_INICIO":
-            self.hud.terminal.insertar_inmediato("CerberOX", f"Deliberando: {payload.get('consulta', '')[:45]}...")
-        elif evento == "DELIBERACION_VEREDICTO":
-            ganador = payload.get("ganador", "N/A")
-            ver = payload.get("veredicto", {})
-            riesgo = ver.get("riesgo", "BAJO")
-            puntaje = ver.get("puntaje_final", 0)
-            if riesgo == "CRITICO":
-                self.hud.set_system_state("ALERTA", "#FF0022", source=ganador)
-                self.hud.terminal.insertar_inmediato("ALERTA", f"VETO {ganador} (Score {puntaje}): {ver.get('argumento')}")
-            else:
-                self.hud.terminal.insertar_inmediato("CerberOX", f"Gana {ganador} ({puntaje}) -> {ver.get('accion')}")
+            motivo = dictamen.motivo if dictamen else payload.get("motivo", "Bloqueado")
+            self.hud.set_system_state("ALERTA", "#FF0022", source="CERBEROX")
+            self.hud.terminal.insertar_inmediato("ALERTA", motivo)
+        elif evento == "DELIBERACION_VEREDICTO" and dictamen:
+            ganador = dictamen.ganador or "N/A"
+            self.hud.set_system_state(
+                dictamen.modo_hud_sugerido,
+                "#FF0022" if dictamen.estado_final == "contener" else "#00F0FF",
+                source=ganador,
+            )
+            self.hud.terminal.insertar_inmediato(
+                "ALERTA" if dictamen.estado_final == "contener" else "CerberOX",
+                f"{dictamen.estado_final.upper()} {ganador}: {dictamen.motivo}",
+            )
         elif evento == "OVERRIDE_CONCEDIDO":
             self.hud.terminal.insertar_inmediato("WARN", payload.get("motivo", "Override activo"))
 
@@ -141,7 +153,9 @@ class SimuladorCerberOX(ctk.CTk):
 
         def tarea():
             try:
-                self.arbiter._ejecutar_pipeline(consulta, self.agentes_mock, turno_activo="NOCTURNO")
+                deliberar_desde_simulador(
+                    self.arbiter, consulta, self.agentes_mock, turno="NOCTURNO"
+                )
             finally:
                 self._lock_deliberacion.release()
 
@@ -177,12 +191,6 @@ class SimuladorCerberOX(ctk.CTk):
             self._lanzar_deliberacion_segura(f"Ráfaga de prueba #{i+1}")
 
 if __name__ == "__main__":
-    import sys
-    from pathlib import Path
-    root_dir = Path(__file__).resolve().parents[1]
-    if str(root_dir) not in sys.path:
-        sys.path.insert(0, str(root_dir))
-
     app = SimuladorCerberOX()
     app.protocol("WM_DELETE_WINDOW", lambda: (app.hud.shutdown(), app.destroy()))
     app.mainloop()

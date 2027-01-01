@@ -1,12 +1,16 @@
-import os
 import socket
-import sys
 import threading
 import time
 import traceback
-from pathlib import Path
 from typing import Callable, Optional
 
+import sys
+from pathlib import Path
+
+SUBSYSTEM_ROOT = Path(__file__).resolve().parent
+if str(SUBSYSTEM_ROOT) not in sys.path:
+    sys.path.insert(0, str(SUBSYSTEM_ROOT))
+    
 from TrinityOX.cerberox.brain.cerberus_arbiter import CerberusArbiter
 from TrinityOX.cerberox.core.social_shield import CerberusSocialShield
 from TrinityOX.cerberox.core.trinity_bus import TrinityBus
