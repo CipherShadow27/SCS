@@ -14,7 +14,15 @@ Version: 0.1.0-beta
 import math
 import random
 import tkinter as tk
+
+import sys
+from pathlib import Path
+AGENT_ROOT = Path(__file__).resolve().parent.parent
+AGENT_NAME = AGENT_ROOT.name
+
 from TrinityOX.cerberox.core.ui.enters.scs_turns import get_shift_info
+from TrinityOX.cerberox.logic.net_sensor import NetActivitySensor
+
 
 class CerberusDaemon(tk.Canvas):
     """Núcleo holográfico táctico CerberOX con retícula óptica, seguimiento de cursor e iris."""
@@ -33,10 +41,34 @@ class CerberusDaemon(tk.Canvas):
         self.mode = "REPOSO"
         self.forced_shift = None
         self.running = True
+        self._net_sensor = NetActivitySensor()
+        self._cage_radius_mult = 1.0
+        self._shockwaves = []
 
         # Desplazamiento suavizado del iris (efecto vigilancia activa)
         self._iris_dx = 0.0
         self._iris_dy = 0.0
+
+        # Jaula geodésica 3D envolviendo el núcleo
+        t = (1.0 + math.sqrt(5.0)) / 2.0
+        raw_verts = [
+            (-1,  t,  0), ( 1,  t,  0), (-1, -t,  0), ( 1, -t,  0),
+            ( 0, -1,  t), ( 0,  1,  t), ( 0, -1, -t), ( 0,  1, -t),
+            ( t,  0, -1), ( t,  0,  1), (-t,  0, -1), (-t,  0,  1)
+        ]
+        # Normalizar vértices a esfera unitaria
+        self._geo_verts = []
+        for vx, vy, vz in raw_verts:
+            d = math.hypot(vx, vy, vz)
+            self._geo_verts.append((vx / d, vy / d, vz / d))
+
+        # Aristas del icosaedro (30 conexiones limpias)
+        self._geo_edges = []
+        for i in range(len(self._geo_verts)):
+            for j in range(i + 1, len(self._geo_verts)):
+                p1, p2 = self._geo_verts[i], self._geo_verts[j]
+                if math.hypot(p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]) < 1.15:
+                    self._geo_edges.append((i, j))
 
         self.speed_map = {
             "REPOSO": 0.018,
@@ -50,11 +82,21 @@ class CerberusDaemon(tk.Canvas):
             "CARGA": 0.085,
             "GLITCH": 0.160,
         }
+
         self._animate()
 
     def set_mode(self, mode: str):
-        if mode in self.speed_map:
+        if mode in self.speed_map and mode != self.mode:
             self.mode = mode
+            pal = self._get_palette()
+            s = self.size / 560.0
+            self._shockwaves.append({
+                "r": 45.0 * s,
+                "max_r": 250.0 * s,
+                "life": 1.0,
+                "color": pal["iris_ring"],
+                "echo": mode in ("ALERTA", "CUARENTENA", "GLITCH"),
+            })
 
     def set_forced_shift(self, shift: str | None):
         self.forced_shift = shift
@@ -210,6 +252,49 @@ class CerberusDaemon(tk.Canvas):
         y = self.cy + x0 * math.sin(tilt) + y0 * math.cos(tilt)
         return x, y
 
+    def _draw_core_geodesic_cage(self, s, pal, back=True):
+        """Dibuja una red geodésica 3D giratoria envolviendo el iris central."""
+        r_cage = (74.0 * self._cage_radius_mult) * s
+        ax = self.angle * 0.45 + (self._iris_dy * 0.04)
+        ay = self.angle * 0.75 + (self._iris_dx * 0.04)
+        cy_a, sy_a = math.cos(ax), math.sin(ax)
+        cx_a, sx_a = math.cos(ay), math.sin(ay)
+
+        proj = []
+        for vx, vy, vz in self._geo_verts:
+            y1, z1 = vy * cy_a - vz * sy_a, vy * sy_a + vz * cy_a
+            x2, z2 = vx * cx_a + z1 * sx_a, -vx * sx_a + z1 * cx_a
+            factor = 280.0 / (280.0 + z2 * r_cage)
+            sx = self.cx + x2 * r_cage * factor
+            sy = self.cy + y1 * r_cage * factor
+            proj.append((sx, sy, z2))
+
+        line_col = pal["sphere"] if back else pal["iris_ring"]
+        node_col = pal["orbit_base"] if back else pal["iris_core"]
+
+        for i, j in self._geo_edges:
+            x1, y1, z1 = proj[i]
+            x2, y2, z2 = proj[j]
+            z_avg = (z1 + z2) * 0.5
+            if (back and z_avg > 0) or (not back and z_avg <= 0):
+                self.create_line(x1, y1, x2, y2, fill=line_col, width=1)
+
+        for sx, sy, z in proj:
+            if (back and z > 0) or (not back and z <= 0):
+                r_n = 1.2 * s if back else 1.8 * s
+                self.create_oval(sx - r_n, sy - r_n, sx + r_n, sy + r_n, fill=node_col, outline="")
+
+    def _fade_hex(self, hex_color: str, factor: float) -> str:
+        """Mezcla el color de la onda con el fondo oscuro (#0B0B10) según factor [0.0..1.0]."""
+        f = max(0.0, min(1.0, factor))
+        h = hex_color.lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        bg_r, bg_g, bg_b = 11, 11, 16  # #0B0B10
+        nr = int(bg_r + (r - bg_r) * f)
+        ng = int(bg_g + (g - bg_g) * f)
+        nb = int(bg_b + (b - bg_b) * f)
+        return f"#{nr:02x}{ng:02x}{nb:02x}"
+
     def _draw_plasma_orbit(self, rx, ry, tilt_deg, core_col, glow_col=None, width=1.8, pulse_phase=None, dash=None, jitter=0):
         steps = 76
         points = []
@@ -323,6 +408,30 @@ class CerberusDaemon(tk.Canvas):
             return
 
         self.delete("all")
+
+        # Actualizar expansión de la jaula geodésica según tráfico de red y estado
+        try:
+            net_load = self._net_sensor.update(peak_kbps=350.0)
+        except Exception:
+            net_load = 0.0
+
+        state_bias = {
+            "REPOSO": 0.0,
+            "DESCONEXION": -0.14,
+            "ESCANEO": 0.12,
+            "TOR": 0.10,
+            "VPN": 0.10,
+            "TOR/VPN": 0.15,
+            "CARGA": 0.18,
+            "CUARENTENA": -0.10,
+            "ALERTA": 0.24,
+            "GLITCH": random.uniform(-0.18, 0.28),
+        }.get(self.mode, 0.0)
+
+        breath = math.sin(self.angle * 3.0) * 0.035
+        target_mult = 1.0 + breath + (net_load * 0.26) + state_bias
+        self._cage_radius_mult += (target_mult - self._cage_radius_mult) * 0.20
+
         s = self.size / 560.0
         deg = math.degrees(self.angle)
         pal = self._get_palette()
@@ -374,9 +483,42 @@ class CerberusDaemon(tk.Canvas):
             width=2.2, pulse_phase=self.angle * 2.6, jitter=jitter
         )
 
+        # Ondas de choque expansivas al cambiar de estado
+        for wave in self._shockwaves[:]:
+            wave["r"] += (wave["max_r"] - wave["r"]) * 0.14 + (3.5 * s)
+            wave["life"] -= 0.055
+            if wave["life"] <= 0.02 or wave["r"] >= wave["max_r"]:
+                self._shockwaves.remove(wave)
+                continue
+
+            rw = wave["r"]
+            w_col = self._fade_hex(wave["color"], wave["life"] ** 1.4)
+            w_thick = max(1.0, 2.6 * wave["life"])
+            self.create_oval(
+                self.cx - rw, self.cy - rw,
+                self.cx + rw, self.cy + rw,
+                outline=w_col, width=w_thick
+            )
+
+            # Segundo anillo eco fino detrás de la onda principal en estados críticos
+            if wave.get("echo"):
+                r_echo = rw - (19.0 * s)
+                if r_echo > 42.0 * s:
+                    echo_col = self._fade_hex(wave["color"], (wave["life"] ** 1.6) * 0.65)
+                    self.create_oval(
+                        self.cx - r_echo, self.cy - r_echo,
+                        self.cx + r_echo, self.cy + r_echo,
+                        outline=echo_col, width=1.0
+                    )
+
+        # 1. Mitad trasera de la red geodésica (detrás del iris)
+        self._draw_core_geodesic_cage(s, pal, back=True)
+
+        # 2. Iris central
         self._draw_iris_core(s, pal, deg, is_glitch=is_glitch)
+
+        # 3. Mitad delantera de la red geodésica (envuelve el iris por enfrente)
+        self._draw_core_geodesic_cage(s, pal, back=False)
 
         self.angle += self.speed_map[self.mode]
         self.after(30, self._animate)
-
-

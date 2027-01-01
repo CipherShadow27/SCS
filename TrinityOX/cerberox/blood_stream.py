@@ -14,7 +14,7 @@ streaming lo mantiene en constante de telemetria
 """
 
 import customtkinter as ctk
-
+import time
 import sys
 from pathlib import Path
 
