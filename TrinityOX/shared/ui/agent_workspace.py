@@ -116,35 +116,12 @@ class AgentWorkspaceView(ctk.CTkFrame):
         chat_card = ctk.CTkFrame(grid, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1d232f")
         chat_card.grid(row=1, column=0, padx=(0, 6), pady=(6, 0), sticky="nsew")
 
-        ctk.CTkLabel(
-            chat_card, text=f"{cfg['nombre']}-Deck  ·  ENLACE CIFRADO",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
-            text_color=col, anchor="w"
-        ).pack(fill="x", padx=10, pady=(6, 2))
-
-        self.agent_chat = ctk.CTkTextbox(
-            chat_card, fg_color="#06080c", text_color="#e2e8f0",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10),
-            border_width=1, border_color=col, wrap="word"
-        )
-        self.agent_chat.pack(fill="both", expand=True, padx=8, pady=(2, 6))
-
-        # Fila de input (aquí aparecerá el botón minimizado con imagen de PNX a la izquierda)
-        self.input_row = ctk.CTkFrame(chat_card, fg_color="transparent")
-        self.input_row.pack(fill="x", padx=8, pady=(0, 8))
-
-        self.main_entry = ctk.CTkEntry(
-            self.input_row, height=30, placeholder_text="Enlace cifrado...",
-            fg_color="#0d1017", border_color="#232936",
-            font=ctk.CTkFont(family="JetBrains Mono", size=10)
-        )
-        self.main_entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
-
-        ctk.CTkButton(
-            self.input_row, text=cfg["btn"], width=105, height=30, corner_radius=5,
-            font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"),
-            fg_color=col, text_color="#041008" if agente_key == "pnx" else "#ffffff",
-        ).pack(side="right")
+        # Chat real de la IA (mismo Deck de las pantallas anteriores)
+        from ui.widgets.ia.ia_4_secciones import IADeckChat
+        self.chat_deck = IADeckChat(
+            chat_card, ia=agente_key, nombre=cfg["nombre"],
+            deck=f"{cfg['nombre']}-Deck", color=col)
+        self.chat_deck.pack(fill="both", expand=True, padx=6, pady=6)
 
         # --- ZONA D (Abajo Derecha): PANEL // CONTROL ---
         ctrl_card = ctk.CTkFrame(grid, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1d232f")
@@ -175,23 +152,38 @@ class AgentWorkspaceView(ctk.CTkFrame):
         ctk.CTkButton(foot_btns, text="Historial", height=26, fg_color="#141822").grid(row=0, column=0, padx=2, sticky="ew")
         ctk.CTkButton(foot_btns, text="Limpiar terminal", height=26, fg_color="#141822").grid(row=0, column=1, padx=2, sticky="ew")
 
-        # 3. Instancia del Chat Flotante Unificado (vinculado a self.input_row para minimizarse ahí)
-        self.floating_deck = UnifiedFloatingDeck(
-            self,
-            agente="PrimeNodeX",
-            pnx_avatar_img=pnx_avatar_img,
-            dock_entry_parent=self.input_row,
-        )
+        # 3. Flotante de PNX: solo en XNX y CPX; se minimiza junto a la entrada
+        self.floating_deck = None
+        if agente_key != "pnx":
+            self.floating_deck = UnifiedFloatingDeck(
+                self, agente="PrimeNodeX", pnx_avatar_img=pnx_avatar_img)
+            self.floating_deck.minimizar = self._minimizar_pnx
+            # el botón "—" guarda la función original: se vuelve a enlazar
+            _enlazar_minimizar(self.floating_deck, self._minimizar_pnx)
+
+    def _minimizar_pnx(self):
+        self.floating_deck.place_forget()
+        self.chat_deck.mostrar_logo_pnx(
+            self.floating_deck.pnx_avatar_img, self._restaurar_pnx)
+
+    def _restaurar_pnx(self):
+        self.chat_deck.ocultar_logo_pnx()
+        self.floating_deck.restaurar()
 
     def _abrir_explicacion_pnx(self):
-        """Abre el flotante de PNX a la izquierda con carga Cerberus si lee historial."""
-        self.floating_deck.set_agente("PrimeNodeX")
-        self.floating_deck.abrir(side="left", con_carga_historial=True)
-        # Simula fin de lectura de historial tras 1.2s
-        self.after(1200, lambda: (
-            self.floating_deck.mostrar_carga_interna(False),
-            self.floating_deck.agregar_mensaje(
-                "PrimeNodeX",
-                "Analicé la salida de la terminal: todo está en orden y sin procesos anómalos. Si quieres que desglose algún comando, dime cuál."
-            )
-        ))
+        """PNX explica en su propio chat; XNX y CPX abren el flotante."""
+        aviso = ("Todavía no leo la salida de la terminal en esta vista. "
+                 "Pega aquí lo que quieras revisar.")
+        if self.floating_deck is None:
+            self.chat_deck._burbuja(aviso, "ia")
+            return
+        self.chat_deck.ocultar_logo_pnx()
+        self.floating_deck.abrir(side="left")
+        self.floating_deck.agregar_mensaje("PrimeNodeX", aviso)
+
+
+def _enlazar_minimizar(widget, funcion):
+    for hijo in widget.winfo_children():
+        if isinstance(hijo, ctk.CTkButton) and hijo.cget("text") in ("—", "–", "-", "_", "▁"):
+            hijo.configure(command=funcion)
+        _enlazar_minimizar(hijo, funcion)
