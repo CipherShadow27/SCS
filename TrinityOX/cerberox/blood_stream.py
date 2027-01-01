@@ -14,10 +14,17 @@ streaming lo mantiene en constante de telemetria
 """
 
 import customtkinter as ctk
+
+import sys
+from pathlib import Path
+
+SUBSYSTEM_ROOT = Path(__file__).resolve().parent
+if str(SUBSYSTEM_ROOT) not in sys.path:
+    sys.path.insert(0, str(SUBSYSTEM_ROOT))
+    
 from TrinityOX.cerberox.core.ui.enters.scs_turns import PALETA, get_shift_info
 from TrinityOX.cerberox.core.ui.widgets.crimson_optic import CerberusDaemon
 from TrinityOX.cerberox.logic.net_watcher import NetworkWatcher
-
 
 class k3rbeye(ctk.CTk):
     """Subsistema visual CerberOX con retorno automático a REPOSO por turno."""
@@ -121,7 +128,6 @@ class k3rbeye(ctk.CTk):
         if hasattr(self, "watcher"):
             self.watcher.stop()
         super().destroy()
-
 
 if __name__ == "__main__":
     app = k3rbeye()
