@@ -33,6 +33,11 @@ class NetworkWatcher:
         self.interval = interval
         self._running = False
         self._last_profile = self.detect_profile()
+        # Confirmación en 2 ciclos solo para bajar a NORMAL_BASE o
+        # CRITICAL_EXPOSED: una sonda 9150 que tarda no debe parpadear
+        # TOR -> DESCONEXION -> TOR. Subir de canal sigue inmediato.
+        self._candidato = None
+        self._candidato_veces = 0
 
     def _is_port_open(self, port: int) -> bool:
         try:
@@ -78,6 +83,19 @@ class NetworkWatcher:
             time.sleep(self.interval)
             try:
                 current = self.detect_profile()
+                if current == self._last_profile:
+                    self._candidato = None
+                    self._candidato_veces = 0
+                elif current in ("NORMAL_BASE", "CRITICAL_EXPOSED"):
+                    if current == self._candidato:
+                        self._candidato_veces += 1
+                    else:
+                        self._candidato = current
+                        self._candidato_veces = 1
+                    if self._candidato_veces < 2:
+                        continue
+                    self._candidato = None
+                    self._candidato_veces = 0
                 if current != self._last_profile:
                     prev = self._last_profile
                     self._last_profile = current

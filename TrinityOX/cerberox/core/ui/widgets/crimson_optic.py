@@ -177,24 +177,24 @@ class CerberusDaemon(tk.Canvas):
                 "guard_glow": "#854D0E", "guard_orbit": "#FEF08A",
                 "synapse_line": "#CA8A04", "nodes": ["#FACC15", "#FDE047", "#38BDF8"],
                 "iris_ring": "#EAB308", "iris_core": "#FEF08A", "iris_center": "#FFFFFF",
-            }
+}
         elif m == "TOR":
             return {
-                "ext1": "#38BDF8", "ext2": "#E0F2FE", "ticks": "#7DD3FC", "hud_dim": "#0369A1",
-                "sphere": "#00F0FF", "grid": "#0284C7", "orbit_base": "#7DD3FC",
-                "cerberus_glow": "#0C4A6E", "cerberus_seal": "#E0F2FE",
-                "guard_glow": "#075985", "guard_orbit": "#00F0FF",
-                "synapse_line": "#0284C7", "nodes": ["#E0F2FE", "#00F0FF", "#BAE6FD"],
-                "iris_ring": "#00F0FF", "iris_core": "#BAE6FD", "iris_center": "#FFFFFF",
+                "ext1": "#FF5A5A", "ext2": "#FF8A8A", "ticks": "#FF7A7A", "hud_dim": "#7F1D1D",
+                "sphere": "#FF4D4D", "grid": "#0284C7", "orbit_base": "#38BDF8",
+                "cerberus_glow": "#450A0A", "cerberus_seal": "#FF8A8A",
+                "guard_glow": "#7F1D1D", "guard_orbit": "#FF5A5A",
+                "synapse_line": "#DC2626", "nodes": ["#FF8A8A", "#38BDF8", "#FECACA"],
+                "iris_ring": "#FF4D4D", "iris_core": "#FF8A8A", "iris_center": "#FFFFFF",
             }
         elif m == "TOR/VPN":
             return {
-                "ext1": "#FACC15", "ext2": "#00F0FF", "ticks": "#EAB308", "hud_dim": "#854D0E",
-                "sphere": "#00F0FF", "grid": "#0284C7", "orbit_base": "#38BDF8",
-                "cerberus_glow": "#0C4A6E", "cerberus_seal": "#00F0FF",
+                "ext1": "#FACC15", "ext2": "#FF5A5A", "ticks": "#EAB308", "hud_dim": "#854D0E",
+                "sphere": "#FF4D4D", "grid": "#0284C7", "orbit_base": "#38BDF8",
+                "cerberus_glow": "#450A0A", "cerberus_seal": "#FF8A8A",
                 "guard_glow": "#713F12", "guard_orbit": "#FACC15",
-                "synapse_line": "#CA8A04", "nodes": ["#FACC15", "#00F0FF", "#FEF08A"],
-                "iris_ring": "#00F0FF", "iris_core": "#FACC15", "iris_center": "#FFFFFF",
+                "synapse_line": "#DC2626", "nodes": ["#FACC15", "#FF5A5A", "#38BDF8"],
+                "iris_ring": "#FACC15", "iris_core": "#FF5A5A", "iris_center": "#FFFFFF",
             }
         elif m == "ESCANEO":
             return {
