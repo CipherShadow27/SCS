@@ -7,9 +7,9 @@ import traceback
 from pathlib import Path
 from typing import Callable, Optional
 
-from brain.cerberus_arbiter import CerberusArbiter
-from core.social_shield import CerberusSocialShield
-from core.trinity_bus import TrinityBus
+from TrinityOX.cerberox.brain.cerberus_arbiter import CerberusArbiter
+from TrinityOX.cerberox.core.social_shield import CerberusSocialShield
+from TrinityOX.cerberox.core.trinity_bus import TrinityBus
 
 class CerberusGateway:
     """

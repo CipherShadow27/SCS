@@ -264,6 +264,11 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
 
     def _cambiar_pantalla(self, key: str):
         print(f"[NAV] Cambiando a sector: {key}")
+        en_resumen = key in ("genesis", "extras")
+        if hasattr(self, "dock"):
+            self.dock.ver_asistencia(en_resumen)
+        if not en_resumen and self._chat_asistencia and self._chat_asistencia.winfo_exists():
+            self._chat_asistencia.cerrar()
         if not hasattr(self, "genesis_area"):
             return
         if not hasattr(self, "_pantallas"):

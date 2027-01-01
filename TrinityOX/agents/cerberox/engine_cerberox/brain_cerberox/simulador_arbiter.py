@@ -2,10 +2,10 @@ import os
 import time
 import threading
 import customtkinter as ctk
-from core.trinity_bus import TrinityBus
-from core.social_shield import CerberusSocialShield
-from brain.cerberus_arbiter import CerberusArbiter
-from core.ui.widgets.hud_cerberox import CerberusPanel
+from TrinityOX.cerberox.core.trinity_bus import TrinityBus
+from TrinityOX.cerberox.core.social_shield import CerberusSocialShield
+from TrinityOX.cerberox.brain.cerberus_arbiter import CerberusArbiter
+from TrinityOX.cerberox.core.ui.widgets.hud_cerberox import CerberusPanel
 
 # Mapa entre los estados de tus módulos lógicos y los modos de CerberusDaemon
 MAPA_ESTADOS_HUD = {

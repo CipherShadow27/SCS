@@ -295,20 +295,36 @@ class CollapsibleTacticalDock(ctk.CTkFrame):
 
         self.mini_net_led.configure(text_color=self.accent if (rx_kbps + tx_kbps) > 0.5 else "#475569")
 
+    _asistencia = ()
+    _asistencia_en_pantalla = True
+
     def mostrar_asistencia(self, comando):
-        """Acceso al plan guiado de PNX: texto con el dock abierto, icono si está comprimido."""
+        """Acceso al plan guiado de PNX, con la misma estética que el resto del dock."""
         self.ocultar_asistencia()
-        estilo = dict(fg_color="#0b1a11", hover_color="#143320", border_width=1,
-                      border_color="#00ff66", text_color="#00ff66", command=comando,
-                      font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"))
-        largo = ctk.CTkButton(self.full_view, text="● Asistencia PNX", height=30, **estilo)
-        largo.pack(fill="x", padx=10, pady=4, after=self.net_bus.master)
-        corto = ctk.CTkButton(self.mini_view, text="PNX", width=36, height=30, **estilo)
-        corto.pack(pady=6, after=self.mini_hw_cv)
+        estilo = dict(height=29, corner_radius=6, fg_color="#0e1117", hover_color="#161b24",
+                      border_width=1, border_color="#1c222d", text_color="#00ff66",
+                      command=comando,
+                      font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"))
+        largo = ctk.CTkButton(self.full_view, text="  Asistencia PNX", anchor="w", **estilo)
+        corto = ctk.CTkButton(self.mini_view, text="PNX", width=40, **estilo)
         self._asistencia = (largo, corto)
+        self.ver_asistencia(self._asistencia_en_pantalla)
+
+    def ver_asistencia(self, visible: bool):
+        """Solo Génesis y KERNEL la muestran."""
+        self._asistencia_en_pantalla = visible
+        if not self._asistencia:
+            return
+        largo, corto = self._asistencia
+        if visible:
+            largo.pack(fill="x", padx=10, pady=2, after=self.net_bus.master)
+            corto.pack(pady=2, after=self.mini_hw_cv)
+        else:
+            largo.pack_forget()
+            corto.pack_forget()
 
     def ocultar_asistencia(self):
-        for boton in getattr(self, "_asistencia", ()):
+        for boton in self._asistencia:
             boton.destroy()
         self._asistencia = ()
 
