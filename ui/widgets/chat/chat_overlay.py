@@ -2,7 +2,6 @@ import math
 import random
 import tkinter as tk
 import customtkinter as ctk
-from core.sistema.resource_manager import PrimeNodex
 
 class _MiniVoiceWave(ctk.CTkFrame):
     """Modulador de voz discreto para el Deck flotante."""
@@ -65,6 +64,18 @@ class UnifiedFloatingDeck(ctk.CTkFrame):
         self.agente = agente
         self.on_send = on_send
         self.pnx_avatar_img = pnx_avatar_img
+        if self.pnx_avatar_img is None:
+            try:
+                from PIL import Image
+                from core.sistema.resource_manager import PrimeNodex
+                self.pnx_avatar_img = ctk.CTkImage(
+                    light_image=Image.open(PrimeNodex.IA_PNX),
+                    dark_image=Image.open(PrimeNodex.IA_PNX),
+                size=(24,24)
+                )
+            except Exception:
+                self.pnx_avatar_img = None
+    
         self.dock_entry_parent = dock_entry_parent  # Contenedor donde aparece el botón minimizado
         self._drag = {"x": 0, "y": 0}
         self._mini_btn = None
