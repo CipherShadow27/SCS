@@ -1,3 +1,17 @@
+"""
+============================================================
+BIGSHADOW LABS | Shadow Core Security
+------------------------------------------------------------
+Module:  CypherX Engine
+Version: 0.2.5-beta "Genesis"
+------------------------------------------------------------
+@Author:     CypherWolf
+@Module:     tnxc_dashboard:frame.py
+@Description: Dashboard Génesis completo con 
+TacticalMonitorShell, dock colapsable y ticker.
+============================================================
+"""
+
 from pathlib import Path
 import re
 import tkinter as tk
@@ -11,7 +25,6 @@ from ui.widgets.dashboard.accion_tarjeta import AccionTarjetas
 
 
 class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
-    """Dashboard Génesis completo con TacticalMonitorShell, dock colapsable y ticker."""
 
     TURNOS = {
         "PrimeNodeX": {
@@ -408,7 +421,6 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
             rx_kbps=round(rx,2), tx_kbps=round(tx,2), iface=iface,
             surface_text=self._superficie[0], surface_color=self._superficie[1])
         self.after(1000, self._loop_metricas)
-
 
 if __name__ == "__main__":
     ctk.set_appearance_mode("dark")
