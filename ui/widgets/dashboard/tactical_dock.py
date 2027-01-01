@@ -295,6 +295,23 @@ class CollapsibleTacticalDock(ctk.CTkFrame):
 
         self.mini_net_led.configure(text_color=self.accent if (rx_kbps + tx_kbps) > 0.5 else "#475569")
 
+    def mostrar_asistencia(self, comando):
+        """Acceso al plan guiado de PNX: texto con el dock abierto, icono si está comprimido."""
+        self.ocultar_asistencia()
+        estilo = dict(fg_color="#0b1a11", hover_color="#143320", border_width=1,
+                      border_color="#00ff66", text_color="#00ff66", command=comando,
+                      font=ctk.CTkFont(family="JetBrains Mono", size=10, weight="bold"))
+        largo = ctk.CTkButton(self.full_view, text="● Asistencia PNX", height=30, **estilo)
+        largo.pack(fill="x", padx=10, pady=4, after=self.net_bus.master)
+        corto = ctk.CTkButton(self.mini_view, text="PNX", width=36, height=30, **estilo)
+        corto.pack(pady=6, after=self.mini_hw_cv)
+        self._asistencia = (largo, corto)
+
+    def ocultar_asistencia(self):
+        for boton in getattr(self, "_asistencia", ()):
+            boton.destroy()
+        self._asistencia = ()
+
     def toggle_dock(self):
         if self._animating:
             return

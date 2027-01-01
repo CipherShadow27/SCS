@@ -78,7 +78,7 @@ class AgentWorkspaceView(ctk.CTkFrame):
         p_badge.pack(anchor="w", padx=10, pady=(8, 4))
 
         self.plan_box = ctk.CTkTextbox(
-            plan_card, fg_color="#06080c", text_color="#cbd5e1",
+            plan_card, height=60, fg_color="#06080c", text_color="#cbd5e1",
             font=ctk.CTkFont(family="JetBrains Mono", size=10),
             border_width=1, border_color="#162b1e", wrap="word"
         )
@@ -87,7 +87,7 @@ class AgentWorkspaceView(ctk.CTkFrame):
         self.plan_box.configure(state="disabled")
 
         p_btns = ctk.CTkFrame(plan_card, fg_color="transparent")
-        p_btns.pack(fill="x", padx=8, pady=(0, 8))
+        p_btns.pack(side="bottom", fill="x", padx=8, pady=(0, 8), before=self.plan_box)
         p_btns.grid_columnconfigure((0, 1, 2), weight=1)
 
         # Botón Automatizar deshabilitado con contraste limpio (verde oscuro apagado)

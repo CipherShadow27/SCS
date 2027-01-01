@@ -7,9 +7,10 @@ from ui.widgets.dashboard.ia_cards_grid import TrinityCardsGrid
 from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 from ui.widgets.dashboard.nodal_salida import TacticalExitModal
 from ui.widgets.ia.tactical_toast import TacticalToastManager
+from ui.widgets.dashboard.accion_tarjeta import AccionTarjetas
 
 
-class GenesisCitadelFrame(ctk.CTkFrame):
+class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
     """Dashboard Génesis completo con TacticalMonitorShell, dock colapsable y ticker."""
 
     TURNOS = {
@@ -327,13 +328,6 @@ class GenesisCitadelFrame(ctk.CTkFrame):
         self._pantalla_actual = key
         self.monitor.set_theme(self.TURNOS[self._ia_turno]["color"],
             f"BSL_MONITOR // {key.upper()} · {self._ia_turno.upper()}")
-
-    def _accion_tarjeta_ia(self, key: str):
-        print(f"[ACTION] Acción rápida disparada en: {key}")
-        self._cambiar_pantalla(key)
-        pantalla = self._pantallas.get(key)
-        if pantalla and hasattr(pantalla, "ejecutar"):
-            self.after(1000, lambda: pantalla.ejecutar("status"))
 
     def _pedir_salida(self):
         try:
