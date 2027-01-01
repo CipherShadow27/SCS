@@ -305,7 +305,18 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
             if key not in self._pantallas:
                 # Interfaz nueva. Las pantallas anteriores siguen en TrinityOX/<ia>/ui
                 # hasta conectar aquí sus scripts y su chat.
+                clases = {}
                 try:
+                    from TrinityOX.pnx.ui.pantalla import PrimeNodeXFrame; clases["pnx"] = PrimeNodeXFrame
+                except Exception as e: print("[PNX]", e)
+                try:
+                    from TrinityOX.xnx.ui.pantalla import XentinelXFrame; clases["xnx"] = XentinelXFrame
+                except Exception as e: print("[XNX]", e)
+                try:
+                    from TrinityOX.cpx.ui.pantalla import CypherXFrame; clases["cpx"] = CypherXFrame
+                except Exception as e: print("[CPX]", e)
+                try:
+
                     if key == "extras":
                         from ui.screens.kernel_frame.pantalla import KernelWorkspaceView
                         self._pantallas[key] = KernelWorkspaceView(

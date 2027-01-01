@@ -66,7 +66,7 @@ class CerberusGateFrame(ctk.CTkFrame):
     def _construir_panel(self):
         # --- CABECERA ---
         ctk.CTkLabel(
-            self, text="BSL // CERBERUS_KERNEL_V2.0",
+            self, text="BSL // CERBEROX_KERNEL_V3.0",
             font=("Consolas", 10, "bold"), text_color="#64748b"
         ).pack(pady=(22, 2))
 
@@ -77,7 +77,7 @@ class CerberusGateFrame(ctk.CTkFrame):
         self.lbl_titulo.pack(pady=(0, 2))
 
         self.lbl_subtitulo = ctk.CTkLabel(
-            self, text="TURNO NOCTURNO · CYPHERX EN GUARDIA",
+            self, text="BIENVENIDO A LA MANADA",
             font=("Consolas", 10, "bold"), text_color="#e61938"
         )
         self.lbl_subtitulo.pack(pady=(0, 18))

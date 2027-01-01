@@ -3,7 +3,7 @@
  BIGSHADOW LABS | Shadow Core Security
 ------------------------------------------------------------
  Module:  CypherX Engine
- Version: 0.1.0-beta "Genesis"
+ Version: 0.2.5-beta "Genesis"
 ------------------------------------------------------------
  @Author:     CypherWolf
  @Module:     .py

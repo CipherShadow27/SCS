@@ -3,7 +3,7 @@
 BIGSHADOW LABS | CerberOX
 ------------------------------------------------------------
 Module:  CerberOX Engine
-Version: 0.1.0-beta
+Version: 0.2.5-beta
 ------------------------------------------------------------
 @Author:  CypherWolf
 @Module:  tactical_dock,py

@@ -3,7 +3,7 @@
  BIGSHADOW LABS | Shadow Core Security
 ------------------------------------------------------------
  Module:  TrinityOX Engine
- Version: 0.1.0-beta "Genesis"
+ Version: 0.2.5-beta "Genesis"
 ------------------------------------------------------------
  @Author:     CypherWolf
  @Module:     marco_pantalla.py
@@ -106,7 +106,7 @@ class MarcoPantallaTactica(tk.Canvas):
 
         # Pie
         self.create_text(w // 2, h - m - 12,
-                         text="v0.1.0 Beta Genesis - BigShadow Labs © 2026-2027",
+                         text="v0.2.5 Beta Genesis - BigShadow Labs © 2026-2027",
                          fill="#6B7280", font=("Consolas", 9, "bold"),
                          anchor="center", tags="marco")
 

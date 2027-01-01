@@ -1439,7 +1439,7 @@ class ExtrasFrame(ctk.CTkFrame):
                     color=self.color_turno)
         tarjeta = self._tarjeta(cuerpo, "Identidad y versión",
                                 "BigShadow Labs · Core System (SCS_App).")
-        self._texto(tarjeta, "Versión 0.1.0 Beta «Génesis» · TrinityOX: "
+        self._texto(tarjeta, "Versión 0.2.5 Beta «Génesis» · TrinityOX: "
                              "PrimeNodeX piensa, XentinelX ve, CypherX defiende.")
         tarjeta = self._tarjeta(cuerpo, "Créditos y autoría",
                                 "BigShadow Labs y las personas que colaboran "

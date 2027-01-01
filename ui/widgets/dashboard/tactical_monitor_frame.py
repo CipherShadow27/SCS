@@ -6,7 +6,7 @@ class TacticalMonitorShell(ctk.CTkFrame):
     """Marco exterior estilo monitor táctico con esquinas biseladas, LEDs, reloj y pie dinámico."""
 
     def __init__(self, master, color="#00ff66", titulo="BSL_MONITOR // GENESIS",
-                 version="v0.1.0 Beta Genesis - BigShadow Labs", **kwargs):
+                 version="v0.2.5 Beta Genesis - BigShadow Labs", **kwargs):
         super().__init__(master, fg_color="#050608", corner_radius=0, **kwargs)
         self.color = color
         self.titulo = titulo

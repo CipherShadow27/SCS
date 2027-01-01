@@ -105,20 +105,18 @@ class GlitchLabel(ctk.CTkLabel):
                 pass
             self._after_id = None
 
-
-def glitch_texto(texto, intensidad=2):
-    """Devuelve una versión corrupta de `texto`, para la terminal.
-
-    Útil en PERSONALITY_CORE.log o en la terminal del módulo:
-    escribes la línea corrupta, esperas 120 ms, y la corriges.
-    `intensidad` es cuántos caracteres se cambian.
-    """
-    texto = list(texto)
-    for _ in range(min(intensidad, len(texto))):
-        i = random.randrange(len(texto))
-        if texto[i] != " ":
-            texto[i] = random.choice(CARACTERES_GLITCH)
-    return "".join(texto)
+    def glitch_texto(texto, intensidad=2):
+        """Devuelve una versión corrupta de `texto`, para la terminal.
+        Útil en PERSONALITY_CORE.log o en la terminal del módulo:
+        escribes la línea corrupta, esperas 120 ms, y la corriges.
+        `intensidad` es cuántos caracteres se cambian.
+        """
+        texto = list(texto)
+        for _ in range(min(intensidad, len(texto))):
+            i = random.randrange(len(texto))
+            if texto[i] != " ":
+                texto[i] = random.choice(CARACTERES_GLITCH)
+        return "".join(texto)
 
 
 class Scanlines(ctk.CTkCanvas):

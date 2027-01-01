@@ -2,6 +2,7 @@ import math
 import random
 import tkinter as tk
 import customtkinter as ctk
+from core.sistema.resource_manager import PrimeNodex
 
 class _MiniVoiceWave(ctk.CTkFrame):
     """Modulador de voz discreto para el Deck flotante."""
