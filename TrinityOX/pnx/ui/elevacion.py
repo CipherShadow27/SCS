@@ -1,17 +1,23 @@
 """Permiso de administrador para una revisión: pkexec y, si no puede elevar, sudo con contraseña."""
 import os
+import shlex
 import shutil
 import stat
 
 import customtkinter as ctk
 
 
-def _pkexec_util(ruta):
-    """pkexec solo sirve con setuid y sin la marca NoNewPrivs del proceso."""
+def _sin_privilegios_nuevos():
+    """True si el entorno prohíbe elevar: ni sudo ni pkexec pueden funcionar."""
     try:
         with open("/proc/self/status", encoding="utf-8") as estado:
-            if any(l.split() == ["NoNewPrivs:", "1"] for l in estado):
-                return False
+            return any(l.split() == ["NoNewPrivs:", "1"] for l in estado)
+    except OSError:
+        return False
+
+
+def _pkexec_util(ruta):
+    try:
         return bool(os.stat(ruta).st_mode & stat.S_ISUID)
     except OSError:
         return False
@@ -21,6 +27,10 @@ def con_permiso(padre, orden, lanzar, cancelar):
     """Llama lanzar(comando, entrada) o cancelar(motivo). La contraseña no se guarda."""
     if os.geteuid() == 0:
         return lanzar(orden, None)
+    if _sin_privilegios_nuevos():  # no pedir una contraseña que no puede servir
+        return cancelar(
+            "SCS arrancó en un entorno que bloquea los permisos de administrador (NoNewPrivs). "
+            "Ejecútalo en tu terminal:\n  sudo " + shlex.join(orden))
     pkexec, sudo = shutil.which("pkexec"), shutil.which("sudo")
     if pkexec and _pkexec_util(pkexec):
         return lanzar([pkexec, *orden], None)
