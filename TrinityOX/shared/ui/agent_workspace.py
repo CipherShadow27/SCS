@@ -124,6 +124,7 @@ class AgentWorkspaceView(ctk.CTkFrame):
             chat_card, ia=agente_key, nombre=cfg["nombre"],
             deck=f"{cfg['nombre']}-Deck", color=col)
         self.chat_deck.pack(fill="both", expand=True, padx=6, pady=6)
+        self._enlazar_ampliar(chat_card)
 
         # --- ZONA D (Abajo Derecha): PANEL // CONTROL ---
         ctrl_card = ctk.CTkFrame(grid, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1d232f")
@@ -162,6 +163,25 @@ class AgentWorkspaceView(ctk.CTkFrame):
             self.floating_deck.minimizar = self._minimizar_pnx
             # el botón "—" guarda la función original: se vuelve a enlazar
             _enlazar_minimizar(self.floating_deck, self._minimizar_pnx)
+
+    def _enlazar_ampliar(self, tarjeta):
+        """/ampliar: el chat ocupa también la terminal; /reducir o Esc lo regresa."""
+        deck = self.chat_deck
+
+        def ampliar(*_):
+            tarjeta.grid_configure(row=0, rowspan=2, pady=0)
+            tarjeta.lift()
+            deck._ampliado = True
+            return True
+
+        def reducir(*_):
+            if not deck._ampliado:
+                return False
+            tarjeta.grid_configure(row=1, rowspan=1, pady=(6, 0))
+            deck._ampliado = False
+            return True
+
+        deck._ampliar_chat, deck._reducir_chat = ampliar, reducir
 
     def _minimizar_pnx(self):
         self.floating_deck.place_forget()

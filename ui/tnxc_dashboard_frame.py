@@ -335,14 +335,14 @@ class GenesisCitadelFrame(AccionTarjetas, AvisosGenesis, ctk.CTkFrame):
             if key in self._pantallas:
                 vista = self._pantallas[key]
                 vista.pack(fill="both", expand=True, padx=4, pady=4)
-                if key == "pnx":
+                if key in ("pnx", "xnx"):
                     try:
                         if not hasattr(vista, "control"):
-                            from TrinityOX.pnx.ui.vista import ControlPNX
-                            vista.control = ControlPNX(vista, self)
-                        if self._avisos_pnx and not vista.control.pasos:
+                            from TrinityOX.shared.ui.control_plan import ControlPlan
+                            vista.control = ControlPlan(vista, self, key)
+                        if self._avisos_pnx and self._avisos_key == key and not vista.control.pasos:
                             vista.control.plan(self._avisos_pnx)  # hallazgos de Génesis
-                    except Exception as e: print("[PNX]", e)
+                    except Exception as e: print("[PLAN]", key, e)
         try:
             if not hasattr(self, "_transicion"):
                 from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay

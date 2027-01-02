@@ -12,11 +12,8 @@ ALERTAS = ("[!!]", "FIN: ATENCIÓN", "FIN: ERROR")
 
 
 def hallazgos(key, codigo, salida, titulo):
-    """Líneas para el Plan Guiado. PNX sigue CONTRATO_PNX_BETA25 (códigos de salida)."""
+    """Líneas para el Plan Guiado. Códigos de salida de scs_lib (CONTRATO_PNX_BETA25)."""
     lineas = [l.strip() for l in salida.splitlines()]
-    if key != "pnx":
-        avisos = [l for l in lineas if any(a in l for a in ALERTAS)]
-        return avisos or ([f"{titulo} terminó con código {codigo}."] if codigo else [])
     avisos = [l for l in lineas if "[!!]" in l or "FIN: ERROR" in l]
     if codigo == 10:  # hallazgo
         return [l for l in lineas if "[!]" in l or "[!!]" in l] or [f"{titulo}: hay un hallazgo por revisar."]
@@ -35,9 +32,8 @@ def _ejecutar(key):
         r = subprocess.run(["bash", str(ruta)], capture_output=True, text=True,
                            errors="replace", timeout=180)
         avisos = hallazgos(key, r.returncode, r.stdout + r.stderr, SCRIPT[key])
-        if key == "pnx":
-            from TrinityOX.pnx.core import memoria
-            avisos = memoria.separar(avisos)[0]  # lo marcado por el operador no alarma
+        from TrinityOX.pnx.core import memoria
+        avisos = memoria.separar(avisos)[0]  # lo marcado por el operador no alarma
         return not avisos, avisos[:8]
     except Exception as error:
         return False, [f"No se pudo ejecutar: {error}"]
@@ -48,6 +44,7 @@ class AccionTarjetas:
 
     _accion_en_curso = False
     _avisos_pnx = ()
+    _avisos_key = "pnx"
     _chat_asistencia = None
 
     def _accion_tarjeta_ia(self, key: str):
@@ -57,6 +54,7 @@ class AccionTarjetas:
         self._cambiar_pantalla("genesis")
         for k, tarjeta in self.cards_grid.cards.items():
             tarjeta["frame"].configure(border_width=2 if k == key else 1)
+        self._avisos_key = key
         self._ojo("ESCANEO")
         resultado = []
         threading.Thread(target=lambda: resultado.append(_ejecutar(key)), daemon=True).start()

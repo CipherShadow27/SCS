@@ -1,4 +1,5 @@
-"""PNX en la vista nueva: terminal, botones, plan guiado y "Explicar en chat" con resultados reales."""
+"""Vista de cada IA (PNX y XNX): terminal, botones, plan guiado y "Explicar en chat" con resultados reales."""
+import os
 import re
 import shutil
 import subprocess
@@ -12,12 +13,21 @@ from TrinityOX.pnx.core import memoria, pnx_health
 from TrinityOX.pnx.ui.elevacion import con_permiso
 from ui.widgets.dashboard.accion_tarjeta import hallazgos
 
-CHASIS = Path(__file__).resolve().parents[1] / "bio_chassis"
-PANEL = {"Acciones": (("Analizar sistema", "scs_pnx_analyze_system.sh"),
-                      ("Higiene", "scs_pnx_cyber_hygiene.sh")),
-         "Revisiones": (("Discos", "scs_pnx_disk_health.sh"),
-                        ("Arranque", "scs_pnx_boot_doctor.sh")),
-         "Root": (("SMART completo", None),)}
+TRINITY = Path(__file__).resolve().parents[2]
+CHASIS = TRINITY / "pnx" / "bio_chassis"
+# por IA: carpeta de scripts, saludo y botones del panel
+IAS = {
+    "pnx": (CHASIS, "PrimeNodeX listo. Elige una acción en el panel.", {
+        "Acciones": (("Analizar sistema", "scs_pnx_analyze_system.sh"), ("Higiene", "scs_pnx_cyber_hygiene.sh")),
+        "Revisiones": (("Discos", "scs_pnx_disk_health.sh"), ("Arranque", "scs_pnx_boot_doctor.sh")),
+        "Root": (("SMART completo", None),)}),
+    "xnx": (TRINITY / "xnx" / "neural_net",
+            "XentinelX en guardia. Enlaces, mensajes y archivos se auditan desde su chat: /ayuda.", {
+        "Acciones": (("Intrusiones", "scs_xnx_check_intrusions.sh"), ("Exposición", "scs_xnx_check_exposure.sh"),
+                     ("CPU", "scs_xnx_check_cpu.sh"), ("RAM", "scs_xnx_check_ram.sh")),
+        "Revisiones": (("Auditoría", "scs_xnx_hygiene_audit.sh"), ("Fuga DNS", "scs_xnx_dns_leak.sh")),
+        "Root": ()}),
+}
 
 
 def _hijos(w):
@@ -26,9 +36,10 @@ def _hijos(w):
         yield from _hijos(h)
 
 
-class ControlPNX:
-    def __init__(self, vista, dashboard):
-        self.v, self.d = vista, dashboard
+class ControlPlan:
+    def __init__(self, vista, dashboard, ia):
+        self.v, self.d, self.ia = vista, dashboard, ia
+        self.carpeta, saludo, panel = IAS[ia]
         self.pasos, self.paso, self.ultima, self.salida, self.historial = [], 0, None, "", []
         botones = {w.cget("text"): w for w in _hijos(vista) if isinstance(w, ctk.CTkButton)}
         botones["Confirmar hecho ✓"].configure(command=self.confirmar)
@@ -36,7 +47,7 @@ class ControlPNX:
         botones["Historial"].configure(command=self.ver_historial)
         botones["Limpiar terminal"].configure(command=lambda: self._texto(vista.term_box, ""))
         tabs = next(w for w in _hijos(vista) if isinstance(w, ctk.CTkTabview))
-        for nombre, acciones in PANEL.items():
+        for nombre, acciones in panel.items():
             pestana = tabs.tab(nombre)
             for hijo in pestana.winfo_children():
                 hijo.destroy()
@@ -58,9 +69,17 @@ class ControlPNX:
                                           command=self.falso_positivo, **estilo)
         self.btn_revisar = ctk.CTkButton(self.opciones, text="Revisar pendientes", text_color="#cbd5e1",
                                          command=self.revisar_pendientes, **estilo)
-        self._texto(vista.term_box, "PrimeNodeX listo. Elige una acción en el panel.\n")
+        self._texto(vista.term_box, saludo + "\n")
         self._texto(vista.plan_box, "Sin revisión todavía. Ejecuta una acción.")
         self._pintar_opciones()
+
+    def decir(self, texto, _autor="ia"):
+        """PNX habla en su chat; en XNX y CPX usa su flotante y no toca el chat de la IA."""
+        if self.ia == "pnx":
+            return self.v.chat_deck._burbuja(texto, "ia")
+        self.v.chat_deck.ocultar_logo_pnx()
+        self.v.floating_deck.abrir(side="left")
+        self.v.floating_deck.agregar_mensaje("PrimeNodeX", texto)
 
     def _texto(self, caja, texto, agregar=False):
         caja.configure(state="normal")
@@ -83,7 +102,7 @@ class ControlPNX:
             self._correr(titulo, cmd, entrada, verificando)
 
         if script:
-            return lanzar(["bash", str(CHASIS / script)])
+            return lanzar(["bash", str(self.carpeta / script)])
         bash, smartctl = shutil.which("bash"), pnx_health.resolver_herramienta("smartctl")
         if not smartctl:
             return self._sin_permiso("Falta smartctl. Instala el paquete smartmontools.")
@@ -95,7 +114,7 @@ class ControlPNX:
         self.d._accion_en_curso = False
         self.d._ojo("REPOSO", "MANANA" if self.pasos else None)
         self._texto(self.v.term_box, f"[..] NO VALIDADO: {motivo}\n", agregar=True)
-        self.v.chat_deck._burbuja(f"No pude revisar: {motivo}", "ia")
+        self.decir(f"No pude revisar: {motivo}", "ia")
 
     def _correr(self, titulo, cmd, entrada, verificando):
         resultado = []
@@ -103,7 +122,8 @@ class ControlPNX:
         def correr():
             try:
                 r = subprocess.run(cmd, input=entrada or "", capture_output=True, text=True,
-                                   errors="replace", timeout=180)
+                                   errors="replace", timeout=180,
+                                   env={**os.environ, "SCS_APP": "1"})
                 salida = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
                 resultado.append((r.returncode, salida))
             except Exception as error:
@@ -120,7 +140,7 @@ class ControlPNX:
                 return self._sin_permiso(salida.strip().splitlines()[-1] if salida.strip() else "autorización rechazada.")
             if codigo is None:
                 return self._sin_permiso(salida)
-            avisos, conocidos = memoria.separar(hallazgos("pnx", codigo, salida, titulo))
+            avisos, conocidos = memoria.separar(hallazgos(self.ia, codigo, salida, titulo))
             for c in conocidos:
                 salida += f"\n[..] PENDIENTE (lo marcaste como resuelto): {c}"
             if codigo in (2, *range(20, 26)) and not avisos:
@@ -139,7 +159,8 @@ class ControlPNX:
                     texto = "Verificado: ya no hay hallazgos. Buen trabajo."
                 else:
                     texto = f"Revisé de nuevo: no hay alertas, pero no pude validarlo todo (código {codigo})."
-                self.v.chat_deck._burbuja(texto, "ia")
+                self.decir(texto, "ia")
+            self.d._avisos_key = self.ia
             self.d._terminar_accion(not avisos, avisos[:8])
 
         threading.Thread(target=correr, daemon=True).start()
@@ -174,7 +195,7 @@ class ControlPNX:
         if not self.pasos:
             return
         memoria.registrar("atender", self.pasos[self.paso], sesion.usuario())
-        self.v.chat_deck._burbuja(
+        self.decir(
             "Anotado: lo atiendes. Cuando termines pulsa «Confirmar hecho» y lo verifico.", "ia")
 
     def falso_positivo(self):
@@ -182,7 +203,7 @@ class ControlPNX:
             return
         hallazgo = self.pasos.pop(self.paso)
         memoria.registrar("falso_positivo", hallazgo, sesion.usuario())
-        self.v.chat_deck._burbuja(
+        self.decir(
             "Guardado como falso positivo, sin delegarlo. Puedes revisarlo cuando quieras en "
             "«Revisar pendientes». Si reaparece quedará anotado, sin alarma.", "ia")
         self.paso = min(self.paso, max(len(self.pasos) - 1, 0))
@@ -194,7 +215,7 @@ class ControlPNX:
     def revisar_pendientes(self):
         self.ultima = None
         self.plan(memoria.pendientes())
-        self.v.chat_deck._burbuja(
+        self.decir(
             "Estos son tus pendientes. «Atender» vuelve a activar su aviso; «Tomar como resuelto» lo mantiene.", "ia")
 
     def confirmar(self):
@@ -204,10 +225,10 @@ class ControlPNX:
         if self.paso + 1 < len(self.pasos):
             self.paso += 1
             self._pintar_plan()
-            return self.v.chat_deck._burbuja(
+            return self.decir(
                 f"Paso {self.paso} confirmado. Sigue el paso {self.paso + 1}:\n{self.pasos[self.paso]}", "ia")
         if self.ultima:  # no se da por resuelto sin volver a revisar
-            self.v.chat_deck._burbuja("Pasos confirmados. Vuelvo a revisar para verificar.", "ia")
+            self.decir("Pasos confirmados. Vuelvo a revisar para verificar.", "ia")
             return self.ejecutar(*self.ultima, verificando=True)
         self.plan([])  # plan recibido desde Génesis, ya confirmado
         self.d._avisos_pnx = []
@@ -220,7 +241,7 @@ class ControlPNX:
             texto = "La última revisión quedó en orden:\n" + "\n".join(self.salida.strip().splitlines()[-4:])
         else:
             texto = "Todavía no hay una revisión. Ejecuta una acción y te explico el resultado."
-        self.v.chat_deck._burbuja(texto, "ia")
+        self.decir(texto, "ia")
 
     def ver_historial(self):
         self._texto(self.v.term_box, "\n".join(self.historial) or "Sin ejecuciones en esta sesión.")
