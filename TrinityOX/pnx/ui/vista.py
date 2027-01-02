@@ -1,5 +1,6 @@
 """PNX en la vista nueva: terminal, botones, plan guiado y "Explicar en chat" con resultados reales."""
 import re
+import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 from core import sesion
-from TrinityOX.pnx.core import pnx_health
+from TrinityOX.pnx.ui.elevacion import con_permiso
 from ui.widgets.dashboard.accion_tarjeta import hallazgos
 
 CHASIS = Path(__file__).resolve().parents[1] / "bio_chassis"
@@ -56,39 +57,72 @@ class ControlPNX:
         caja.see("end")
         caja.configure(state="disabled")
 
-    def ejecutar(self, titulo, script):
+    def ejecutar(self, titulo, script, verificando=False):
         permiso = "modules.run" if script else "scripts.root"
         if self.d._accion_en_curso or not sesion.tiene_permiso(permiso):
             return
-        cmd = ["bash", str(CHASIS / script)] if script else pnx_health.smart_full_command_todos()
-        if not cmd:
-            return self._texto(self.v.term_box, "[!!] SMART completo necesita pkexec y smartctl.\n")
         self.ultima = (titulo, script)
         self.d._accion_en_curso = True
         self.d._ojo("ESCANEO")
         self._texto(self.v.term_box, f"> {titulo}\n")
+
+        def lanzar(cmd, entrada=None):
+            self._correr(titulo, cmd, entrada, verificando)
+
+        if script:
+            return lanzar(["bash", str(CHASIS / script)])
+        bash, smartctl = shutil.which("bash"), shutil.which("smartctl")
+        if not smartctl:
+            return self._sin_permiso("Falta smartctl. Instala el paquete smartmontools.")
+        con_permiso(self.v, [bash, str(CHASIS / "scs_pnx_disk_health.sh"), "smart"],
+                    lanzar, self._sin_permiso)
+
+    def _sin_permiso(self, motivo):
+        """No se ejecutó: no es hallazgo ni fallo, y el plan no cambia."""
+        self.d._accion_en_curso = False
+        self.d._ojo("REPOSO", "MANANA" if self.pasos else None)
+        self._texto(self.v.term_box, f"[..] NO VALIDADO: {motivo}\n", agregar=True)
+        self.v.chat_deck._burbuja(f"No pude revisar: {motivo}", "ia")
+
+    def _correr(self, titulo, cmd, entrada, verificando):
         resultado = []
 
         def correr():
             try:
-                r = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
-                                   stdin=subprocess.DEVNULL, timeout=180)
+                r = subprocess.run(cmd, input=entrada or "", capture_output=True, text=True,
+                                   errors="replace", timeout=180)
                 salida = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
-                avisos = hallazgos("pnx", r.returncode, salida, titulo)
-                if r.returncode in (2, *range(20, 26)) and not avisos:
-                    salida += f"\n[..] NO VALIDADO (código {r.returncode}): no cuenta como fallo.\n"
-                resultado.append((salida, avisos))
+                resultado.append((r.returncode, salida))
             except Exception as error:
-                resultado.append(("", [f"No se pudo ejecutar: {error}"]))
+                resultado.append((None, f"No se pudo ejecutar: {error}"))
 
         def esperar():
             if not resultado:
                 return self.v.after(200, esperar)
-            self.salida, avisos = resultado[0]
+            codigo, salida = resultado[0]
+            # sudo o pkexec rechazaron: el script nunca corrió
+            negado = (cmd[0].endswith("pkexec") and codigo in (126, 127)) or (
+                cmd[0].endswith("sudo") and codigo == 1 and "SCS" not in salida)
+            if negado:
+                return self._sin_permiso(salida.strip().splitlines()[-1] if salida.strip() else "autorización rechazada.")
+            if codigo is None:
+                return self._sin_permiso(salida)
+            avisos = hallazgos("pnx", codigo, salida, titulo)
+            if codigo in (2, *range(20, 26)) and not avisos:
+                salida += f"\n[..] NO VALIDADO (código {codigo}): no cuenta como fallo.\n"
+            self.salida = salida
             self.historial.append(f"{titulo}: {'en orden' if not avisos else f'{len(avisos)} por revisar'}")
-            self._texto(self.v.term_box, self.salida, agregar=True)
+            self._texto(self.v.term_box, salida, agregar=True)
             self.d._accion_en_curso = False
             self.plan(avisos)
+            if verificando:
+                if avisos:
+                    texto = f"Revisé de nuevo y quedan {len(avisos)} pendientes. Empecemos por:\n{avisos[0]}"
+                elif codigo == 0:
+                    texto = "Verificado: ya no hay hallazgos. Buen trabajo."
+                else:
+                    texto = f"Revisé de nuevo: no hay alertas, pero no pude validarlo todo (código {codigo})."
+                self.v.chat_deck._burbuja(texto, "ia")
             self.d._terminar_accion(not avisos, avisos[:8])
 
         threading.Thread(target=correr, daemon=True).start()
@@ -110,10 +144,12 @@ class ControlPNX:
             return
         if self.paso + 1 < len(self.pasos):
             self.paso += 1
-            return self._pintar_plan()
+            self._pintar_plan()
+            return self.v.chat_deck._burbuja(
+                f"Paso {self.paso} confirmado. Sigue el paso {self.paso + 1}:\n{self.pasos[self.paso]}", "ia")
         if self.ultima:  # no se da por resuelto sin volver a revisar
             self.v.chat_deck._burbuja("Pasos confirmados. Vuelvo a revisar para verificar.", "ia")
-            return self.ejecutar(*self.ultima)
+            return self.ejecutar(*self.ultima, verificando=True)
         self.plan([])  # plan recibido desde Génesis, ya confirmado
         self.d._avisos_pnx = []
         self.d._terminar_accion(True, [])
