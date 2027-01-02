@@ -11,6 +11,20 @@ SCRIPT = {"pnx": "scs_pnx_analyze_system.sh", "cpx": "scs_cpx_guard.sh",
 ALERTAS = ("[!!]", "FIN: ATENCIÓN", "FIN: ERROR")
 
 
+def hallazgos(key, codigo, salida, titulo):
+    """Líneas para el Plan Guiado. PNX sigue CONTRATO_PNX_BETA25 (códigos de salida)."""
+    lineas = [l.strip() for l in salida.splitlines()]
+    if key != "pnx":
+        avisos = [l for l in lineas if any(a in l for a in ALERTAS)]
+        return avisos or ([f"{titulo} terminó con código {codigo}."] if codigo else [])
+    avisos = [l for l in lineas if "[!!]" in l or "FIN: ERROR" in l]
+    if codigo == 10:  # hallazgo
+        return [l for l in lineas if "[!]" in l or "[!!]" in l] or [f"{titulo}: hay un hallazgo por revisar."]
+    if codigo not in (0, 2, *range(20, 26)) and not avisos:
+        avisos = [f"{titulo} terminó con código {codigo}."]
+    return avisos
+
+
 def _ejecutar(key):
     """Devuelve (ok, líneas a revisar). Sin permiso o sin script no se ejecuta nada."""
     try:
@@ -20,11 +34,8 @@ def _ejecutar(key):
         ruta = next(s["ruta_resuelta"] for s in scripts_para(key) if s["nombre"] == SCRIPT[key])
         r = subprocess.run(["bash", str(ruta)], capture_output=True, text=True,
                            errors="replace", timeout=180)
-        salida = (r.stdout + r.stderr).splitlines()
-        avisos = [l.strip() for l in salida if any(a in l for a in ALERTAS)]
-        if r.returncode != 0 and not avisos:
-            avisos = [f"{SCRIPT[key]} terminó con código {r.returncode}."] + salida[-3:]
-        return r.returncode == 0 and not avisos, avisos[:8]
+        avisos = hallazgos(key, r.returncode, r.stdout + r.stderr, SCRIPT[key])
+        return not avisos, avisos[:8]
     except Exception as error:
         return False, [f"No se pudo ejecutar: {error}"]
 

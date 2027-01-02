@@ -25,9 +25,9 @@ FRASES = _json("phrases.json")
 TIPS = _json("network_tips.json").get("tips", [])
 
 
-def icono_pnx(lado=28):
+def icono_pnx(lado=28, archivo=None):
     try:
-        img = Image.open(RAIZ / "assets/images/trinityox/pnx/main_pnx.png")
+        img = Image.open(archivo or RAIZ / "assets/images/trinityox/pnx/main_pnx.png")
         return ctk.CTkImage(light_image=img, dark_image=img, size=(lado, lado))
     except OSError:
         return None
