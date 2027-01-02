@@ -1,5 +1,49 @@
 # SCS_App — BigShadow Labs
 
+<!-- beta25-2027-01-01:inicio -->
+## Beta 2.5 — Genesis (v0.2.5)
+
+SCS entra en su interfaz nueva de cuatro secciones con **CerberOX**
+montado en Génesis: terminal y ojo del árbitro local por reglas, sin
+comunicación directa con el usuario. Su canal es visual —estado,
+apariencia y tarjetas— y dictamina sobre los votos redactados de la
+Trinidad; ninguna IA está por encima del operador.
+
+- **PrimeNodeX conectado de principio a fin:** terminal, Plan Guiado,
+  Deck mentor y panel (Acciones / Revisiones / Root) trabajando
+  juntos. El diagnóstico principal se ejecuta en Génesis sin saltar
+  de pantalla y, si hay falla, el dock habilita **Asistencia PNX**
+  en todas las pantallas menos la suya.
+- **XentinelX definida y validada:** Intrusiones, Exposición, CPU,
+  RAM, Auditoría y Fuga DNS, más los comandos locales del Deck
+  (`/engaño`, `/comando`, `/metadatos`, `/payload`, `/enlace`,
+  `/revisar`, `/apelar`). El clasificador lee **intención antes que
+  palabra**: la defensa nunca se bloquea ni se delega, el
+  laboratorio se valida por propósito, objetivo, alcance y
+  autorización, y la escalera pausa solo la capacidad riesgosa,
+  nunca la cuenta, el equipo ni la defensa.
+- **Canales en tiempo real:** el ojo, el dock y la terminal coinciden
+  en Superficie, VPN (amarillo+azul), Tor (rojo claro+azul) y
+  Tor+VPN (amarillo/rojo/azul), con mensajes de guardia y tips
+  discretos en la terminal de Génesis y pie en movimiento en las
+  demás pantallas.
+- **KERNEL completo y modular** en su pantalla: NÚCLEO, RED_NEURAL,
+  UTIL_DECK, HARDWARE y DOSSIER, en azul CerberOX.
+- **Enseñar sin ocultar:** cuando una acción no puede validarse por
+  permisos del entorno, SCS lo declara **NO VALIDADO** y muestra el
+  comando exacto para ejecutarlo en terminal; nunca da nada por
+  hecho.
+- **Pendiente declarado:** conectar la base de CypherX a la par de
+  PNX/XNX y, con las tres bases listas, validar el contrato
+  completo de CerberOX (veredicto, contención primero, tarjeta
+  compartida redactada y modo autónomo sin CerberOX).
+
+La siguiente beta se declara cuando PrimeNodeX funcione con todos
+sus scripts junto a CerberOX, la estética esté revisada pantalla
+por pantalla y el código se mantenga modular donde el script lo
+permita.
+<!-- beta25-2027-01-01:fin -->
+
 <!-- cierre-fase1-pnx-2026-12-22:inicio -->
 ## Fase 1 — PrimeNodeX [PNX]
 
@@ -46,28 +90,27 @@ Detalle completo: [Interfaz de las IA](docs/interfaz_ia.md).
 <!-- readme-screenshots-scs:inicio -->
 ## Capturas
 
-SCS en una sola ventana: Génesis, las tres IA con su Plan Guiado PrimeNodeX y Deck, y KERNEL con roles y registro de eventos. Pulsa una captura para verla en tamaño completo.
+SCS en una sola ventana, v0.2.5 Beta Genesis: login por turno de
+guardia, carga Cerberus, Génesis con terminal y ojo CerberOX,
+PrimeNodeX con Plan Guiado, XentinelX en defensa y KERNEL. Pulsa
+una captura para verla en tamaño completo.
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/01-genesis-alerta-tor.png"><img src="docs/screenshots/01-genesis-alerta-tor.png" alt="Génesis con CypherX en guardia y aviso de sesión Tor aislada." width="100%"></a><br><strong>Génesis — alerta Tor.</strong> Génesis con PrimeNodeX en guardia y aviso de sesión Tor aislada.</td>
-<td width="50%" valign="top"><a href="docs/screenshots/02-primenodex-plan-guiado.png"><img src="docs/screenshots/02-primenodex-plan-guiado.png" alt="PrimeNodeX traduce un hallazgo SMART a precaución y plan guiado sin forzar al operador." width="100%"></a><br><strong>PrimeNodeX — Plan Guiado.</strong> PrimeNodeX traduce un hallazgo SMART a precaución y plan guiado sin forzar al operador.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/01-login-matutino.png"><img src="docs/screenshots/01-login-matutino.png" alt="Login en turno matutino con PrimeNodeX en guardia y perímetro de credenciales en rojo CypherX." width="100%"></a><br><strong>Login — matutino.</strong> PrimeNodeX en guardia; el perímetro de credenciales permanece en rojo CypherX.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/02-carga-cerberus.png"><img src="docs/screenshots/02-carga-cerberus.png" alt="Carga Cerberus con protocolo de autorización Trinity y auditoría de arranque." width="100%"></a><br><strong>Carga — Cerberus.</strong> Protocolo de autorización Trinity y auditoría de arranque.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/03-xentinelx-intrusiones.png"><img src="docs/screenshots/03-xentinelx-intrusiones.png" alt="XentinelX revisa dispositivos e intrusiones y deja el dictamen en su Deck." width="100%"></a><br><strong>XentinelX — intrusiones.</strong> XentinelX revisa dispositivos e intrusiones y deja el dictamen en su Deck.</td>
-<td width="50%" valign="top"><a href="docs/screenshots/04-cypherx-auditoria.png"><img src="docs/screenshots/04-cypherx-auditoria.png" alt="CypherX audita persistencia y arranque; Plan Guiado PrimeNodeX confirma que no hay pasos pendientes." width="100%"></a><br><strong>CypherX — auditoría.</strong> CypherX audita persistencia y arranque; Plan Guiado PrimeNodeX confirma que no hay pasos pendientes.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/03-genesis-nocturno.png"><img src="docs/screenshots/03-genesis-nocturno.png" alt="Génesis en turno nocturno con CypherX en guardia, dock ampliado y ojo CerberOX en reposo." width="100%"></a><br><strong>Génesis — nocturno.</strong> CypherX en guardia, dock ampliado, terminal y ojo CerberOX.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/04-genesis-tor.png"><img src="docs/screenshots/04-genesis-tor.png" alt="Génesis en turno vespertino con canal Tor activo en dock, terminal y ojo CerberOX." width="100%"></a><br><strong>Génesis — Tor.</strong> Canal Tor en rojo claro y azul, coincidiendo en dock, terminal y ojo.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/05-genesis-atajos-chat.png"><img src="docs/screenshots/05-genesis-atajos-chat.png" alt="Chat de la IA en guardia con atajos /clear, /historial, /ayuda y /cerrar." width="100%"></a><br><strong>Chat — atajos del Deck.</strong> Chat de la IA en guardia con atajos /clear, /historial, /ayuda y /cerrar.</td>
-<td width="50%" valign="top"><a href="docs/screenshots/06-kernel-roles-permisos.png"><img src="docs/screenshots/06-kernel-roles-permisos.png" alt="KERNEL administra roles FIXER, RUNNER, VIGÍA y GHOST con permisos auditados." width="100%"></a><br><strong>KERNEL — roles y permisos.</strong> KERNEL administra roles FIXER, RUNNER, VIGÍA y GHOST con permisos auditados.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/05-genesis-tor-vpn.png"><img src="docs/screenshots/05-genesis-tor-vpn.png" alt="Génesis con Tor y VPN activos detectados en tiempo real." width="100%"></a><br><strong>Génesis — Tor+VPN.</strong> Detección en tiempo real: amarillo, rojo y azul en el ojo CerberOX.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/06-primenodex-plan-guiado.png"><img src="docs/screenshots/06-primenodex-plan-guiado.png" alt="PrimeNodeX con Plan Guiado activo, Deck mentor y panel de control." width="100%"></a><br><strong>PrimeNodeX — Plan Guiado.</strong> Paso activo con Atender, Tomar como resuelto, Explicar en chat y Confirmar hecho.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/07-kernel-registro-eventos.png"><img src="docs/screenshots/07-kernel-registro-eventos.png" alt="Registro estructurado de eventos por categoría y nivel dentro de KERNEL." width="100%"></a><br><strong>KERNEL — registro de eventos.</strong> Registro estructurado de eventos por categoría y nivel dentro de KERNEL.</td>
-<td width="50%" valign="top"><a href="docs/screenshots/08-kernel-herramientas.png"><img src="docs/screenshots/08-kernel-herramientas.png" alt="KERNEL UTIL_DECK con utilidades del sistema y laboratorio." width="100%"></a><br><strong>KERNEL — herramientas.</strong> UTIL_DECK con utilidades del sistema y laboratorio.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/09-genesis-alerta-xnx.png"><img src="docs/screenshots/09-genesis-alerta-xnx.png" alt="Génesis en turno matutino con tarjeta discreta de restricción XentinelX nivel 3." width="100%"></a><br><strong>Génesis — alerta XentinelX.</strong> Tarjeta discreta de restricción por capacidad, con Ver en XNX y Entendido.</td>
-<td width="50%"></td>
+<td width="50%" valign="top"><a href="docs/screenshots/07-xentinelx-defensa.png"><img src="docs/screenshots/07-xentinelx-defensa.png" alt="XentinelX explica defensa separando hecho, inferencia y no validado." width="100%"></a><br><strong>XentinelX — defensa.</strong> Hecho, inferencia y no validado, sin delegar ni bloquear la defensa.</td>
+<td width="50%" valign="top"><a href="docs/screenshots/08-kernel-util-deck.png"><img src="docs/screenshots/08-kernel-util-deck.png" alt="KERNEL UTIL_DECK con dock reducido y utilidades del sistema." width="100%"></a><br><strong>KERNEL — UTIL_DECK.</strong> Centro de control modular en azul CerberOX, dock reducido.</td>
 </tr>
 </table>
 <!-- readme-screenshots-scs:fin -->
@@ -85,7 +128,7 @@ monitoreo de seguridad en vivo.
 > quedan reservadas al administrador.
 
 - Sitio del proyecto: https://bigshadowlabs.pages.dev/
-- Estado: **beta 0.1.0-beta en desarrollo activo** (ver `docs/roadmap.md`)
+- Estado: **v0.2.5 Beta Genesis (Beta 2.5) en desarrollo activo** (ver `docs/roadmap.md`)
 - Plataforma de referencia: Debian 13, Python 3.13, XFCE
 
 ## TrinityOX
@@ -95,13 +138,20 @@ guardia propios, y su conversación es independiente de las demás.
 
 | IA | Clave | Rol | Color |
 |---|---|---|---|
-| PrimeNodeX | PRI / PNX | Lógica, líder y arquitecto. Contacto directo con el usuario; siempre deja un plan | Verde |
-| XentinelX | XEN / XNX | Visión y centinela. Vigilancia de recursos y análisis de ingeniería social | Morado |
-| CypherX | CYP / CPX | Defensa y guardián. Respuesta de seguridad inmediata ante riesgo alto | Rojo |
+| PrimeNodeX | PNX | Lógica, líder y arquitecto. Contacto directo con el usuario; siempre deja un plan | Verde |
+| XentinelX | XNX | Visión y centinela. Vigilancia de recursos y análisis de ingeniería social | Morado |
+| CypherX | CPX | Defensa y guardián. Respuesta de seguridad inmediata ante riesgo alto | Rojo |
 
 Turnos de guardia: 06:00–11:59 PrimeNodeX · 12:00–18:59 XentinelX ·
-19:00–05:59 CypherX. La IA en guardia no lleva botón en Génesis: se entra por
-el dock y ella misma ofrece ejecutar su análisis con una tarjeta.
+19:00–05:59 CypherX. La IA en guardia relabela el marco en su voz y
+color, nunca la función.
+
+Sobre la Trinidad actúa **CerberOX**, árbitro local por reglas: escucha
+los votos redactados de las tres IA, contiene primero y condena solo
+con evidencia completa. No usa modelo en la nube ni habla directo con
+el usuario; su canal es visual. PrimeNodeX y XentinelX pueden usar un
+modelo en la nube con redacción previa; CypherX y CerberOX son
+locales.
 
 ## Qué incluye hoy
 

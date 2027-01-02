@@ -145,3 +145,13 @@ veredictos de cerrar o no puertos ni decisiones finales de las IA
 hasta que CerberOX sea desplegado y reintegrado. Una contaminación
 queda contenida en su carpeta, sin salir a la raíz.
 
+<!-- docs-beta25-2027-01-01 -->
+## Validación CerberOX — estado 2027-01-01
+Validado: arranque login → carga → Génesis con CerberOX montado sin
+ventana extra; canales VPN/Tor/Tor+VPN con colores cerrados y
+coincidencia ojo/dock/terminal; simulador de arbitraje (consulta
+normal, inyección frenada, contención CPX, ingeniería social N3 y
+estrés 10x) sin picos de RAM ni hilos; bases PNX y XNX conectadas.
+Pendiente: base CPX y, con las tres, veredicto entre IA, contención
+CPX primero, tarjeta compartida redactada y desconexión en modo
+autónomo sin veredictos de puertos.

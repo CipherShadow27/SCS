@@ -340,3 +340,15 @@ se predice, se compila.*
 - [x] Login Cerberus Perimeter validado en tres guardias, guardia/marco unificados, docs de Cerberus
 - [ ] Rediseño Cerberus Veil (loading), segmentación del dashboard, diseño de Génesis — ideas del operador primero
 - [ ] Contratos PNX pulidos, Fase 3 PNX+XNX, Fase 4 CPX
+
+<!-- docs-beta25-2027-01-01 -->
+## Beta 2.5 — estado 2027-01-01
+- [x] PrimeNodeX conectado en la interfaz nueva
+- [x] XentinelX definida: scripts, Deck, clasificador y escalera
+- [x] CerberOX montado: A1, canales y simulador de arbitraje
+- [x] KERNEL modular completo
+- [ ] CypherX a la par de PNX/XNX
+- [ ] Validar contrato CerberOX con las tres bases: veredicto,
+      contención primero, tarjeta compartida redactada y modo
+      autónomo sin CerberOX
+- [ ] Tarjetas discretas coherentes con la interfaz nueva

@@ -330,3 +330,12 @@ PrimeNodeX gana presencia: discos/arranque/higiene solo lectura y plan consolida
 
 ## cierre 2026-12-26/27 — Cerberus toma el perímetro
 El login dejó de ser una tarjeta y se volvió fortaleza: Cerberus valida identidad, clave y token, CypherX defiende el perímetro en rojo fijo y la guardia por turno cambia marco, anillo y pulso. TrinityOX se ve viva sin pesar: cada IA con su pulso propio y las demás en standby. Validado con fotos en las tres guardias. Siguiente, con ideas del operador primero: rediseño del loading (Cerberus Veil), dashboard y diseño de Génesis.
+
+<!-- docs-beta25-2027-01-01 -->
+## 2027-01-01 — PNX y XNX definidas en Beta 2.5
+La batería XNX mostró que el clasificador delegaba a CPX por la
+palabra «keylogger» antes de leer intención. Se corrigió el orden:
+defensa y laboratorio se quedan en XNX, el daño a terceros sube la
+escalera y CPX solo entra con perímetro real. Revalidado por foto.
+SMART completo declara NO VALIDADO por permisos del entorno y
+enseña el comando de terminal: nada se da por hecho.

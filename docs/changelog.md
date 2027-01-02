@@ -328,3 +328,17 @@ Terminal arriba, plan guiado zona grande, chat amplio multilinea con expediente 
 - Cerberus Veil (`ui/widgets/carga/cv_loading_frame.py`) como base de loading; shims eliminados; glifos y `scs_fx_phantom` unificados.
 - Cerberus conectado a `auth_manager`/`roles_db`; TOTP opcional, sin semilla visible en pantalla.
 - Nueva documentación: `docs/cerberus_docs.md` (las tres cabezas de la fortaleza).
+
+<!-- docs-beta25-2027-01-01 -->
+## 2027-01-01 — Beta 2.5 / v0.2.5 Beta Genesis
+- Interfaz nueva de cuatro secciones; CerberOX montado en Génesis
+  (terminal + ojo), canales Superficie/VPN/Tor/Tor+VPN coincidiendo
+  en ojo, dock y terminal, mensajes de guardia y tips discretos.
+- PrimeNodeX conectado: terminal, Plan Guiado, Deck mentor y panel;
+  diagnóstico en Génesis y Asistencia PNX en el dock ante falla.
+- XentinelX definida: acciones, revisiones, comandos del Deck,
+  clasificador v4 (intención antes que palabra) y escalera validada.
+- KERNEL completo y modular en azul CerberOX; versión v0.2.5 en
+  login, carga y Génesis; capturas README renovadas.
+- Pendiente: base CypherX y validación del contrato CerberOX con
+  las tres bases conectadas.

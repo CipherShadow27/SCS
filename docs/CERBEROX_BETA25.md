@@ -139,3 +139,16 @@ optimización del código de SCS.
 
 Se pasa a la siguiente beta cuando PNX funcione con todos sus scripts
 junto con CerberOX y se cumplan estética y modularidad de arriba.
+
+<!-- docs-beta25-2027-01-01 -->
+## Validación registrada 2027-01-01
+- [x] A1 login → carga → Génesis, CerberOX montado, sin ventana extra
+- [x] Canales VPN amarillo+azul, Tor rojo claro+azul, Tor+VPN
+      amarillo/rojo/azul; ojo, dock y terminal coinciden
+- [x] Simulador: permitir PNX, inyección frenada, contener CPX,
+      escalera N3 congelada, estrés 10x; RAM e hilos estables
+- [x] PNX y XNX conectados y definidos en la interfaz nueva
+- [ ] CPX conectado a la par
+- [ ] Contrato completo con tres bases: veredicto, contención
+      primero sin condenar, tarjeta compartida redactada,
+      confirmación de nada fuera de vista y modo autónomo
