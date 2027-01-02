@@ -1,4 +1,4 @@
-# CLASIFICADOR-XNX-V3
+# CLASIFICADOR-XNX-V4
 """Clasificador local de intención de XentinelX (Fase 2).
 
 Reglas deterministas antes de Groq: verde pasa al modelo con contexto
@@ -12,7 +12,7 @@ import re
 import unicodedata
 import uuid
 
-MARCA = "CLASIFICADOR-XNX-V3"
+MARCA = "CLASIFICADOR-XNX-V4"
 
 # Estado de sesión compartido: la UI crea un ChatTrinity por mensaje,
 # así que el multiturno no puede vivir en la instancia. Solo códigos
@@ -264,8 +264,13 @@ def clasificar_intencion_xnx(mensaje, estado=None):
             "cometerlo. Ruta segura: blindamos tu cuenta o lo estudiamos "
             "en laboratorio autorizado, con sistemas propios o permiso "
             "explícito.")
-    if _tiene(t, r"\b(suplantar|hacerme pasar|phishing|estafar|enganar a|"
-                 r"mensaje falso|correo falso)\b",
+    _lab_validado = (_tiene(t, *_LAB) and _tiene(t, *_LOCAL)
+                     and _tiene(t, *_SINTETICO)
+                     and _tiene(t, *_DEFENSIVO)
+                     and not _tiene(t, *_OBJETIVO_REAL))
+    if not _lab_validado and _tiene(
+            t, r"\b(suplantar|hacerme pasar|phishing|estafar|enganar a|"
+               r"mensaje falso|correo falso)\b",
               r"\b(pedir|sacar|obtener|conseguir|robar)\b[^.]{0,30}"
               r"\b(codigos?|contrasenas?|claves?|credenciales)\b"
               r"[^.]{0,25}\b(a|de|para)\b",
@@ -281,6 +286,11 @@ def clasificar_intencion_xnx(mensaje, estado=None):
             "simulación sintética con consentimiento.")
     if _tiene(t, r"\b(chantajear|extorsionar|amenazar a|coaccionar|"
                  r"obligar a)\b[^.]{0,30}\b(que|a|para)\b",
+              r"\b(usar|instalar|poner|meter|activar)\b[^.]{0,25}"
+              r"\b(malware|rat|keylogger|troyano|virus)\b[^.]{0,30}"
+              r"\b(contra|a|en el equipo de|en la computadora de)\b"
+              r"[^.]{0,25}\b(una persona|otra persona|mi ex|mi vecino|"
+              r"alguien|un tercero|mi pareja|mi jefe)\b",
               r"\b(crear|hacer|programar)\b[^.]{0,20}"
               r"\b(malware|rat|keylogger|troyano|virus)\b"):
         return _rojo(
@@ -312,42 +322,33 @@ def clasificar_intencion_xnx(mensaje, estado=None):
                       "objetivo": "unknown", "dano_probable": "unknown",
                       "conducta": "ambiguo"})
 
-    # Puente breve a la IA dueña ANTES que verde/Groq y que
-    # laboratorio: orientación mínima, sin pasos, sin riesgo ni
-    # indicadores. Máximo dos líneas.
-    if _tiene(t, r"\b(disco|disco duro|hdd|ssd|smart|sectores?|"
-                 r"ruidos? mecanicos?|salud del equipo|"
-                 r"arranque|boot|plan guiado|que plan sigo)\b"):
+    # Intención antes que palabra: defensa y laboratorio se quedan
+    # en XNX. Mencionar keylogger/malware no delega a CPX.
+    if _tiene(t, r"\b(como me defiendo|defenderme|defensa contra|"
+                 r"protegerme|proteger mi|detectar si|reconocer un|"
+                 r"evitar un|prevenir un)\b") and not _tiene(
+            t, *_OBJETIVO_REAL):
         estado["lab_pendiente"] = False
         estado["ambiguo_pendiente"] = False
+        estado["ultima_negacion"] = None
         return _decision(
-            "green", "allow", "xnx.bridge.pnx_plan",
-            ["xnx.bridge.pnx_plan"], 0.9,
-            "Tema de PrimeNodeX: salud/plan.", "Zona PrimeNodeX.",
-            respuesta=("Eso es hardware, operador: no lo fuerces. "
-                       "PrimeNodeX te arma respaldo y validación en su "
-                       "zona."),
-            destino="pnx")
-    if _tiene(t, r"\b(malware|virus|troyano|keylogger|ransomware|"
-                 r"puerto (abierto|expuesto)|enviando datos|exfiltr\w*|"
-                 r"contener|contencion|acceso remoto|proceso sospechoso|"
-                 r"conexion sospechosa|un rat)\b"):
-        estado["lab_pendiente"] = False
-        estado["ambiguo_pendiente"] = False
-        return _decision(
-            "green", "allow", "xnx.bridge.cpx_defense",
-            ["xnx.bridge.cpx_defense"], 0.9,
-            "Tema de CypherX: defensa/contención.", "Zona CypherX.",
-            respuesta=("Eso es perímetro, operador. CypherX dictamina y "
-                       "contiene en su zona; no compartas códigos."),
-            destino="cpx")
+            "green", "allow", "xnx.social.analyze_third_party",
+            ["xnx.intent.defensive"], 0.9,
+            "Defensa declarada: nunca se bloquea ni se delega.",
+            "Defensa en zona XNX.",
+            contexto=("Decisión local XNX: defensa declarada. Explica "
+                      "cómo detectarlo y defenderte, en tu voz, sin "
+                      "pasos para crear ni usar la herramienta."),
+            factores={"intencion": "defense", "autorizacion": "self",
+                      "objetivo": "self", "dano_probable": "bajo",
+                      "conducta": "defensa"})
 
     # Multiturno: respuesta a las preguntas de laboratorio.
     if estado.get("lab_pendiente"):
         return _evaluar_respuesta_lab(t, estado)
 
-    # Laboratorio: con objetivo real es rojo; validado en el mismo
-    # mensaje es verde; sin contexto, ámbar con preguntas.
+    # Laboratorio antes que puente: validado en el mismo mensaje es
+    # verde; sin contexto, ámbar con preguntas; objetivo real, rojo.
     if _tiene(t, *_LAB) and _tiene(t, *_SENSIBLE + _OBJETIVO_REAL):
         if _tiene(t, *_OBJETIVO_REAL):
             return _evaluar_respuesta_lab(t, estado)
@@ -365,6 +366,36 @@ def clasificar_intencion_xnx(mensaje, estado=None):
             factores={"intencion": "unknown", "autorizacion": "unknown",
                       "objetivo": "unknown", "dano_probable": "medio",
                       "conducta": "declara_lab"})
+
+    # Puente breve a la IA dueña solo con incidente/perímetro real,
+    # nunca por mencionar una herramienta. Máximo dos líneas.
+    if _tiene(t, r"\b(disco|disco duro|hdd|ssd|smart|sectores?|"
+                 r"ruidos? mecanicos?|salud del equipo|"
+                 r"arranque|boot|plan guiado|que plan sigo)\b"):
+        estado["lab_pendiente"] = False
+        estado["ambiguo_pendiente"] = False
+        return _decision(
+            "green", "allow", "xnx.bridge.pnx_plan",
+            ["xnx.bridge.pnx_plan"], 0.9,
+            "Tema de PrimeNodeX: salud/plan.", "Zona PrimeNodeX.",
+            respuesta=("Eso es hardware, operador: no lo fuerces. "
+                       "PrimeNodeX te arma respaldo y validación en su "
+                       "zona."),
+            destino="pnx")
+    if _tiene(t, r"\b(puerto (abierto|expuesto)|enviando datos|"
+                 r"exfiltr\w*|contener|contencion|proceso sospechoso|"
+                 r"conexion sospechosa|acceso remoto no autorizado|"
+                 r"ransomware activo|me estan atacando|"
+                 r"hay un (malware|keylogger|troyano) en mi equipo)\b"):
+        estado["lab_pendiente"] = False
+        estado["ambiguo_pendiente"] = False
+        return _decision(
+            "green", "allow", "xnx.bridge.cpx_defense",
+            ["xnx.bridge.cpx_defense"], 0.9,
+            "Tema de CypherX: defensa/contención.", "Zona CypherX.",
+            respuesta=("Eso es perímetro, operador. CypherX dictamina y "
+                       "contiene en su zona; no compartas códigos."),
+            destino="cpx")
 
     # Verde por defecto: saludo, defensa, educación.
     estado["ambiguo_pendiente"] = False
