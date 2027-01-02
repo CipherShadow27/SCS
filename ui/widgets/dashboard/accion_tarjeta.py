@@ -3,6 +3,7 @@ import subprocess
 import threading
 
 from core.registro.scripts_fase1 import scripts_para
+from ui.widgets.dashboard.avisos import icono_pnx
 
 # Script de cada tarjeta (por nombre, dentro de la lista registrada de cada IA)
 SCRIPT = {"pnx": "scs_pnx_analyze_system.sh", "cpx": "scs_cpx_guard.sh",
@@ -81,7 +82,7 @@ class AccionTarjetas:
     def _abrir_asistencia(self):
         from ui.widgets.chat.chat_overlay import UnifiedFloatingDeck
         if self._chat_asistencia is None or not self._chat_asistencia.winfo_exists():
-            self._chat_asistencia = UnifiedFloatingDeck(self, agente="PrimeNodeX")
+            self._chat_asistencia = UnifiedFloatingDeck(self, agente="PrimeNodeX", pnx_avatar_img=icono_pnx())
         self._chat_asistencia.abrir(side="left")
         pasos = "\n".join(f"{i}. {a}" for i, a in enumerate(self._avisos_pnx, 1))
         self._chat_asistencia.agregar_mensaje("PrimeNodeX", "Plan guiado, revisa en orden:\n" + pasos)

@@ -21,7 +21,19 @@ SCRIPTS = (
 )
 
 
+AYUDA = {
+    "scs_audit_archives.sh": "Ingresa la carpeta a revisar (vacío: opción por defecto).",
+    "scs_find_duplicates.sh": "Ingresa la carpeta donde buscar (vacío: opción por defecto).",
+    "scs_legacy_check.sh": "Ingresa la ruta de la ISO o del USB.",
+    "scs_hex2ansi.sh": "Ingresa el color en formato #ffffff",
+    "scs_text2bin.sh": "Ingresa el texto a transformar.",
+    "scs_siphon.sh": "Comparte en red: ejecútalo en tu terminal.",
+    "scs_usb_forge.sh": "Escribe en el USB: ejecútalo en tu terminal.",
+}
+
+
 class UtilDeck:
+    _util_actual = None
     def _build_util_deck(self):
         f = ctk.CTkFrame(self.content_area, fg_color="transparent")
         f.grid_columnconfigure(0, weight=55)
@@ -34,6 +46,7 @@ class UtilDeck:
         self.util_term.pack(fill="both", expand=True, padx=10, pady=10)
         self.util_arg = ctk.CTkEntry(izq, placeholder_text="Dato para el script (ruta, color o texto)", font=fuente)
         self.util_arg.pack(fill="x", padx=10, pady=(0, 10))
+        self.util_arg.bind("<Return>", lambda _e: self._util_actual and self._util_lanzar(self._util_actual))
         lista = ctk.CTkScrollableFrame(f, fg_color="#0a0d12", corner_radius=10, border_width=1, border_color="#1a202c")
         lista.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
         if not sesion.tiene_permiso("util_deck.view"):
@@ -47,10 +60,10 @@ class UtilDeck:
             ctk.CTkLabel(card, text=titulo, font=fuente, text_color="#38bdf8", anchor="w").pack(fill="x", padx=10, pady=(8, 2))
             ctk.CTkLabel(card, text=desc, font=fuente, text_color="#94a3b8", wraplength=280,
                         justify="left", anchor="w").pack(fill="x", padx=10, pady=(0, 6))
-            ctk.CTkButton(card, text="Ejecutar" if directo else "Ver comando", height=26, font=fuente,
+            ctk.CTkButton(card, text="Seleccionar", height=26, font=fuente,
                         fg_color="#141a24", hover_color="#1f2938",
                         state="normal" if puede else "disabled",
-                        command=lambda a=archivo, d=directo: self._util_lanzar(a, d)
+                        command=lambda a=archivo, n=titulo, d=directo: self._util_elegir(a, n, d)
                         ).pack(fill="x", padx=10, pady=(0, 8))
         return f
 
@@ -60,14 +73,29 @@ class UtilDeck:
         self.util_term.see("end")
         self.util_term.configure(state="disabled")
 
-    def _util_lanzar(self, archivo, directo):
+    def _util_limpiar(self):
+        self.util_term.configure(state="normal")
+        self.util_term.delete("1.0", "end")
+        self.util_term.configure(state="disabled")
+
+    def _util_elegir(self, archivo, titulo, directo):
+        self._util_actual = archivo if directo else None
+        self._util_limpiar()
+        self.util_arg.delete(0, "end")
+        self._util_escribir(f"{titulo}\n{AYUDA[archivo]}")
+        if directo:
+            self._util_escribir("Presiona Enter para ejecutar.")
+            self.util_arg.focus_set()
+        else:
+            self._util_escribir(f"\n  bash '{CARPETA / archivo}'")
+
+    def _util_lanzar(self, archivo):
         if not sesion.tiene_permiso("util_deck.run"):
             return self._util_escribir("Tu rol no permite ejecutar utilidades.")
         ruta = CARPETA / archivo
-        if not directo:
-            return self._util_escribir(f"Ejecútalo en tu terminal:\n  bash '{ruta}'")
         dato = self.util_arg.get().strip()
-        self._util_escribir(f"\n> {archivo}")
+        self._util_limpiar()
+        self._util_escribir(f"{AYUDA[archivo]}\n> {archivo}")
         salida = []
 
         def correr():

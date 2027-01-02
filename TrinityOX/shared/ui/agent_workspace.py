@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from ui.widgets.dashboard.avisos import icono_pnx
 from ui.widgets.chat.chat_overlay import UnifiedFloatingDeck
 
 class AgentWorkspaceView(ctk.CTkFrame):
@@ -156,7 +157,7 @@ class AgentWorkspaceView(ctk.CTkFrame):
         self.floating_deck = None
         if agente_key != "pnx":
             self.floating_deck = UnifiedFloatingDeck(
-                self, agente="PrimeNodeX", pnx_avatar_img=pnx_avatar_img)
+                self, agente="PrimeNodeX", pnx_avatar_img=pnx_avatar_img or icono_pnx())
             self.floating_deck.minimizar = self._minimizar_pnx
             # el botón "—" guarda la función original: se vuelve a enlazar
             _enlazar_minimizar(self.floating_deck, self._minimizar_pnx)

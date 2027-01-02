@@ -13,6 +13,7 @@ Version: 0.2.5-beta
 """
 import tkinter as tk
 import customtkinter as ctk
+from ui.widgets.dashboard.avisos import icono_pnx
 from ui.widgets.dashboard.telemetria_ui_scs import MiniSparkline, NetPacketBus
 
 
@@ -306,7 +307,8 @@ class CollapsibleTacticalDock(ctk.CTkFrame):
                       command=comando,
                       font=ctk.CTkFont(family="JetBrains Mono", size=11, weight="bold"))
         largo = ctk.CTkButton(self.full_view, text="  Asistencia PNX", anchor="w", **estilo)
-        corto = ctk.CTkButton(self.mini_view, text="PNX", width=40, **estilo)
+        icono = icono_pnx(22)
+        corto = ctk.CTkButton(self.mini_view, text="" if icono else "PNX", image=icono, width=40, **estilo)
         self._asistencia = (largo, corto)
         self.ver_asistencia(self._asistencia_en_pantalla)
 

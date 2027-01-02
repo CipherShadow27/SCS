@@ -22,9 +22,10 @@ from ui.widgets.dashboard.tactical_monitor_frame import TacticalMonitorShell
 from ui.widgets.dashboard.nodal_salida import TacticalExitModal
 from ui.widgets.ia.tactical_toast import TacticalToastManager
 from ui.widgets.dashboard.accion_tarjeta import AccionTarjetas
+from ui.widgets.dashboard.avisos import FRASES, NOMBRES, TIPS, AvisosGenesis
 
 
-class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
+class GenesisCitadelFrame(AccionTarjetas, AvisosGenesis, ctk.CTkFrame):
 
     TURNOS = {
         "PrimeNodeX": {
@@ -213,6 +214,7 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
         self._vigilar_turno()
         self.after(6000, self._tarjeta_guardia)
         self._desplazar_footer()
+        self.after(500, self._iniciar_avisos)
         self._loop_metricas()
 
     def _tarjeta_guardia(self):
@@ -248,11 +250,12 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
     def _reconstruir_ticker(self):
         cfg = self.TURNOS[self._ia_turno]
         sigla = cfg["key"].upper()
-        frases = cfg["frases"]
+        frases = FRASES.get(NOMBRES.get(cfg["key"])) or cfg["frases"]
+        tips = TIPS or self.TIPS
         bloques = []
         for _ in range(3):
             frase = frases[self._frase_idx % len(frases)]
-            tip = self.TIPS[self._tip_idx % len(self.TIPS)]
+            tip = tips[self._tip_idx % len(tips)]
             self._frase_idx += 1
             self._tip_idx += 1
             bloques.append(f"{sigla} EN GUARDIA  ·  {frase}  ·  TIP: {tip}")
@@ -296,6 +299,10 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
                 w.pack_forget()
         elif self._pantalla_actual in self._pantallas:
             self._pantallas[self._pantalla_actual].pack_forget()
+        # pie de mensajes: PNX, XNX, CPX y KERNEL (Génesis usa la terminal)
+        self.footer_bar.pack_forget()
+        if key != "genesis":
+            self.footer_bar.pack(side="bottom", fill="x", padx=8, pady=(0, 6))
         # mostrar destino
         if key == "genesis":
             for w in self._genesis_hijos:
@@ -327,24 +334,6 @@ class GenesisCitadelFrame(AccionTarjetas, ctk.CTkFrame):
                 except Exception as e: print("[INTERFAZ]", key, e)
             if key in self._pantallas:
                 self._pantallas[key].pack(fill="both", expand=True, padx=4, pady=4)
-        try:
-            if not hasattr(self, "_transicion"):
-                from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay
-                self._transicion = CerberusTransitionOverlay(self.genesis_area)
-            nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
-            self._transicion.mostrar(nombres.get(key, key))
-            self._transicion.lift(); self.update_idletasks(); self.after(180, lambda: self._transicion.ocultar(suave=True))
-        except Exception as e:
-            print("[TRANSICION]", e)
-        try:
-            if not hasattr(self, "_transicion"):
-                from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay
-                self._transicion = CerberusTransitionOverlay(self.genesis_area)
-            nombres = {"genesis":"GÉNESIS","pnx":"PrimeNodeX","xnx":"XentinelX","cpx":"CypherX","extras":"KERNEL"}
-            self._transicion.mostrar(nombres.get(key, key))
-            self._transicion.lift(); self.update_idletasks(); self.after(180, lambda: self._transicion.ocultar(suave=True))
-        except Exception as e:
-            print("[TRANSICION]", e)
         try:
             if not hasattr(self, "_transicion"):
                 from TrinityOX.cerberox.core.ui.enters.cvt_overlay import CerberusTransitionOverlay
