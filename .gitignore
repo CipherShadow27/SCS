@@ -132,3 +132,5 @@ aplicar_*.py
 *_scs.zip
 tests/cerberus/
 CebeOX-V2/*
+# memoria local de PNX
+data/pnx_memoria.json

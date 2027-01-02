@@ -8,6 +8,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 from core import sesion
+from TrinityOX.pnx.core import memoria, pnx_health
 from TrinityOX.pnx.ui.elevacion import con_permiso
 from ui.widgets.dashboard.accion_tarjeta import hallazgos
 
@@ -46,8 +47,20 @@ class ControlPNX:
                               state="normal" if sesion.tiene_permiso(permiso) else "disabled",
                               command=lambda t=titulo, s=script: self.ejecutar(t, s)
                               ).pack(fill="x", padx=12, pady=4)
+        # opciones del paso: viven en la tarjeta del plan, bajo el texto
+        tarjeta = vista.plan_box.master
+        self.opciones = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        estilo = dict(height=24, fg_color="#161b26", hover_color="#1f2838", border_width=1,
+                      border_color="#1f3b2a", font=ctk.CTkFont(family="JetBrains Mono", size=9, weight="bold"))
+        self.btn_atender = ctk.CTkButton(self.opciones, text="Atender", text_color="#00ff66",
+                                         command=self.atender, **estilo)
+        self.btn_resuelto = ctk.CTkButton(self.opciones, text="Tomar como resuelto", text_color="#cbd5e1",
+                                          command=self.falso_positivo, **estilo)
+        self.btn_revisar = ctk.CTkButton(self.opciones, text="Revisar pendientes", text_color="#cbd5e1",
+                                         command=self.revisar_pendientes, **estilo)
         self._texto(vista.term_box, "PrimeNodeX listo. Elige una acción en el panel.\n")
         self._texto(vista.plan_box, "Sin revisión todavía. Ejecuta una acción.")
+        self._pintar_opciones()
 
     def _texto(self, caja, texto, agregar=False):
         caja.configure(state="normal")
@@ -71,7 +84,7 @@ class ControlPNX:
 
         if script:
             return lanzar(["bash", str(CHASIS / script)])
-        bash, smartctl = shutil.which("bash"), shutil.which("smartctl")
+        bash, smartctl = shutil.which("bash"), pnx_health.resolver_herramienta("smartctl")
         if not smartctl:
             return self._sin_permiso("Falta smartctl. Instala el paquete smartmontools.")
         con_permiso(self.v, [bash, str(CHASIS / "scs_pnx_disk_health.sh"), "smart"],
@@ -107,7 +120,9 @@ class ControlPNX:
                 return self._sin_permiso(salida.strip().splitlines()[-1] if salida.strip() else "autorización rechazada.")
             if codigo is None:
                 return self._sin_permiso(salida)
-            avisos = hallazgos("pnx", codigo, salida, titulo)
+            avisos, conocidos = memoria.separar(hallazgos("pnx", codigo, salida, titulo))
+            for c in conocidos:
+                salida += f"\n[..] PENDIENTE (lo marcaste como resuelto): {c}"
             if codigo in (2, *range(20, 26)) and not avisos:
                 salida += f"\n[..] NO VALIDADO (código {codigo}): no cuenta como fallo.\n"
             self.salida = salida
@@ -118,6 +133,8 @@ class ControlPNX:
             if verificando:
                 if avisos:
                     texto = f"Revisé de nuevo y quedan {len(avisos)} pendientes. Empecemos por:\n{avisos[0]}"
+                elif conocidos:
+                    texto = "Sin alertas nuevas. Lo que marcaste sigue anotado como pendiente."
                 elif codigo == 0:
                     texto = "Verificado: ya no hay hallazgos. Buen trabajo."
                 else:
@@ -138,10 +155,52 @@ class ControlPNX:
         else:
             texto = "En orden: sin hallazgos en la última revisión."
         self._texto(self.v.plan_box, texto)
+        self._pintar_opciones()
+
+    def _pintar_opciones(self):
+        for boton in (self.btn_atender, self.btn_resuelto, self.btn_revisar):
+            boton.pack_forget()
+        if self.pasos:
+            self.btn_atender.pack(side="left", fill="x", expand=True, padx=2)
+            self.btn_resuelto.pack(side="left", fill="x", expand=True, padx=2)
+        elif memoria.pendientes():
+            self.btn_revisar.configure(text=f"Revisar pendientes ({len(memoria.pendientes())})")
+            self.btn_revisar.pack(fill="x", padx=2)
+        else:
+            return self.opciones.pack_forget()
+        self.opciones.pack(side="bottom", fill="x", padx=8, pady=(0, 4), before=self.v.plan_box)
+
+    def atender(self):
+        if not self.pasos:
+            return
+        memoria.registrar("atender", self.pasos[self.paso], sesion.usuario())
+        self.v.chat_deck._burbuja(
+            "Anotado: lo atiendes. Cuando termines pulsa «Confirmar hecho» y lo verifico.", "ia")
+
+    def falso_positivo(self):
+        if not self.pasos or self.d._accion_en_curso:
+            return
+        hallazgo = self.pasos.pop(self.paso)
+        memoria.registrar("falso_positivo", hallazgo, sesion.usuario())
+        self.v.chat_deck._burbuja(
+            "Guardado como falso positivo, sin delegarlo. Puedes revisarlo cuando quieras en "
+            "«Revisar pendientes». Si reaparece quedará anotado, sin alarma.", "ia")
+        self.paso = min(self.paso, max(len(self.pasos) - 1, 0))
+        self.d._avisos_pnx = list(self.pasos)
+        self._pintar_plan()
+        if not self.pasos:
+            self.d._terminar_accion(True, [])
+
+    def revisar_pendientes(self):
+        self.ultima = None
+        self.plan(memoria.pendientes())
+        self.v.chat_deck._burbuja(
+            "Estos son tus pendientes. «Atender» vuelve a activar su aviso; «Tomar como resuelto» lo mantiene.", "ia")
 
     def confirmar(self):
         if not self.pasos or self.d._accion_en_curso:
             return
+        memoria.registrar("confirmado", self.pasos[self.paso], sesion.usuario())
         if self.paso + 1 < len(self.pasos):
             self.paso += 1
             self._pintar_plan()

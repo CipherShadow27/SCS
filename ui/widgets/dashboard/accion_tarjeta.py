@@ -35,6 +35,9 @@ def _ejecutar(key):
         r = subprocess.run(["bash", str(ruta)], capture_output=True, text=True,
                            errors="replace", timeout=180)
         avisos = hallazgos(key, r.returncode, r.stdout + r.stderr, SCRIPT[key])
+        if key == "pnx":
+            from TrinityOX.pnx.core import memoria
+            avisos = memoria.separar(avisos)[0]  # lo marcado por el operador no alarma
         return not avisos, avisos[:8]
     except Exception as error:
         return False, [f"No se pudo ejecutar: {error}"]
